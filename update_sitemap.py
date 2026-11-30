@@ -29,6 +29,7 @@ SECTION_RULES = [
     ('/buying-tools/', 'monthly', '0.7', True),
     ('/car-check-comparison/', 'monthly', '0.7', True),
     ('/where-to-buy-a-car/', 'monthly', '0.7', True),
+    ('/car-insurance/', 'monthly', '0.7', True),
 ]
 DEFAULT = ('monthly', '0.8')   # dashboard pages
 

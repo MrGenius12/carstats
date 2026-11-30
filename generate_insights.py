@@ -299,6 +299,7 @@ def header_html(active="insights"):
       <div class="nav-dd-menu">
         <a href="/where-to-buy-a-car/">Where to Buy a Car</a>
         <a href="/car-check-comparison/">Car Check Tools</a>
+        <a href="/car-insurance/">Car Insurance</a>
       </div>
     </div>
     <a href="/#about"{cls('about')}>About</a>
