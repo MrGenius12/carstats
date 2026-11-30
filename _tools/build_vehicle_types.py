@@ -21,23 +21,53 @@ import html
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://carstats.ie"
-REPORT = "d3923255-5f95-4549-9780-b4f63e4ab8ad"
+REPORT = "d09197b1-83c4-40bb-a859-fe4959a2e249"
 SECTION = "vehicle-types"
 TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
 
 # slug -> (looker page id, tab label, title, h1, description)
 PAGES = {
-    "": ("TlJ0C", "Overview",
+    "": ("p_fgmz0w2g5d", "Overview",
          "Vehicle Registrations by Type in Ireland",
          "Registrations by Vehicle Type",
-         "Monthly new registrations of passenger cars, light commercial vehicles, "
-         "heavy commercial vehicles and buses in Ireland, plus used car imports, based on SIMI data."),
-    "breakdowns": ("p_ftxhzu9r9d", "Make, County & Weight",
-         "Vehicle Registrations by Make, County and Weight",
-         "Make, County & Weight",
-         "Year-to-date registrations by make, county and weight class for each vehicle type "
-         "in Ireland, split by engine type, based on SIMI data."),
+         "New passenger cars, light and heavy commercial vehicles, buses and used imports registered "
+         "in Ireland, month by month, based on SIMI data."),
+    "registrations-over-time": ("tEnnC", "Registrations Over Time",
+         "Vehicle Registrations Over Time by Type", "Registrations Over Time",
+         "Monthly registrations in Ireland for each vehicle type."),
+    "monthly-trends-by-year": ("p_snryk1994d", "Monthly Trends by Year",
+         "Monthly Vehicle Registration Trends by Year", "Monthly Trends by Year",
+         "Registrations month by month compared across years, for each vehicle type."),
+    "by-make": ("p_uldlljlb5d", "By Make",
+         "Vehicle Registrations by Make and Type", "Registrations by Make",
+         "Year-to-date registrations by make for each vehicle type in Ireland."),
+    "by-weight": ("p_vhbpbvps9d", "By Weight Class",
+         "Commercial Vehicle Registrations by Weight Class", "Registrations by Weight Class",
+         "Year-to-date light and heavy commercial vehicle registrations by weight class."),
+    "by-engine-type": ("p_y3woqqub5d", "By Engine Type",
+         "Vehicle Registrations by Engine Type", "Registrations by Engine Type",
+         "Petrol, diesel, hybrid and electric shares of registrations for each vehicle type."),
+    "engine-type-by-year": ("p_z7c3q8um5d", "Engine Type by Year",
+         "Engine Type Mix by Year and Vehicle Type", "Engine Type by Year",
+         "How the engine type mix of each vehicle type has changed year by year."),
+    "engine-type-by-county": ("p_7bwife7g6d", "Engine Type by County",
+         "Engine Type by County and Vehicle Type", "Engine Type by County",
+         "Engine type of registrations in each Irish county, for each vehicle type."),
+    "by-county": ("p_rawfqsub5d", "By County",
+         "Vehicle Registrations by County and Type", "Registrations by County",
+         "Year-to-date registrations in each Irish county for each vehicle type."),
+    "map-view": ("p_o8ym4tub5d", "Map View",
+         "Vehicle Registrations Map of Ireland by Type", "Registrations Map",
+         "Map of year-to-date registrations by county for each vehicle type."),
 }
+GROUPS = [
+    ("Trends Over Time", ["registrations-over-time", "monthly-trends-by-year"]),
+    ("Makes &amp; Weight", ["by-make", "by-weight"]),
+    ("Engine Type", ["by-engine-type", "engine-type-by-year", "engine-type-by-county"]),
+    ("Geography", ["by-county", "map-view"]),
+]
+CARET = ('<svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" '
+         'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 NAV_ITEM = '<a href="/vehicle-types/">By Vehicle Type</a>'
 
@@ -61,15 +91,21 @@ def add_nav_item(s):
 
 
 def tabs_html(active_slug):
-    out = ['    <div class="dashboard-tabs">', ""]
-    for slug, (_, label, *_rest) in PAGES.items():
-        href = f"/{SECTION}/" + (f"{slug}/" if slug else "")
-        cls = "group-btn active-group" if slug == active_slug else "group-btn"
+    href = lambda slug: f"/{SECTION}/" + (f"{slug}/" if slug else "")
+    out = ['    <div class="dashboard-tabs">', "",
+           '      <div class="tab-group-dropdown">',
+           f'        <a class="group-btn{" active-group" if active_slug == "" else ""}" href="{href("")}">',
+           "          Overview", "        </a>", "      </div>", ""]
+    for label, slugs in GROUPS:
+        active = active_slug in slugs
         out += ['      <div class="tab-group-dropdown">',
-                f'        <a class="{cls}" href="{href}">',
-                f"          {html.escape(label)}",
-                "        </a>",
-                "      </div>", ""]
+                f'        <button class="group-btn{" active-group" if active else ""}" type="button">',
+                f"          {label}", f"          {CARET}", "        </button>",
+                '        <div class="group-menu">']
+        for slug in slugs:
+            cls = "tab-btn active" if slug == active_slug else "tab-btn"
+            out.append(f'          <a class="{cls}" href="{href(slug)}">{html.escape(PAGES[slug][1])}</a>')
+        out += ["        </div>", "      </div>", ""]
     out.append('      <div class="last-updated" id="last-updated">Data current through '
                '<strong id="last-updated-value">October 2026</strong></div>')
     out += ["", "    </div>", "    "]

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vehicle Registrations by Type in Ireland | CarStats.ie</title>
-<meta name="description" content="Monthly new registrations of passenger cars, light commercial vehicles, heavy commercial vehicles and buses in Ireland, plus used car imports, based on SIMI data.">
+<meta name="description" content="New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.">
 
 <!-- Google tag (gtag.js) with Consent Mode: analytics blocked until user consents -->
 <script>
@@ -33,14 +33,14 @@
 <!-- Open Graph / social sharing preview -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Vehicle Registrations by Type in Ireland | CarStats.ie">
-<meta property="og:description" content="Monthly new registrations of passenger cars, light commercial vehicles, heavy commercial vehicles and buses in Ireland, plus used car imports, based on SIMI data.">
+<meta property="og:description" content="New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.">
 <meta property="og:image" content="https://carstats.ie/site-assets/og_image.png">
 <meta property="og:url" content="https://carstats.ie/vehicle-types/">
 
 <!-- Twitter/X card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Vehicle Registrations by Type in Ireland | CarStats.ie">
-<meta name="twitter:description" content="Monthly new registrations of passenger cars, light commercial vehicles, heavy commercial vehicles and buses in Ireland, plus used car imports, based on SIMI data.">
+<meta name="twitter:description" content="New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.">
 <meta name="twitter:image" content="https://carstats.ie/site-assets/og_image.png">
 
 <link rel="canonical" href="https://carstats.ie/vehicle-types/">
@@ -769,7 +769,7 @@
 
   <div class="page-heading">
     <h1>Registrations by Vehicle Type</h1>
-    <p>Monthly new registrations of passenger cars, light commercial vehicles, heavy commercial vehicles and buses in Ireland, plus used car imports, based on SIMI data.</p>
+    <p>New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.</p>
   </div>
 
   <div class="dashboard-wrapper" id="dashboard">
@@ -782,9 +782,48 @@
       </div>
 
       <div class="tab-group-dropdown">
-        <a class="group-btn" href="/vehicle-types/breakdowns/">
-          Make, County &amp; Weight
-        </a>
+        <button class="group-btn" type="button">
+          Trends Over Time
+          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="group-menu">
+          <a class="tab-btn" href="/vehicle-types/registrations-over-time/">Registrations Over Time</a>
+          <a class="tab-btn" href="/vehicle-types/monthly-trends-by-year/">Monthly Trends by Year</a>
+        </div>
+      </div>
+
+      <div class="tab-group-dropdown">
+        <button class="group-btn" type="button">
+          Makes &amp; Weight
+          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="group-menu">
+          <a class="tab-btn" href="/vehicle-types/by-make/">By Make</a>
+          <a class="tab-btn" href="/vehicle-types/by-weight/">By Weight Class</a>
+        </div>
+      </div>
+
+      <div class="tab-group-dropdown">
+        <button class="group-btn" type="button">
+          Engine Type
+          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="group-menu">
+          <a class="tab-btn" href="/vehicle-types/by-engine-type/">By Engine Type</a>
+          <a class="tab-btn" href="/vehicle-types/engine-type-by-year/">Engine Type by Year</a>
+          <a class="tab-btn" href="/vehicle-types/engine-type-by-county/">Engine Type by County</a>
+        </div>
+      </div>
+
+      <div class="tab-group-dropdown">
+        <button class="group-btn" type="button">
+          Geography
+          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="group-menu">
+          <a class="tab-btn" href="/vehicle-types/by-county/">By County</a>
+          <a class="tab-btn" href="/vehicle-types/map-view/">Map View</a>
+        </div>
       </div>
 
       <div class="last-updated" id="last-updated">Data current through <strong id="last-updated-value">October 2026</strong></div>
@@ -793,7 +832,7 @@
     <div class="dashboard-frame">
       <iframe
         id="dashboard-iframe"
-        src="https://datastudio.google.com/embed/reporting/d3923255-5f95-4549-9780-b4f63e4ab8ad/page/TlJ0C?hl=en"
+        src="https://datastudio.google.com/embed/reporting/d09197b1-83c4-40bb-a859-fe4959a2e249/page/p_fgmz0w2g5d?hl=en"
         frameborder="0"
         style="border:0"
         allowfullscreen
