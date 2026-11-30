@@ -703,6 +703,14 @@
   .nav-dd-menu a:hover { color: #ffffff; background: #1c222c; }
   .nav-dd.open .nav-dd-menu { display: block; }
   @media (hover: hover) { .nav-dd:hover .nav-dd-menu { display: block; } }
+
+  /* section-switch */
+  .section-switch { display: inline-flex; gap: 4px; padding: 3px; margin: 10px 0 2px;
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px; }
+  .section-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px;
+    color: #8b949e; text-decoration: none; }
+  .section-switch a:hover { color: #ffffff; }
+  .section-switch a.active { background: #2F6FED; color: #ffffff; }
 </style>
 </head>
 <body>
@@ -734,7 +742,13 @@
   <div class="header-divider"></div>
   <div class="header-tagline">Irish Car Registration Statistics</div>
   <nav>
-    <a href="/#dashboard">Dashboard</a>
+    <div class="nav-dd">
+      <a href="/#dashboard" class="nav-dd-toggle" aria-haspopup="true" aria-expanded="false">Dashboards <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <div class="nav-dd-menu">
+        <a href="/#dashboard">New Cars</a>
+        <a href="/used-imports/">Used Imports</a>
+      </div>
+    </div>
     <a href="/insights/">Insights</a>
     <a href="/guides/">Guides</a>
     <div class="nav-dd">
@@ -755,6 +769,7 @@
   <div class="page-heading">
     <h1>Registrations by Engine Type</h1>
     <p>See the fuel and engine type mix of new car registrations in Ireland, including petrol, diesel, electric and hybrid vehicles.</p>
+    <div class="section-switch" aria-label="Data set"><a href="/by-engine-type/" class="active">New cars</a><a href="/used-imports/by-engine-type/">Used imports</a></div>
   </div>
 
   <div class="dashboard-wrapper" id="dashboard">

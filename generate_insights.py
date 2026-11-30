@@ -291,7 +291,13 @@ def header_html(active="insights"):
   <div class="header-divider"></div>
   <div class="header-tagline">Irish Car Registration Statistics</div>
   <nav>
-    <a href="/#dashboard"{cls('dashboard')}>Dashboard</a>
+    <div class="nav-dd">
+      <a href="/#dashboard" class="nav-dd-toggle{' active-link' if active == 'dashboard' else ''}" aria-haspopup="true" aria-expanded="false">Dashboards <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <div class="nav-dd-menu">
+        <a href="/#dashboard">New Cars</a>
+        <a href="/used-imports/">Used Imports</a>
+      </div>
+    </div>
     <a href="/insights/"{cls('insights')}>Insights</a>
     <a href="/guides/"{cls('guides')}>Guides</a>
     <div class="nav-dd">
