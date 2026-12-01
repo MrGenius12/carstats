@@ -100,7 +100,7 @@ EXTRA_CSS = """
   .cv-years button:hover { color: #fff; border-color: #444c56; }
   .cv-years button.on { color: #e8eaed; background: #0f1419; }
   .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-  .cv-years-note { font-size: 12px; color: #d29922; margin-left: 4px; }
+  .cv-years-sep { width: 1px; height: 18px; background: #2a2f38; margin: 0 4px; }
   .cv-switch { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; margin: 10px 0 2px; }
   .cv-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px; color: #8b949e; text-decoration: none; }
   .cv-switch a:hover { color: #fff; } .cv-switch a.active { background: #2F6FED; color: #fff; }
@@ -139,7 +139,7 @@ SCRIPT = """
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
   const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
-  const MAX_YEARS = 6;
+  const GREY = '#4b535e';
   let picked = null;  // year -> colour, in order picked
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const fmt = n => n.toLocaleString('en-IE');
@@ -175,13 +175,13 @@ SCRIPT = """
     const ys = Object.keys(D.years).sort();
     box.innerHTML = ys.map(y => {
       const on = picked.has(y), c = picked.get(y);
-      return '<button type="button" data-y="' + y + '" class="' + (on ? 'on' : '') + '"' + (on ? ' style="border-color:' + c + '"' : '') +
-        ' aria-pressed="' + on + '">' + (on ? '<i style="background:' + c + '"></i>' : '') + y + '</button>';
-    }).join('') + '<span class="cv-years-note" id="cv-years-note"></span>';
+      return '<button type="button" data-y="' + y + '" class="' + (on ? 'on' : '') + '"' + (on && c ? ' style="border-color:' + c + '"' : '') +
+        ' aria-pressed="' + on + '">' + (on ? '<i style="background:' + (c || GREY) + '"></i>' : '') + y + '</button>';
+    }).join('') + '<span class="cv-years-sep"></span><button type="button" data-act="all">Select all</button><button type="button" data-act="none">Clear</button>';
   }
   function renderMonthly() {
     const ys = [...picked.keys()].sort();
-    document.getElementById('sub-month').textContent = 'Pick up to ' + MAX_YEARS + ' years to compare. Peaks in January and July are new plate periods';
+    document.getElementById('sub-month').textContent = 'Pick the years to compare. The first ' + YEAR_COLORS.length + ' get their own colour, the rest are grey. Peaks in January and July are new plate periods';
     chart('ch-month').setOption(Object.assign(base(), {
       legend: { show: false },
       grid: { left: 56, right: 16, top: 16, bottom: 28 },
@@ -189,19 +189,16 @@ SCRIPT = """
       xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: ys.map(y => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
-        lineStyle: { width: y === String(year) ? 3 : 2 }, itemStyle: { color: picked.get(y) },
+        lineStyle: { width: y === String(year) ? 3 : (picked.get(y) ? 2 : 1) }, itemStyle: { color: picked.get(y) || GREY }, z: picked.get(y) ? 3 : 1,
         data: MONTHS.map((m, mi) => { const r = D.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
     }), true);
   }
+  function freeColour() { const used = new Set(picked.values()); return YEAR_COLORS.find(c => !used.has(c)) || null; }
   function togglePick(y) {
-    if (picked.has(y)) { if (picked.size > 1) picked.delete(y); }
-    else if (picked.size < MAX_YEARS) {
-      const used = new Set(picked.values());
-      picked.set(y, YEAR_COLORS.find(c => !used.has(c)));
-    } else {
-      document.getElementById('cv-years-note').textContent = 'Up to ' + MAX_YEARS + ' years at a time';
-      return;
-    }
+    if (y === 'all') { Object.keys(D.years).sort().reverse().forEach(k => { if (!picked.has(k)) picked.set(k, freeColour()); }); }
+    else if (y === 'none') { picked = new Map([[String(year), YEAR_COLORS[0]]]); }
+    else if (picked.has(y)) { if (picked.size > 1) picked.delete(y); }
+    else picked.set(y, freeColour());
     renderChips(); renderMonthly();
   }
 
@@ -288,7 +285,7 @@ SCRIPT = """
     picked = new Map();
     [String(+year - 2), String(+year - 1), String(year)].filter(y => D.years[y]).forEach((y, i) => picked.set(y, YEAR_COLORS[i]));
     renderChips();
-    document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.y); });
+    document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.act || b.dataset.y); });
     sel.addEventListener('change', e => { year = e.target.value; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
     render();
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
