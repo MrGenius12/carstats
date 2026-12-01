@@ -127,7 +127,7 @@ def build():
     <div class="hm-cards">{cards}</div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
-      <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month's registrations</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
+      <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month&#39;s registrations. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
       {summary}
     </div>
   </div>
@@ -147,7 +147,7 @@ def build():
   const init = id => echarts.init(document.getElementById(id), null, { renderer: 'svg' });
   const a = init('ch-market'), b = init('ch-ev');
   a.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
-    grid: { left: 56, right: 16, top: 12, bottom: 28 },
+    grid: { left: 56, right: 28, top: 12, bottom: 28 },
     tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
       formatter: ps => { const t = ps.reduce((s, p) => s + (p.value || 0), 0);
         return '<b>' + ps[0].name + '</b>: ' + fmt(t) + '<br>' + ps.map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + (t ? ' (' + (p.value / t * 100).toFixed(1) + '%)' : '')).join('<br>'); } }, tip),
@@ -156,7 +156,7 @@ def build():
     series: D.series.map(s => ({ name: s.name, type: 'bar', stack: 'm', barWidth: '62%', data: s.total,
       itemStyle: { color: s.color, borderColor: C.surface, borderWidth: 1 } })) });
   b.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
-    grid: { left: 48, right: 16, top: 12, bottom: 28 },
+    grid: { left: 48, right: 28, top: 12, bottom: 28 },
     tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : v.toFixed(1) + '%' }, tip),
     xAxis: Object.assign({ type: 'category', data: lab, boundaryGap: false }, axis, { splitLine: { show: false } }),
     yAxis: Object.assign({ type: 'value', axisLabel: { color: C.muted, formatter: '{value}%' } }, axis, { axisLabel: { color: C.muted, formatter: '{value}%' } }),
