@@ -40,6 +40,26 @@ def passenger(seg, by_make, by_county, models_table, model_col):
             SELECT m.year, m.make, m.model, m.engine_type, m.registrations,
                    MAX(m.last_date) OVER (PARTITION BY m.year) AS data_through
             FROM m JOIN top USING (year, make, model) ORDER BY 1,2,3,4""",
+        # make pages: every make by month, and models and counties inside each make (archive)
+        f"{seg}_make_monthly": f"""
+            SELECT date, make, engine_type, SUM(count) AS registrations
+            FROM `{by_make}` GROUP BY 1,2,3 HAVING registrations > 0 ORDER BY 2,1,3""",
+        f"{seg}_make_model_year": f"""
+            WITH m AS (
+              SELECT EXTRACT(YEAR FROM date) AS year, UPPER(make) AS make, UPPER({model_col}) AS model, engine_type,
+                     SUM(count) AS registrations
+              FROM `{models_table}`
+              WHERE {model_col} IS NOT NULL AND UPPER({model_col}) NOT LIKE 'UNIDENT%'
+              GROUP BY 1,2,3,4 HAVING registrations > 0),
+            top AS (
+              SELECT year, make, model FROM m GROUP BY 1,2,3
+              QUALIFY ROW_NUMBER() OVER (PARTITION BY year, make ORDER BY SUM(registrations) DESC) <= 10)
+            SELECT m.year, m.make, m.model, m.engine_type, m.registrations,
+                   (SELECT MAX(date) FROM `{models_table}`) AS data_through
+            FROM m JOIN top USING (year, make, model) ORDER BY 1,2,3,4""",
+        f"{seg}_make_county_year": f"""
+            SELECT EXTRACT(YEAR FROM date) AS year, UPPER(make) AS make, county, SUM(count) AS registrations
+            FROM `{models_table}` GROUP BY 1,2,3 HAVING registrations > 0 ORDER BY 1,2,3""",
     }
 
 

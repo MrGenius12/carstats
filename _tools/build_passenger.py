@@ -300,13 +300,17 @@ def static_parts(cfg, data):
     ev = data["engines"].index("Electric") + 1
     subject, verb = cfg["words"]
     period = sf.period_short(f["year"], f["last_m"])
-    tables = [sf.table(f"Top 10 makes, {period}", Y["Make"], f["cur"], 10, ev)]
+    def make_link(name):
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower().replace("&", " and ")).strip("-")
+        return f"/make/{slug}/" if os.path.isdir(os.path.join(BASE, "make", slug)) else None
+    tables = [sf.table(f"Top 10 makes, {period}", Y["Make"], f["cur"], 10, ev, link=make_link)]
     mt = Y.get("model_through")
     if Y.get("Model") and mt:
         m_total = sum(map(sf.total_row, sf.months_of(data["monthly"], year, int(mt[5:7]))))
         tables.append(sf.table(f"Top 10 models, {sf.period_short(int(year), int(mt[5:7]))}", Y["Model"], m_total, 10, ev))
     tables.append(sf.table(f"Top 12 counties, {period}", Y["County"], f["cur"], 12, ev))
-    text = sf.summary(f, Y["Make"], Y["County"], subject, verb)
+    text = sf.summary(f, Y["Make"], Y["County"], subject, verb) + ' <a href="/make/" style="color:#4f8cff">All makes</a>'
+
     card = sf.card(f"{year} in numbers", text, tables)
     return sf.kpi_cards(f, Y["Make"]), card, sf.meta_lead(f, subject, verb)
 

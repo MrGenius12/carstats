@@ -23,6 +23,8 @@ CSS = """
   .cv-table th:nth-child(-n+2), .cv-table td:nth-child(-n+2) { text-align: left; }
   .cv-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1f242c; color: #c9d1d9; }
   .cv-table td:first-child { color: #8b949e; width: 22px; }
+  .cv-table a { color: #c9d1d9; text-decoration: none; border-bottom: 1px dotted #444c56; }
+  .cv-table a:hover { color: #fff; border-bottom-color: #4f8cff; }
 """
 
 
@@ -60,14 +62,15 @@ def period_short(year, last_m):
     return f"Full year {year}" if last_m == 12 else f"Jan to {SHORT[last_m - 1]} {year}"
 
 
-def facts(monthly, engines, year):
-    """Totals for a year to its latest month, against the same months a year earlier."""
-    last_m = max(int(r[0][5:7]) for r in monthly if r[0][:4] == str(year))
+def facts(monthly, engines, year, last_m=None):
+    """Totals for a year to its latest month (or to last_m), against the same months a year earlier."""
+    if last_m is None:
+        last_m = max(int(r[0][5:7]) for r in monthly if r[0][:4] == str(year))
     cur_rows, prev_rows = months_of(monthly, year, last_m), months_of(monthly, int(year) - 1, last_m)
     cur, prev = sum(map(total_row, cur_rows)), sum(map(total_row, prev_rows))
     ev_i = engines.index("Electric") + 1
     ev, ev_prev = sum(r[ev_i] for r in cur_rows), sum(r[ev_i] for r in prev_rows)
-    latest = cur_rows[-1]
+    latest = cur_rows[-1] if cur_rows else [f"{year}-{last_m:02d}"] + [0] * len(engines)
     return dict(year=int(year), last_m=last_m, cur=cur, prev=prev, change=pct(cur - prev, prev) if prev else None,
                 ev_share=pct(ev, cur), ev_share_prev=pct(ev_prev, prev) if prev else None,
                 latest_ym=latest[0], latest=total_row(latest))
@@ -116,12 +119,14 @@ def summary(f, makes, counties, subject, verb):
     return " ".join(s)
 
 
-def table(title, rows, total, n, ev_index):
-    """Rank, name, registrations, share of total, electric share within the row."""
+def table(title, rows, total, n, ev_index, link=None):
+    """Rank, name, registrations, share of total, electric share within the row. link(name) -> href or None."""
     body = []
     for i, r in enumerate(rows[:n], 1):
         t = total_row(r)
-        body.append(f"<tr><td>{i}</td><td>{escape(r[0])}</td><td>{fmt(t)}</td>"
+        href = link(r[0]) if link else None
+        name = f'<a href="{href}">{escape(r[0])}</a>' if href else escape(r[0])
+        body.append(f"<tr><td>{i}</td><td>{name}</td><td>{fmt(t)}</td>"
                     f"<td>{pct(t, total):.1f}%</td><td>{pct(r[ev_index], t):.1f}%</td></tr>")
     return (f'<div><h3>{escape(title)}</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th>'
             f'<th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>')
