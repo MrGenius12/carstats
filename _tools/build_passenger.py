@@ -82,7 +82,7 @@ def build_data(src, seg):
     models_acc = defaultdict(lambda: defaultdict(lambda: [0] * len(ENGINES)))
     model_through = {}
     for r in rows(src, f"{seg}_model_year.csv"):
-        name = (r["make"].title() + " " + r["model"]).strip()
+        name = (r["make"] + " " + r["model"]).strip().upper()
         models_acc[r["year"]][name][ENGINES.index(group_engine(r["engine_type"]))] += int(r["registrations"])
         model_through[r["year"]] = r["data_through"][:7]
     models = {y: sorted(([k] + v for k, v in it.items()), key=lambda r: -sum(r[1:]))[:10] for y, it in models_acc.items()}
