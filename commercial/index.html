@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie</title>
-<meta name="description" content="Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
+<meta name="description" content="34,933 new vans were registered in Ireland from January to November 2026 (+7.7% on 2025). Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
 
 <!-- Google tag (gtag.js) with Consent Mode: analytics blocked until user consents -->
 <script>
@@ -33,14 +33,14 @@
 <!-- Open Graph / social sharing preview -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie">
-<meta property="og:description" content="Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
+<meta property="og:description" content="34,933 new vans were registered in Ireland from January to November 2026 (+7.7% on 2025). Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
 <meta property="og:image" content="https://carstats.ie/site-assets/og_image.png">
 <meta property="og:url" content="https://carstats.ie/commercial/">
 
 <!-- Twitter/X card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie">
-<meta name="twitter:description" content="Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
+<meta name="twitter:description" content="34,933 new vans were registered in Ireland from January to November 2026 (+7.7% on 2025). Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
 <meta name="twitter:image" content="https://carstats.ie/site-assets/og_image.png">
 
 <link rel="canonical" href="https://carstats.ie/commercial/">
@@ -750,6 +750,15 @@
     .cv-bar .cv-note { margin-left: 0; width: 100%; }
     .cv-kpi .v { font-size: 22px; }
   }
+
+  .cv-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
+  .cv-figs h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 6px; }
+  .cv-summary { font-size: 14px; line-height: 1.6; color: #c9d1d9; margin: 4px 0 0; max-width: 900px; }
+  .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .cv-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 4px 6px; border-bottom: 1px solid #2a2f38; }
+  .cv-table th:nth-child(-n+2), .cv-table td:nth-child(-n+2) { text-align: left; }
+  .cv-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1f242c; color: #c9d1d9; }
+  .cv-table td:first-child { color: #8b949e; width: 22px; }
 </style>
 </head>
 <body>
@@ -817,13 +826,14 @@
       <select id="cv-year" aria-label="Year"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <div class="cv-kpis" id="cv-kpis"></div>
+    <div class="cv-kpis" id="cv-kpis"><div class="cv-kpi"><div class="l">Registrations YTD</div><div class="v">34,933</div><div class="d up">▲ 7.7% vs same months 2025</div></div><div class="cv-kpi"><div class="l">Top make</div><div class="v">FORD</div><div class="d">7,418 registrations</div></div><div class="cv-kpi"><div class="l">Electric share</div><div class="v">5.9%</div><div class="d">Jan to Nov 2026</div></div><div class="cv-kpi"><div class="l">Latest month</div><div class="v">1,249</div><div class="d">Nov 2026</div></div></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-years" id="cv-years" aria-label="Years to compare"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, year to date</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
       <div class="cv-card" id="card-weight"><h2>Weight class</h2><p class="sub" id="sub-weight"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-weight"></div></div>
+      <div class="cv-card wide" id="key-figures"><h2>2026 in numbers</h2><p class="cv-summary">From January to November 2026, 34,933 new vans were registered in Ireland, 7.7% more than in the same months of 2025. Ford was the top make with 7,418 registrations (21.2%), followed by Volkswagen and Renault. Electric vehicles made up 5.9% of the total, against 5.9% a year earlier. Dublin accounted for 54.4% of new vans.</p><p class="cv-summary">From January to November 2026, 2,645 new trucks were registered in Ireland, 0.5% fewer than in the same months of 2025. Scania was the top make with 728 registrations (27.5%), followed by Volvo and Renault. Electric vehicles made up 0.2% of the total, against 0.5% a year earlier. Dublin accounted for 31.3% of new trucks.</p><p class="cv-summary">From January to November 2026, 513 new buses and coaches were registered in Ireland, 34.6% more than in the same months of 2025. Wrightbus was the top make with 130 registrations (25.3%), followed by Mercedes-Benz and DAF. Electric vehicles made up 18.1% of the total, against 6.0% a year earlier. Dublin accounted for 40.2% of new buses and coaches.</p><div class="cv-figs"><div><h3>Vans (LCV): top 10 makes, Jan to Nov 2026</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th><th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody><tr><td>1</td><td>FORD</td><td>7,418</td><td>21.2%</td><td>5.9%</td></tr><tr><td>2</td><td>VOLKSWAGEN</td><td>5,759</td><td>16.5%</td><td>6.9%</td></tr><tr><td>3</td><td>RENAULT</td><td>4,991</td><td>14.3%</td><td>4.3%</td></tr><tr><td>4</td><td>TOYOTA</td><td>2,769</td><td>7.9%</td><td>7.3%</td></tr><tr><td>5</td><td>PEUGEOT</td><td>2,626</td><td>7.5%</td><td>10.7%</td></tr><tr><td>6</td><td>CITROEN</td><td>2,120</td><td>6.1%</td><td>2.7%</td></tr><tr><td>7</td><td>OPEL</td><td>1,818</td><td>5.2%</td><td>1.9%</td></tr><tr><td>8</td><td>NISSAN</td><td>1,339</td><td>3.8%</td><td>0.1%</td></tr><tr><td>9</td><td>MERCEDES-BENZ</td><td>1,293</td><td>3.7%</td><td>0.1%</td></tr><tr><td>10</td><td>MAXUS</td><td>891</td><td>2.6%</td><td>26.7%</td></tr></tbody></table></div><div><h3>Trucks (HCV): top 10 makes, Jan to Nov 2026</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th><th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody><tr><td>1</td><td>SCANIA</td><td>728</td><td>27.5%</td><td>0.0%</td></tr><tr><td>2</td><td>VOLVO</td><td>706</td><td>26.7%</td><td>0.0%</td></tr><tr><td>3</td><td>RENAULT</td><td>376</td><td>14.2%</td><td>0.8%</td></tr><tr><td>4</td><td>DAF</td><td>295</td><td>11.2%</td><td>0.0%</td></tr><tr><td>5</td><td>MERCEDES-BENZ</td><td>241</td><td>9.1%</td><td>0.8%</td></tr><tr><td>6</td><td>MAN</td><td>147</td><td>5.6%</td><td>0.0%</td></tr><tr><td>7</td><td>IVECO</td><td>62</td><td>2.3%</td><td>0.0%</td></tr><tr><td>8</td><td>ISUZU</td><td>56</td><td>2.1%</td><td>0.0%</td></tr><tr><td>9</td><td>DENNIS EAGLE</td><td>10</td><td>0.4%</td><td>0.0%</td></tr><tr><td>10</td><td>FUSO</td><td>10</td><td>0.4%</td><td>0.0%</td></tr></tbody></table></div><div><h3>Buses: top 10 makes, Jan to Nov 2026</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th><th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody><tr><td>1</td><td>WRIGHTBUS</td><td>130</td><td>25.3%</td><td>70.0%</td></tr><tr><td>2</td><td>MERCEDES-BENZ</td><td>61</td><td>11.9%</td><td>0.0%</td></tr><tr><td>3</td><td>DAF</td><td>60</td><td>11.7%</td><td>0.0%</td></tr><tr><td>4</td><td>VOLVO</td><td>52</td><td>10.1%</td><td>0.0%</td></tr><tr><td>5</td><td>SCANIA</td><td>51</td><td>9.9%</td><td>0.0%</td></tr><tr><td>6</td><td>TEMSA DAF</td><td>45</td><td>8.8%</td><td>0.0%</td></tr><tr><td>7</td><td>IVECO</td><td>34</td><td>6.6%</td><td>0.0%</td></tr><tr><td>8</td><td>VANHOOL</td><td>27</td><td>5.3%</td><td>0.0%</td></tr><tr><td>9</td><td>HIGER</td><td>25</td><td>4.9%</td><td>8.0%</td></tr><tr><td>10</td><td>MAN</td><td>13</td><td>2.5%</td><td>0.0%</td></tr></tbody></table></div></div><div style="height:6px"></div></div>
     </div>
   </div>
 

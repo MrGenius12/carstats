@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>New Car Registrations in Ireland: Makes, Models, Engine Types | CarStats.ie</title>
-<meta name="description" content="Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid share, registrations by county. Based on SIMI data, updated every month.">
+<meta name="description" content="132,067 new cars were registered in Ireland from January to November 2026 (+5.9% on 2025). Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid share, registrations by county. Based on SIMI data, updated every month.">
 
 <!-- Google tag (gtag.js) with Consent Mode: analytics blocked until user consents -->
 <script>
@@ -33,14 +33,14 @@
 <!-- Open Graph / social sharing preview -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="New Car Registrations in Ireland: Makes, Models, Engine Types | CarStats.ie">
-<meta property="og:description" content="Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid share, registrations by county. Based on SIMI data, updated every month.">
+<meta property="og:description" content="132,067 new cars were registered in Ireland from January to November 2026 (+5.9% on 2025). Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid share, registrations by county. Based on SIMI data, updated every month.">
 <meta property="og:image" content="https://carstats.ie/site-assets/og_image.png">
 <meta property="og:url" content="https://carstats.ie/new-cars/">
 
 <!-- Twitter/X card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="New Car Registrations in Ireland: Makes, Models, Engine Types | CarStats.ie">
-<meta name="twitter:description" content="Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid share, registrations by county. Based on SIMI data, updated every month.">
+<meta name="twitter:description" content="132,067 new cars were registered in Ireland from January to November 2026 (+5.9% on 2025). Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid share, registrations by county. Based on SIMI data, updated every month.">
 <meta name="twitter:image" content="https://carstats.ie/site-assets/og_image.png">
 
 <link rel="canonical" href="https://carstats.ie/new-cars/">
@@ -758,6 +758,15 @@
   .cv-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .cv-links a { font-size: 13px; padding: 6px 12px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
   .cv-links a:hover { border-color: #2F6FED; color: #fff; }
+
+  .cv-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
+  .cv-figs h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 6px; }
+  .cv-summary { font-size: 14px; line-height: 1.6; color: #c9d1d9; margin: 4px 0 0; max-width: 900px; }
+  .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .cv-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 4px 6px; border-bottom: 1px solid #2a2f38; }
+  .cv-table th:nth-child(-n+2), .cv-table td:nth-child(-n+2) { text-align: left; }
+  .cv-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1f242c; color: #c9d1d9; }
+  .cv-table td:first-child { color: #8b949e; width: 22px; }
 </style>
 </head>
 <body>
@@ -825,7 +834,7 @@
       <select id="cv-year" aria-label="Year"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <div class="cv-kpis" id="cv-kpis"></div>
+    <div class="cv-kpis" id="cv-kpis"><div class="cv-kpi"><div class="l">Registrations YTD</div><div class="v">132,067</div><div class="d up">▲ 5.9% vs same months 2025</div></div><div class="cv-kpi"><div class="l">Top make</div><div class="v">TOYOTA</div><div class="d">18,055 registrations</div></div><div class="cv-kpi"><div class="l">Electric share</div><div class="v">27.8%</div><div class="d">Jan to Nov 2026</div></div><div class="cv-kpi"><div class="l">Latest month</div><div class="v">1,357</div><div class="d">Nov 2026</div></div></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-years" id="cv-years" aria-label="Years to compare"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-yoy"></div></div>
@@ -833,6 +842,7 @@
       <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card wide" id="key-figures"><h2>2026 in numbers</h2><p class="cv-summary">From January to November 2026, 132,067 new cars were registered in Ireland, 5.9% more than in the same months of 2025. Toyota was the top make with 18,055 registrations (13.7%), followed by Volkswagen and Skoda. Electric vehicles made up 27.8% of the total, against 18.8% a year earlier. Dublin accounted for 41.4% of new cars.</p><div class="cv-figs"><div><h3>Top 10 makes, Jan to Nov 2026</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th><th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody><tr><td>1</td><td>TOYOTA</td><td>18,055</td><td>13.7%</td><td>11.7%</td></tr><tr><td>2</td><td>VOLKSWAGEN</td><td>15,275</td><td>11.6%</td><td>26.7%</td></tr><tr><td>3</td><td>SKODA</td><td>12,943</td><td>9.8%</td><td>19.4%</td></tr><tr><td>4</td><td>HYUNDAI</td><td>10,889</td><td>8.2%</td><td>35.0%</td></tr><tr><td>5</td><td>KIA</td><td>10,150</td><td>7.7%</td><td>41.0%</td></tr><tr><td>6</td><td>BMW</td><td>5,315</td><td>4.0%</td><td>30.9%</td></tr><tr><td>7</td><td>AUDI</td><td>5,241</td><td>4.0%</td><td>14.9%</td></tr><tr><td>8</td><td>FORD</td><td>4,848</td><td>3.7%</td><td>28.9%</td></tr><tr><td>9</td><td>BYD</td><td>4,600</td><td>3.5%</td><td>52.0%</td></tr><tr><td>10</td><td>RENAULT</td><td>4,041</td><td>3.1%</td><td>41.8%</td></tr></tbody></table></div><div><h3>Top 10 models, Jan to Sep 2026</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th><th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody><tr><td>1</td><td>TOYOTA YARIS CROSS</td><td>3,832</td><td>3.0%</td><td>0.0%</td></tr><tr><td>2</td><td>HYUNDAI TUCSON</td><td>3,348</td><td>2.6%</td><td>0.0%</td></tr><tr><td>3</td><td>SKODA OCTAVIA</td><td>3,151</td><td>2.5%</td><td>0.0%</td></tr><tr><td>4</td><td>KIA SPORTAGE</td><td>3,002</td><td>2.3%</td><td>0.0%</td></tr><tr><td>5</td><td>TOYOTA COROLLA</td><td>2,972</td><td>2.3%</td><td>0.0%</td></tr><tr><td>6</td><td>SKODA KODIAQ</td><td>2,900</td><td>2.3%</td><td>0.0%</td></tr><tr><td>7</td><td>TOYOTA RAV 4</td><td>2,756</td><td>2.1%</td><td>0.0%</td></tr><tr><td>8</td><td>HYUNDAI KONA</td><td>2,707</td><td>2.1%</td><td>37.4%</td></tr><tr><td>9</td><td>VOLKSWAGEN TIGUAN</td><td>2,707</td><td>2.1%</td><td>0.0%</td></tr><tr><td>10</td><td>VOLKSWAGEN ID.4</td><td>2,634</td><td>2.1%</td><td>100.0%</td></tr></tbody></table></div><div><h3>Top 12 counties, Jan to Nov 2026</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th><th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody><tr><td>1</td><td>Dublin</td><td>54,733</td><td>41.4%</td><td>26.4%</td></tr><tr><td>2</td><td>Cork</td><td>15,560</td><td>11.8%</td><td>28.3%</td></tr><tr><td>3</td><td>Kildare</td><td>6,370</td><td>4.8%</td><td>37.0%</td></tr><tr><td>4</td><td>Galway</td><td>5,572</td><td>4.2%</td><td>25.5%</td></tr><tr><td>5</td><td>Meath</td><td>4,506</td><td>3.4%</td><td>36.1%</td></tr><tr><td>6</td><td>Limerick</td><td>4,445</td><td>3.4%</td><td>27.2%</td></tr><tr><td>7</td><td>Wexford</td><td>3,308</td><td>2.5%</td><td>31.6%</td></tr><tr><td>8</td><td>Tipperary</td><td>3,237</td><td>2.5%</td><td>26.8%</td></tr><tr><td>9</td><td>Wicklow</td><td>3,180</td><td>2.4%</td><td>41.3%</td></tr><tr><td>10</td><td>Louth</td><td>3,095</td><td>2.3%</td><td>29.0%</td></tr><tr><td>11</td><td>Donegal</td><td>2,919</td><td>2.2%</td><td>19.7%</td></tr><tr><td>12</td><td>Kerry</td><td>2,840</td><td>2.2%</td><td>26.9%</td></tr></tbody></table></div></div><div style="height:6px"></div></div>
       <div class="cv-card wide"><h2>Detailed dashboards <span class="cv-badge">data to September 2026</span></h2>
         <p class="sub">Models, transmission and filters across several dimensions at once. SIMI stopped publishing these details after September 2026.</p>
         <div class="cv-links"><a href="/registrations-over-time/">Registrations over time</a><a href="/monthly-trends-by-year/">Monthly trends by year</a><a href="/cumulative-trends-by-year/">Cumulative trends</a><a href="/by-make/">By make</a><a href="/top-30-models/">Top 30 models</a><a href="/top-10-models-by-year/">Top 10 models by year</a><a href="/engine-type-by-year/">Engine type by year</a><a href="/by-transmission/">Transmission</a><a href="/engine-type-by-county/">Engine type by county</a><a href="/map-view/">Map</a></div><div style="height:10px"></div></div>
