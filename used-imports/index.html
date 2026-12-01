@@ -1092,13 +1092,12 @@
     document.getElementById('sub-month').textContent = 'Pick up to ' + MAX_YEARS + ' years to compare. Peaks in January and July are new plate periods';
     chart('ch-month').setOption(Object.assign(base(), {
       legend: { show: false },
-      grid: { left: 56, right: 48, top: 16, bottom: 28 },
+      grid: { left: 56, right: 16, top: 16, bottom: 28 },
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
       xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: ys.map(y => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
         lineStyle: { width: y === String(year) ? 3 : 2 }, itemStyle: { color: picked.get(y) },
-        endLabel: { show: true, formatter: '{a}', color: picked.get(y), fontWeight: 600 },
         data: MONTHS.map((m, mi) => { const r = D.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
     }), true);
   }
