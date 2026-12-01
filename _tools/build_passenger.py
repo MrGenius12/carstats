@@ -111,14 +111,13 @@ BODY = """
       <div class="cv-note" id="cv-note"></div>
     </div>
     <div class="cv-kpis" id="cv-kpis"></div>
-    <div class="cv-legend" id="cv-legend" aria-label="Engine type colours"></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-chart" id="ch-month"></div></div>
-      <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-chart" id="ch-yoy"></div></div>
-      <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
-      <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-chart" id="ch-model"></div></div>
-      <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-chart" id="ch-engine"></div></div>
-      <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-yoy"></div></div>
+      <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div></div>
+      <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div></div>
+      <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
+      <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
       <div class="cv-card wide"><h2>Detailed dashboards <span class="cv-badge">data to September 2026</span></h2>
         <p class="sub">Models, transmission and filters across several dimensions at once. SIMI stopped publishing these details after September 2026.</p>
         <div class="cv-links">__LINKS__</div><div style="height:10px"></div></div>
@@ -248,7 +247,8 @@ SCRIPT = """
   }
 
   function setup() {
-    document.getElementById('cv-legend').innerHTML = 'Engine type:' + D.engines.map(e => '<span><i style="background:' + ENGINE_COLORS[e] + '"></i>' + e + '</span>').join('');
+    const lg = D.engines.map(e => '<span><i style="background:' + ENGINE_COLORS[e] + '"></i>' + e + '</span>').join('');
+    document.querySelectorAll('.cv-mini-legend').forEach(el => el.innerHTML = lg);
     const ys = Object.keys(D.years).sort().reverse();
     const p = new URLSearchParams(location.search).get('year');
     year = ys.includes(p) ? p : ys[0];
