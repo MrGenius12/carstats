@@ -101,6 +101,12 @@ PAGE_CSS = """
   .cv-card .sub { font-size: 12px; color: #8b949e; margin: 0 0 6px; }
   .cv-chart { width: 100%; height: 320px; }
   .cv-card.wide .cv-chart { height: 340px; }
+  .cv-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; align-items: center; }
+  .cv-years button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #2a2f38; background: transparent; color: #8b949e; cursor: pointer; }
+  .cv-years button:hover { color: #fff; border-color: #444c56; }
+  .cv-years button.on { color: #e8eaed; background: #0f1419; }
+  .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .cv-years-sep { width: 1px; height: 18px; background: #2a2f38; margin: 0 4px; }
   @media (max-width: 900px) {
     .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cv-grid { grid-template-columns: minmax(0, 1fr); }
@@ -118,7 +124,7 @@ BODY = """
     </div>
     <div class="cv-kpis" id="cv-kpis"></div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">New registrations each month, years compared</p><div class="cv-chart" id="ch-month"></div></div>
+      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-years" id="cv-years" aria-label="Years to compare"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, year to date</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
@@ -134,7 +140,9 @@ SCRIPT = """
   const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
-  const YEAR_COLORS = ['#6e7681', '#e76624', '#338ced'];
+  const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
+  const GREY = '#4b535e';
+  let picked = null;  // year -> colour, in order picked
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const fmt = n => n.toLocaleString('en-IE');
   const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
@@ -176,18 +184,7 @@ SCRIPT = """
       return '<div class="cv-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + dd + '</div>';
     }).join('');
 
-    // Monthly lines, one per year
-    const years = [...new Set(S.monthly.map(r => r[0].slice(0, 4)))].sort();
-    chart('ch-month').setOption(Object.assign(base(), {
-      legend: { top: 0, right: 0, textStyle: { color: C.muted }, icon: 'roundRect', itemWidth: 12, itemHeight: 4 },
-      grid: { left: 48, right: 16, top: 30, bottom: 28 },
-      tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
-      xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
-      yAxis: Object.assign({ type: 'value' }, axisCommon),
-      series: years.map((y, i) => ({ name: y, type: 'line', smooth: false, symbol: 'circle', symbolSize: 8, showSymbol: y === latestYear,
-        lineStyle: { width: y === latestYear ? 3 : 2 }, itemStyle: { color: YEAR_COLORS[YEAR_COLORS.length - years.length + i] || YEAR_COLORS[i] },
-        data: MONTHS.map((m, mi) => { const r = S.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
-    }), true);
+    renderMonthly();
 
     // Horizontal stacked bars by engine type
     function hbar(id, rows, n) {
@@ -233,13 +230,54 @@ SCRIPT = """
     }), true);
   }
 
+  function renderChips() {
+    const S = DATA.segments.find(s => s.id === seg);
+    const ys = [...new Set(S.monthly.map(r => r[0].slice(0, 4)))].sort();
+    document.getElementById('cv-years').innerHTML = ys.map(y => {
+      const on = picked.has(y), c = picked.get(y);
+      return '<button type="button" data-y="' + y + '" class="' + (on ? 'on' : '') + '"' + (on && c ? ' style="border-color:' + c + '"' : '') +
+        ' aria-pressed="' + on + '">' + (on ? '<i style="background:' + (c || GREY) + '"></i>' : '') + y + '</button>';
+    }).join('') + '<span class="cv-years-sep"></span><button type="button" data-act="all">Select all</button><button type="button" data-act="none">Clear</button>';
+  }
+  function renderMonthly() {
+    const S = DATA.segments.find(s => s.id === seg);
+    const ys = [...picked.keys()].sort();
+    document.getElementById('sub-month').textContent = 'Pick the years to compare. The first ' + YEAR_COLORS.length + ' get their own colour, the rest are grey';
+    chart('ch-month').setOption(Object.assign(base(), {
+      legend: { show: false },
+      grid: { left: 48, right: 16, top: 16, bottom: 28 },
+      tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: ys.map(y => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
+        lineStyle: { width: y === String(year) ? 3 : (picked.get(y) ? 2 : 1) }, itemStyle: { color: picked.get(y) || GREY }, z: picked.get(y) ? 3 : 1,
+        data: MONTHS.map((m, mi) => { const r = S.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
+    }), true);
+  }
+  function freeColour() { const used = new Set(picked.values()); return YEAR_COLORS.find(c => !used.has(c)) || null; }
+  function resetPicked() {
+    const S = DATA.segments.find(s => s.id === seg);
+    const have = new Set(S.monthly.map(r => r[0].slice(0, 4)));
+    picked = new Map();
+    [String(+year - 2), String(+year - 1), String(year)].filter(y => have.has(y)).forEach((y, i) => picked.set(y, YEAR_COLORS[i]));
+  }
+  function togglePick(y) {
+    const S = DATA.segments.find(s => s.id === seg);
+    if (y === 'all') { [...new Set(S.monthly.map(r => r[0].slice(0, 4)))].sort().reverse().forEach(k => { if (!picked.has(k)) picked.set(k, freeColour()); }); }
+    else if (y === 'none') { picked = new Map([[String(year), YEAR_COLORS[0]]]); }
+    else if (picked.has(y)) { if (picked.size > 1) picked.delete(y); }
+    else picked.set(y, freeColour());
+    renderChips(); renderMonthly();
+  }
+
   function legend() { const h = DATA.engines.map(e => '<span><i style="background:' + ENGINE_COLORS[e] + '"></i>' + e + '</span>').join(''); document.querySelectorAll('.cv-mini-legend').forEach(el => el.innerHTML = h); }
   function setup() {
     legend();
     const segBox = document.getElementById('cv-seg');
     segBox.innerHTML = DATA.segments.map(s => '<button role="tab" data-seg="' + s.id + '">' + s.label + '</button>').join('');
     segBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; seg = b.dataset.seg; sync(); });
-    document.getElementById('cv-year').addEventListener('change', e => { year = e.target.value; render(); });
+    document.getElementById('cv-year').addEventListener('change', e => { year = e.target.value; if (!picked.has(year)) picked.set(year, freeColour()); renderChips(); render(); });
+    document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.act || b.dataset.y); });
     const p = new URLSearchParams(location.search);
     seg = DATA.segments.some(s => s.id === p.get('type')) ? p.get('type') : 'lcv';
     sync();
@@ -252,6 +290,7 @@ SCRIPT = """
     if (!ys.includes(year)) year = ys[0];
     document.getElementById('cv-year').innerHTML = ys.map(y => '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + (S.years[y].through.slice(5) === '12' ? '' : ' (YTD)') + '</option>').join('');
     const u = new URL(location); u.searchParams.set('type', seg); history.replaceState(null, '', u);
+    resetPicked(); renderChips();
     render();
   }
   fetch('/site-assets/data/commercial.json?v=__VERSION__').then(r => r.json()).then(d => { DATA = d; setup(); });

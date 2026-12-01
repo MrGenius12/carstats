@@ -95,12 +95,6 @@ def build_data(src, seg):
 
 
 EXTRA_CSS = """
-  .cv-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; align-items: center; }
-  .cv-years button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #2a2f38; background: transparent; color: #8b949e; cursor: pointer; }
-  .cv-years button:hover { color: #fff; border-color: #444c56; }
-  .cv-years button.on { color: #e8eaed; background: #0f1419; }
-  .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-  .cv-years-sep { width: 1px; height: 18px; background: #2a2f38; margin: 0 4px; }
   .cv-switch { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; margin: 10px 0 2px; }
   .cv-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px; color: #8b949e; text-decoration: none; }
   .cv-switch a:hover { color: #fff; } .cv-switch a.active { background: #2F6FED; color: #fff; }
