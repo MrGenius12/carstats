@@ -191,18 +191,19 @@ SCRIPT = """
 
     // Horizontal stacked bars by engine type
     function hbar(id, rows, n) {
+      const total = rows.reduce((a, r) => a + sumRow(r), 0);
       rows = rows.slice(0, n).reverse();
       chart(id).setOption(Object.assign(base(), {
         legend: { show: false },
-        grid: { left: 8, right: 48, top: 4, bottom: 4, containLabel: true },
+        grid: { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
         tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
-          formatter: ps => '<b>' + ps[0].name + '</b>: ' + fmt(ps.reduce((a, p) => a + (p.value || 0), 0)) + '<br>' +
-            ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>') }),
+          formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + ' (' + (t / total * 100).toFixed(1) + '% of all)<br>' +
+            ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>'); } }),
         xAxis: Object.assign({ type: 'value', axisLabel: { show: false } }, { splitLine: { show: false }, axisLine: { show: false } }),
         yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 120, overflow: 'truncate' }, axisLine: { show: false } }),
         series: DATA.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
           emphasis: { focus: 'none' }, data: rows.map(r => r[i + 1]),
-          label: i === DATA.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(sumRow(rows[p.dataIndex])) } : undefined }))
+          label: i === DATA.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => { const v = sumRow(rows[p.dataIndex]); return fmt(v) + ' (' + (v / total * 100).toFixed(1) + '%)'; } } : undefined }))
       }), true);
     }
     // the label on the last (often zero) series sits at the end of the full bar
