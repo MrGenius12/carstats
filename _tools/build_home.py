@@ -73,6 +73,10 @@ def card(key, label, href, f, lines):
             f'<span class="hm-go">Open the {label.lower()} dashboard →</span></a>')
 
 
+MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand? '
+              '<a href="/make/" style="color:#4f8cff">Registrations by make</a>, with a page for each make.</p>')
+
+
 def build():
     new, used, com = load("new_cars.json"), load("used_cars.json"), load("commercial.json")
     engines = new["engines"]
@@ -125,6 +129,7 @@ def build():
   <div class="cv-wrap" id="dashboard">
     <p class="hm-note">Data current through {latest}</p>
     <div class="hm-cards">{cards}</div>
+    {MAKES_LINK}
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month&#39;s registrations. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
