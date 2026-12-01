@@ -89,6 +89,8 @@ PAGE_CSS = """
   .cv-kpi .v { font-size: 28px; font-weight: 600; margin-top: 6px; color: #e8eaed; }
   .cv-kpi .d { font-size: 13px; margin-top: 4px; color: #8b949e; }
   .cv-kpi .d.up { color: #3fb950; } .cv-kpi .d.down { color: #f85149; }
+  .cv-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #8b949e; margin: 4px 2px 12px; }
+  .cv-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
   .cv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .cv-card { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 16px 18px 8px; min-width: 0; }
   .cv-card.wide { grid-column: 1 / -1; }
@@ -114,6 +116,7 @@ BODY = """
       <div class="cv-note" id="cv-note"></div>
     </div>
     <div class="cv-kpis" id="cv-kpis"></div>
+    <div class="cv-legend" id="cv-legend" aria-label="Engine type colours"></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">New registrations each month, years compared</p><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
@@ -229,7 +232,9 @@ SCRIPT = """
     }), true);
   }
 
+  function legend() { document.getElementById('cv-legend').innerHTML = 'Engine type:' + DATA.engines.map(e => '<span><i style="background:' + ENGINE_COLORS[e] + '"></i>' + e + '</span>').join(''); }
   function setup() {
+    legend();
     const segBox = document.getElementById('cv-seg');
     segBox.innerHTML = DATA.segments.map(s => '<button role="tab" data-seg="' + s.id + '">' + s.label + '</button>').join('');
     segBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; seg = b.dataset.seg; sync(); });
