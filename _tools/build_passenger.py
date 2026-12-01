@@ -293,7 +293,9 @@ def build_page(seg, cfg, data):
     end = s.index('<section class="feedback-section">')
     s = s[:start] + BODY.strip().replace("__LINKS__", links) + "\n\n  " + s[end:]
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
-    data_url = f"/site-assets/data/{seg}_cars.json?v={data['latest_month']}"
+    import hashlib
+    ver = hashlib.md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]
+    data_url = f"/site-assets/data/{seg}_cars.json?v={ver}"
     s = s.replace("</body>", SCRIPT.replace("__DATA__", data_url) + "\n</body>", 1)
     out = os.path.join(BASE, cfg["path"], "index.html")
     open(out, "w", encoding="utf-8", newline="\n").write(s)

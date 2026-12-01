@@ -292,7 +292,7 @@ def main():
     s = s[:start] + BODY.strip() + "\n\n  " + s[end:]
     # the status-sheet script is not needed here
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
-    s = s.replace("</body>", SCRIPT.replace("__VERSION__", data["latest_month"]) + "\n</body>", 1)
+    s = s.replace("</body>", SCRIPT.replace("__VERSION__", __import__("hashlib").md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]) + "\n</body>", 1)
     out = os.path.join(BASE, SECTION, "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8", newline="\n").write(s)
