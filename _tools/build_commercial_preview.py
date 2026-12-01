@@ -125,7 +125,7 @@ BODY = """
 """
 
 SCRIPT = """
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="/site-assets/js/echarts-5.5.1.min.js"></script>
 <script>
 (function () {
   const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
