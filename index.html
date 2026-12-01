@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CarStats.ie: Irish Car Registration Statistics and Trends</title>
-<meta name="description" content="Live overview of new car registrations in Ireland: year-to-date totals, top makes and models, fuel type mix, and county-by-county breakdowns.">
+<meta name="description" content="132,067 new cars and 86,976 used imports registered in Ireland from January to November 2026. Monthly statistics by make, model, fuel type and county.">
 
 <!-- Google tag (gtag.js) with Consent Mode: analytics blocked until user consents -->
 <script>
@@ -33,14 +33,14 @@
 <!-- Open Graph / social sharing preview -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="CarStats.ie: Irish Car Registration Statistics and Trends">
-<meta property="og:description" content="Live overview of new car registrations in Ireland: year-to-date totals, top makes and models, fuel type mix, and county-by-county breakdowns.">
+<meta property="og:description" content="132,067 new cars and 86,976 used imports registered in Ireland from January to November 2026. Monthly statistics by make, model, fuel type and county.">
 <meta property="og:image" content="https://carstats.ie/site-assets/og_image.png">
 <meta property="og:url" content="https://carstats.ie/">
 
 <!-- Twitter/X card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CarStats.ie: Irish Car Registration Statistics and Trends">
-<meta name="twitter:description" content="Live overview of new car registrations in Ireland: year-to-date totals, top makes and models, fuel type mix, and county-by-county breakdowns.">
+<meta name="twitter:description" content="132,067 new cars and 86,976 used imports registered in Ireland from January to November 2026. Monthly statistics by make, model, fuel type and county.">
 <meta name="twitter:image" content="https://carstats.ie/site-assets/og_image.png">
 
 <link rel="canonical" href="https://carstats.ie/">
@@ -704,7 +704,69 @@
     color: #8b949e; text-decoration: none; }
   .section-switch a:hover { color: #ffffff; }
   .section-switch a.active { background: #2F6FED; color: #ffffff; }
-</style>
+
+  /* home-native:start */
+  .cv-wrap { width: 100%; max-width: 1400px; }
+  .cv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .cv-seg { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; }
+  .cv-seg button { font: inherit; font-size: 14px; padding: 7px 14px; border: 0; border-radius: 6px; background: transparent; color: #8b949e; cursor: pointer; }
+  .cv-seg button:hover { color: #fff; }
+  .cv-seg button.on { background: #2F6FED; color: #fff; }
+  .cv-bar select { font: inherit; font-size: 14px; padding: 7px 10px; background: #161b22; color: #e8eaed; border: 1px solid #2a2f38; border-radius: 8px; }
+  .cv-bar .cv-note { margin-left: auto; font-size: 13px; color: #8b949e; }
+  .cv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .cv-kpi { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 16px 18px; }
+  .cv-kpi .l { font-size: 13px; color: #8b949e; }
+  .cv-kpi .v { font-size: 28px; font-weight: 600; margin-top: 6px; color: #e8eaed; }
+  .cv-kpi .d { font-size: 13px; margin-top: 4px; color: #8b949e; }
+  .cv-kpi .d.up { color: #3fb950; } .cv-kpi .d.down { color: #f85149; }
+  .cv-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #8b949e; margin: 4px 2px 12px; }
+  .cv-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .cv-kpis { margin-bottom: 12px; }
+  .cv-mini-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #8b949e; margin: 0 0 8px; }
+  .cv-mini-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .cv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cv-card { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 16px 18px 8px; min-width: 0; }
+  .cv-card.wide { grid-column: 1 / -1; }
+  .cv-card h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; color: #e8eaed; }
+  .cv-card .sub { font-size: 12px; color: #8b949e; margin: 0 0 6px; }
+  .cv-chart { width: 100%; height: 320px; }
+  .cv-card.wide .cv-chart { height: 340px; }
+  .cv-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; align-items: center; }
+  .cv-years button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #2a2f38; background: transparent; color: #8b949e; cursor: pointer; }
+  .cv-years button:hover { color: #fff; border-color: #444c56; }
+  .cv-years button.on { color: #e8eaed; background: #0f1419; }
+  .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .cv-years-sep { width: 1px; height: 18px; background: #2a2f38; margin: 0 4px; }
+  @media (max-width: 900px) {
+    .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cv-grid { grid-template-columns: minmax(0, 1fr); }
+    .cv-bar .cv-note { margin-left: 0; width: 100%; }
+    .cv-kpi .v { font-size: 22px; }
+  }
+
+  .cv-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
+  .cv-figs h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 6px; }
+  .cv-summary { font-size: 14px; line-height: 1.6; color: #c9d1d9; margin: 4px 0 0; max-width: 900px; }
+  .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .cv-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 4px 6px; border-bottom: 1px solid #2a2f38; }
+  .cv-table th:nth-child(-n+2), .cv-table td:nth-child(-n+2) { text-align: left; }
+  .cv-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1f242c; color: #c9d1d9; }
+  .cv-table td:first-child { color: #8b949e; width: 22px; }
+
+  /* home overview */
+  .hm-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .hm-card { display: flex; flex-direction: column; gap: 4px; background: #161b22; border: 1px solid #2a2f38; border-top: 3px solid var(--c); border-radius: 12px; padding: 16px 18px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+  .hm-card:hover { border-color: #444c56; border-top-color: var(--c); transform: translateY(-2px); }
+  .hm-label { font-size: 13px; font-weight: 600; color: #e8eaed; }
+  .hm-period { font-size: 12px; color: #8b949e; }
+  .hm-v { font-size: 30px; font-weight: 600; color: #e8eaed; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .hm-d { font-size: 13px; color: #8b949e; } .hm-d.up { color: #3fb950; } .hm-d.down { color: #f85149; }
+  .hm-meta { font-size: 13px; color: #c9d1d9; margin-top: 6px; line-height: 1.5; }
+  .hm-go { font-size: 13px; color: #4f8cff; margin-top: auto; padding-top: 8px; }
+  .hm-note { font-size: 13px; color: #8b949e; margin: 0 0 12px; }
+  @media (max-width: 900px) { .hm-cards { grid-template-columns: minmax(0, 1fr); } }
+  /* home-native:end */</style>
 </head>
 <body>
 
@@ -761,84 +823,20 @@
 
   <div class="page-heading">
     <h1>Irish Car Registration Statistics</h1>
-    <p>An overview of new car registrations across Ireland, updated monthly from official SIMI data, covering year-to-date totals, leading makes and models, fuel type share, and registrations by county.</p>
-    <div class="section-switch" aria-label="Data set"><a href="/new-cars/" class="active">New cars</a><a href="/used-imports/">Used imports</a></div>
+    <p>New cars, used imports and commercial vehicles registered in Ireland, by make, model, fuel type and county. Updated every month.</p>
   </div>
 
-  <div class="dashboard-wrapper" id="dashboard">
-    <div class="dashboard-tabs">
-
-      <div class="tab-group-dropdown">
-        <a class="group-btn active-group" href="/">
-          Overview
-        </a>
-      </div>
-
-      <div class="tab-group-dropdown">
-        <button class="group-btn" type="button">
-          Trends Over Time
-          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="group-menu">
-          <a class="tab-btn" href="/registrations-over-time/">Registrations Over Time</a>
-          <a class="tab-btn" href="/monthly-trends-by-year/">Monthly Trends by Year</a>
-          <a class="tab-btn" href="/cumulative-trends-by-year/">Cumulative Trends by Year</a>
-          <a class="tab-btn" href="/same-month-by-year/">Same Month by Year</a>
-          <a class="tab-btn" href="/cumulative-month-by-year/">Cumulative Month by Year</a>
-        </div>
-      </div>
-
-      <div class="tab-group-dropdown">
-        <button class="group-btn" type="button">
-          Makes &amp; Models
-          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="group-menu">
-          <a class="tab-btn" href="/by-make/">By Make</a>
-          <a class="tab-btn" href="/top-30-models/">Top 30 Models</a>
-          <a class="tab-btn" href="/top-10-makes-by-year/">Top 10 Makes by Year</a>
-          <a class="tab-btn" href="/top-10-models-by-year/">Top 10 Models by Year</a>
-        </div>
-      </div>
-
-      <div class="tab-group-dropdown">
-        <button class="group-btn" type="button">
-          Engine &amp; Transmission
-          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="group-menu">
-          <a class="tab-btn" href="/by-engine-type/">By Engine Type</a>
-          <a class="tab-btn" href="/by-transmission/">By Transmission</a>
-          <a class="tab-btn" href="/engine-type-by-year/">Engine Type by Year</a>
-          <a class="tab-btn" href="/transmission-type-by-year/">Transmission Type by Year</a>
-          <a class="tab-btn" href="/engine-type-by-county/">Engine Type by County</a>
-        </div>
-      </div>
-
-      <div class="tab-group-dropdown">
-        <button class="group-btn" type="button">
-          Geography
-          <svg class="caret" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="group-menu">
-          <a class="tab-btn" href="/by-county/">By County</a>
-          <a class="tab-btn" href="/map-view/">Map View</a>
-        </div>
-      </div>
-      <div class="last-updated" id="last-updated">Data current through <strong id="last-updated-value">June 2026</strong></div>
-
-    </div>
-    <div class="dashboard-frame">
-      <iframe
-        id="dashboard-iframe"
-        src="https://datastudio.google.com/embed/reporting/58410ec8-dab4-4654-b87e-b38fde4f569b/page/p_fgmz0w2g5d?hl=en"
-        frameborder="0"
-        style="border:0"
-        allowfullscreen
-        sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox">
-      </iframe>
+  <!-- home:start -->
+  <div class="cv-wrap" id="dashboard">
+    <p class="hm-note">Data current through Nov 2026</p>
+    <div class="hm-cards"><a class="hm-card" href="/new-cars/" style="--c:#338ced"><span class="hm-label">New cars</span><span class="hm-period">Jan to Nov 2026</span><span class="hm-v">132,067</span><span class="hm-d up">▲ 5.9% vs same months 2025</span><span class="hm-meta">Electric share 27.8%<br>Top make Toyota</span><span class="hm-go">Open the new cars dashboard →</span></a><a class="hm-card" href="/used-imports/" style="--c:#e76624"><span class="hm-label">Used imports</span><span class="hm-period">Jan to Nov 2026</span><span class="hm-v">86,976</span><span class="hm-d up">▲ 32.7% vs same months 2025</span><span class="hm-meta">Electric share 11.3%<br>Top make Volkswagen</span><span class="hm-go">Open the used imports dashboard →</span></a><a class="hm-card" href="/commercial/" style="--c:#d28e05"><span class="hm-label">Commercial vehicles</span><span class="hm-period">Jan to Nov 2026</span><span class="hm-v">38,091</span><span class="hm-d up">▲ 7.3% vs same months 2025</span><span class="hm-meta">Vans 34,933, trucks 2,645, buses 513<br>Top van make Ford</span><span class="hm-go">Open the commercial vehicles dashboard →</span></a></div>
+    <div class="cv-grid">
+      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend"><span><i style="background:#338ced"></i>New cars</span><span><i style="background:#e76624"></i>Used imports</span><span><i style="background:#d28e05"></i>Commercial vehicles</span></div><div class="cv-chart" id="ch-market"></div></div>
+      <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month's registrations</p><div class="cv-mini-legend"><span><i style="background:#338ced"></i>New cars</span><span><i style="background:#e76624"></i>Used imports</span><span><i style="background:#d28e05"></i>Commercial vehicles</span></div><div class="cv-chart" id="ch-ev"></div></div>
+      <div class="cv-card wide" id="key-figures"><h2>2026 in numbers</h2><p class="cv-summary">From January to November 2026, 132,067 new cars were registered in Ireland, 5.9% more than in the same months of 2025. Toyota was the top make with 18,055 registrations (13.7%), followed by Volkswagen and Skoda. Electric vehicles made up 27.8% of the total, against 18.8% a year earlier. Dublin accounted for 41.4% of new cars.</p><p class="cv-summary">From January to November 2026, 86,976 used cars were imported into Ireland and registered, 32.7% more than in the same months of 2025. Volkswagen was the top make with 17,562 registrations (20.2%), followed by Toyota and BMW. Electric vehicles made up 11.3% of the total, against 5.3% a year earlier. Dublin accounted for 47.9% of used cars.</p><p class="cv-summary">From January to November 2026, 34,933 new vans were registered in Ireland, 7.7% more than in the same months of 2025. Ford was the top make with 7,418 registrations (21.2%), followed by Volkswagen and Renault. Electric vehicles made up 5.9% of the total, against 5.9% a year earlier. Dublin accounted for 54.4% of new vans.</p><div class="cv-figs"></div><div style="height:6px"></div></div>
     </div>
   </div>
+<!-- home:end -->
 
   <section class="popular-links">
     <h2>Guides and buying tools</h2>
@@ -940,33 +938,6 @@
       banner.style.display = 'none';
     });
   })();
-
-</script>
-
-<script>
-
-  // Подтягиваем актуальную дату из публичной Google Sheet через JSONP
-  const STATUS_SHEET_ID = "1HXwZ0vMkxcaFCLTSGO9rpZBryB98dat3cauaKQcA_Qw";
-
-  window.carstatsHandleSheetData = function(response) {
-    console.log('CarStats: sheet response received', response);
-    try {
-      const value = response.table.rows[0].c[1].v;
-      if (value) {
-        document.getElementById('last-updated-value').textContent = value;
-        console.log('CarStats: last-updated set to', value);
-      }
-    } catch (e) {
-      console.log('CarStats: could not parse sheet response', e);
-    }
-  };
-
-  const gvizScript = document.createElement('script');
-  gvizScript.src = `https://docs.google.com/spreadsheets/d/${STATUS_SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:carstatsHandleSheetData`;
-  gvizScript.onerror = function() {
-    console.log('CarStats: failed to load sheet script');
-  };
-  document.head.appendChild(gvizScript);
 
 </script>
 
@@ -1084,6 +1055,38 @@
   });
   document.addEventListener('click', function(e) { if (!dd.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') setOpen(false); });
+})();
+</script>
+
+<script src="/site-assets/js/echarts-5.5.1.min.js"></script>
+<script>
+(function () {
+  const D = {"months":["2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"series":[{"name":"New cars","color":"#338ced","total":[423,33499,13994,17291,8707,5822,2436,26738,7581,5607,2180,838,276,34518,14940,15402,10080,8036,2184,28979,7783,6308,2480,1357],"ev":[69.98,14.7,17.94,14.64,15.33,18.65,51.07,18.32,27.9,30.93,32.39,41.53,61.96,21.14,19.12,24.83,27.12,28.94,51.24,33.29,29.02,49.35,43.99,35.37]},{"name":"Used imports","color":"#e76624","total":[3175,5600,4512,5786,5244,5946,5712,6803,5962,7000,6618,6370,4988,8038,7635,7969,7508,7807,8148,8615,8092,8323,7830,7011],"ev":[3.09,2.27,4.32,3.8,4.65,5.11,5.06,6.19,6.71,6.3,6.51,6.72,7.92,6.39,7.77,10.16,14.76,14.83,11.67,11.25,11.37,12.12,12.71,11.27]},{"name":"Commercial vehicles","color":"#d28e05","total":[112,6780,3485,4237,2855,2171,1197,6540,2876,2345,1839,1159,405,8068,3969,4864,2708,2622,1192,6215,2627,2518,1951,1357],"ev":[11.61,1.92,2.9,1.86,14.96,3.59,22.14,1.54,6.78,4.56,9.41,26.75,21.98,4.24,7.51,2.51,3.4,4.12,3.19,5.63,7.73,8.22,9.84,16.58]}]};
+  const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const lab = D.months.map(m => MONTHS[+m.slice(5) - 1] + ' ' + m.slice(2, 4));
+  const fmt = n => n == null ? '–' : n.toLocaleString('en-IE');
+  const tip = { backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } };
+  const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
+  const init = id => echarts.init(document.getElementById(id), null, { renderer: 'svg' });
+  const a = init('ch-market'), b = init('ch-ev');
+  a.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+    grid: { left: 56, right: 16, top: 12, bottom: 28 },
+    tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
+      formatter: ps => { const t = ps.reduce((s, p) => s + (p.value || 0), 0);
+        return '<b>' + ps[0].name + '</b>: ' + fmt(t) + '<br>' + ps.map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + (t ? ' (' + (p.value / t * 100).toFixed(1) + '%)' : '')).join('<br>'); } }, tip),
+    xAxis: Object.assign({ type: 'category', data: lab }, axis, { splitLine: { show: false } }),
+    yAxis: Object.assign({ type: 'value' }, axis),
+    series: D.series.map(s => ({ name: s.name, type: 'bar', stack: 'm', barWidth: '62%', data: s.total,
+      itemStyle: { color: s.color, borderColor: C.surface, borderWidth: 1 } })) });
+  b.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+    grid: { left: 48, right: 16, top: 12, bottom: 28 },
+    tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : v.toFixed(1) + '%' }, tip),
+    xAxis: Object.assign({ type: 'category', data: lab, boundaryGap: false }, axis, { splitLine: { show: false } }),
+    yAxis: Object.assign({ type: 'value', axisLabel: { color: C.muted, formatter: '{value}%' } }, axis, { axisLabel: { color: C.muted, formatter: '{value}%' } }),
+    series: D.series.map(s => ({ name: s.name, type: 'line', data: s.ev, symbol: 'circle', symbolSize: 8, showSymbol: false,
+      lineStyle: { width: 2 }, itemStyle: { color: s.color } })) });
+  window.addEventListener('resize', () => { a.resize(); b.resize(); });
 })();
 </script>
 </body>

@@ -1,7 +1,7 @@
 name: Rebuild native dashboards
 
 # Pulls fresh aggregates from BigQuery and rebuilds the native-chart pages
-# (/commercial/). The SIMI pipeline loads a new month during the first days
+# (home, /new-cars/, /used-imports/, /commercial/). The SIMI pipeline loads a new month during the first days
 # of the month, so this runs daily on days 1-10 and only commits on change.
 # Needs the repository secret GOOGLE_CREDENTIALS (BigQuery service account JSON).
 
@@ -31,6 +31,7 @@ jobs:
           python _tools/export_site_data.py /tmp/site_data
           python _tools/build_commercial.py /tmp/site_data
           python _tools/build_passenger.py /tmp/site_data
+          python _tools/build_home.py
       - name: Remove credentials
         if: always()
         run: rm -f credentials.json
@@ -38,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add commercial new-cars/index.html used-imports/index.html site-assets/data
+          git add index.html commercial new-cars/index.html used-imports/index.html site-assets/data
           git diff --staged --quiet || git commit -m "Refresh native dashboards data"
           git pull --rebase
           git push
