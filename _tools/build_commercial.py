@@ -151,7 +151,7 @@ SCRIPT = """
     const latestYear = Object.keys(S.years).sort().pop();
     const through = Y.through, partial = through.slice(5) !== '12';
     const period = partial ? 'Jan to ' + MONTHS[+through.slice(5) - 1] + ' ' + year : 'Full year ' + year;
-    document.getElementById('cv-note').textContent = 'Data current through ' + monthName(DATA.latest_month) + ' · Source: SIMI';
+    document.getElementById('cv-note').textContent = 'Data current through ' + monthName(DATA.latest_month);
 
     // KPIs from the monthly series: same months, this year vs last year
     const lastM = +through.slice(5);

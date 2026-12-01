@@ -166,7 +166,7 @@ SCRIPT = """
   function render() {
     const Y = D.years[year], through = Y.through, lastM = +through.slice(5), partial = lastM !== 12;
     const period = partial ? 'Jan to ' + MONTHS[lastM - 1] + ' ' + year : 'Full year ' + year;
-    document.getElementById('cv-note').textContent = 'Data current through ' + monthName(D.latest_month) + ' · Source: SIMI';
+    document.getElementById('cv-note').textContent = 'Data current through ' + monthName(D.latest_month);
 
     const cur = yearTotal(year, lastM), prev = yearTotal(+year - 1, lastM);
     const eng = yearEngines(year, lastM), tot = eng.reduce((a, b) => a + b, 0) || 1;
