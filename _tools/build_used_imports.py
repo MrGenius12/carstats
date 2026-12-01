@@ -188,7 +188,9 @@ def build_overview_source():
 def main():
     built = []
     for slug in PAGES:
-        src = build_overview_source() if slug == "" else read(os.path.join(BASE, slug, "index.html"))
+        if slug == "":
+            continue  # the /used-imports/ overview is built by build_passenger.py (native charts)
+        src = read(os.path.join(BASE, slug, "index.html"))
         path, out = build_used_page(slug, src)
         write(os.path.join(BASE, SECTION, slug, "index.html") if slug else os.path.join(BASE, SECTION, "index.html"), out)
         built.append(path)

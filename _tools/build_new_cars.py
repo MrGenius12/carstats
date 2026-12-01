@@ -85,7 +85,7 @@ def build_page():
 
 
 def main():
-    write(os.path.join(BASE, SECTION, "index.html"), build_page())
+    # /new-cars/ itself is built by build_passenger.py (native charts)
     for slug in NEW_CAR_PAGES:
         p = os.path.join(BASE, slug, "index.html")
         if os.path.exists(p):

@@ -12,6 +12,37 @@ creds = Credentials.from_service_account_file(os.path.join(HERE, "credentials.js
                                               scopes=["https://www.googleapis.com/auth/bigquery"])
 client = bigquery.Client(project="simi-dashboard-496509", credentials=creds)
 P = "simi-dashboard-496509.simi_data"
+U = "simi-dashboard-496509.simi_used_data"
+
+
+def passenger(seg, by_make, by_county, models_table, model_col):
+    return {
+        f"{seg}_monthly": f"""
+            SELECT date, engine_type, SUM(count) AS registrations
+            FROM `{P}.lk_monthly_totals` WHERE segment = 'passenger_{seg}'
+            GROUP BY 1,2 ORDER BY 1,2""",
+        f"{seg}_make_year": f"""
+            SELECT EXTRACT(YEAR FROM date) AS year, make, engine_type, SUM(count) AS registrations
+            FROM `{by_make}` GROUP BY 1,2,3 HAVING registrations > 0 ORDER BY 1,2,3""",
+        f"{seg}_county_year": f"""
+            SELECT EXTRACT(YEAR FROM date) AS year, county, engine_type, SUM(count) AS registrations
+            FROM `{by_county}` GROUP BY 1,2,3 HAVING registrations > 0 ORDER BY 1,2,3""",
+        f"{seg}_model_year": f"""
+            WITH m AS (
+              SELECT EXTRACT(YEAR FROM date) AS year, make, {model_col} AS model, engine_type,
+                     SUM(count) AS registrations, MAX(date) AS last_date
+              FROM `{models_table}`
+              WHERE {model_col} IS NOT NULL AND UPPER({model_col}) NOT LIKE 'UNIDENT%'
+              GROUP BY 1,2,3,4),
+            top AS (
+              SELECT year, make, model FROM m GROUP BY 1,2,3
+              QUALIFY ROW_NUMBER() OVER (PARTITION BY year ORDER BY SUM(registrations) DESC) <= 30)
+            SELECT m.year, m.make, m.model, m.engine_type, m.registrations,
+                   MAX(m.last_date) OVER (PARTITION BY m.year) AS data_through
+            FROM m JOIN top USING (year, make, model) ORDER BY 1,2,3,4""",
+    }
+
+
 QUERIES = {
     "commercial_monthly": f"""
         SELECT date, segment, vehicle_type, engine_type, SUM(count) AS registrations
@@ -21,6 +52,8 @@ QUERIES = {
         SELECT segment, vehicle_type, year, data_through, breakdown, item, engine_type, SUM(count) AS registrations
         FROM `{P}.lk_ytd_breakdown` WHERE segment IN ('lcv','hcv','bus')
         GROUP BY 1,2,3,4,5,6,7 ORDER BY 1,3,5,6""",
+    **passenger("new", f"{P}.monthly_by_make", f"{P}.monthly_by_county", f"{P}.registrations", "model"),
+    **passenger("used", f"{P}.used_monthly_by_make", f"{P}.used_monthly_by_county", f"{U}.used_registrations", "model"),
 }
 os.makedirs(OUT, exist_ok=True)
 for name, q in QUERIES.items():

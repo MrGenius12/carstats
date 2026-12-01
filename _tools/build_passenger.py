@@ -1,0 +1,315 @@
+"""
+CarStats.ie | Native overview pages for passenger cars (new cars, used imports)
+
+Builds /new-cars/ and /used-imports/ (the section overviews) with charts drawn in
+the page (ECharts, self-hosted), from CSVs exported by _tools/export_site_data.py.
+Totals, makes, engine types and counties run to the latest month. Models come
+from the detailed archive, which ends in September 2026: the models card says so.
+The Looker Studio pages of each section stay as "detailed dashboards".
+
+Usage (from the repo root):
+    python _tools/build_passenger.py <dir with new_*.csv and used_*.csv>
+"""
+
+import os
+import re
+import csv
+import sys
+import json
+from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_commercial import ENGINES, group_engine, PAGE_CSS  # noqa: E402
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
+
+SECTIONS = {
+    "new": dict(
+        path="new-cars", h1="New Cars", crumb="New Cars",
+        title="New Car Registrations in Ireland: Makes, Models, Engine Types | CarStats.ie",
+        lead="New cars registered in Ireland each month by make, model, engine type and county, based on SIMI data.",
+        desc=("Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid "
+              "share, registrations by county. Based on SIMI data, updated every month."),
+        switch=("new", "/new-cars/", "/used-imports/"),
+        detailed=[("Registrations over time", "/registrations-over-time/"), ("Monthly trends by year", "/monthly-trends-by-year/"),
+                  ("Cumulative trends", "/cumulative-trends-by-year/"), ("By make", "/by-make/"),
+                  ("Top 30 models", "/top-30-models/"), ("Top 10 models by year", "/top-10-models-by-year/"),
+                  ("Engine type by year", "/engine-type-by-year/"), ("Transmission", "/by-transmission/"),
+                  ("Engine type by county", "/engine-type-by-county/"), ("Map", "/map-view/")]),
+    "used": dict(
+        path="used-imports", h1="Used Imports", crumb="Used Imports",
+        title="Used Car Imports in Ireland: Makes, Models, Engine Types | CarStats.ie",
+        lead="Used cars imported into Ireland and registered for the first time, by make, model, engine type and county, based on SIMI data.",
+        desc=("Monthly used car imports into Ireland since 2010: top makes and models, electric and hybrid share, "
+              "imports by county. Based on SIMI data, updated every month."),
+        switch=("used", "/new-cars/", "/used-imports/"),
+        detailed=[("Imports over time", "/used-imports/registrations-over-time/"), ("Monthly trends by year", "/used-imports/monthly-trends-by-year/"),
+                  ("Cumulative trends", "/used-imports/cumulative-trends-by-year/"), ("By make", "/used-imports/by-make/"),
+                  ("Top models", "/used-imports/top-30-models/"), ("Top 10 models by year", "/used-imports/top-10-models-by-year/"),
+                  ("Engine type by year", "/used-imports/engine-type-by-year/"), ("Engine type by county", "/used-imports/engine-type-by-county/"),
+                  ("By county", "/used-imports/by-county/"), ("Map", "/used-imports/map-view/")]),
+}
+
+
+def rows(src, name):
+    return list(csv.DictReader(open(os.path.join(src, name), encoding="utf-8")))
+
+
+def per_year(src, name, key, through):
+    """year -> sorted [[item, n_engine...]] by total desc."""
+    acc = defaultdict(lambda: defaultdict(lambda: [0] * len(ENGINES)))
+    for r in rows(src, name):
+        acc[r["year"]][r[key]][ENGINES.index(group_engine(r["engine_type"]))] += int(r["registrations"])
+    out = {}
+    for y, items in acc.items():
+        if y not in through:
+            continue
+        out[y] = sorted(([k] + v for k, v in items.items()), key=lambda r: -sum(r[1:]))
+    return out
+
+
+def build_data(src, seg):
+    monthly = defaultdict(lambda: [0] * len(ENGINES))
+    for r in rows(src, f"{seg}_monthly.csv"):
+        monthly[r["date"][:7]][ENGINES.index(group_engine(r["engine_type"]))] += int(r["registrations"])
+    m_rows = [[ym] + monthly[ym] for ym in sorted(monthly)]
+    through = {}
+    for ym in sorted(monthly):
+        through[ym[:4]] = ym
+    makes = per_year(src, f"{seg}_make_year.csv", "make", through)
+    counties = per_year(src, f"{seg}_county_year.csv", "county", through)
+    models_acc = defaultdict(lambda: defaultdict(lambda: [0] * len(ENGINES)))
+    model_through = {}
+    for r in rows(src, f"{seg}_model_year.csv"):
+        name = (r["make"].title() + " " + r["model"]).strip()
+        models_acc[r["year"]][name][ENGINES.index(group_engine(r["engine_type"]))] += int(r["registrations"])
+        model_through[r["year"]] = r["data_through"][:7]
+    models = {y: sorted(([k] + v for k, v in it.items()), key=lambda r: -sum(r[1:]))[:10] for y, it in models_acc.items()}
+    years = sorted(through)
+    return {
+        "engines": ENGINES, "monthly": m_rows, "latest_month": m_rows[-1][0],
+        "years": {y: {"through": through[y], "Make": makes.get(y, [])[:10], "County": counties.get(y, [])[:12],
+                      "Model": models.get(y, []), "model_through": model_through.get(y)} for y in years},
+    }
+
+
+EXTRA_CSS = """
+  .cv-switch { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; margin: 10px 0 2px; }
+  .cv-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px; color: #8b949e; text-decoration: none; }
+  .cv-switch a:hover { color: #fff; } .cv-switch a.active { background: #2F6FED; color: #fff; }
+  .cv-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; background: rgba(210,153,34,.15); color: #d29922; margin-left: 6px; vertical-align: 1px; }
+  .cv-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .cv-links a { font-size: 13px; padding: 6px 12px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
+  .cv-links a:hover { border-color: #2F6FED; color: #fff; }
+"""
+
+BODY = """
+  <div class="cv-wrap">
+    <div class="cv-bar">
+      <select id="cv-year" aria-label="Year"></select>
+      <div class="cv-note" id="cv-note"></div>
+    </div>
+    <div class="cv-kpis" id="cv-kpis"></div>
+    <div class="cv-legend" id="cv-legend" aria-label="Engine type colours"></div>
+    <div class="cv-grid">
+      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-chart" id="ch-month"></div></div>
+      <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-chart" id="ch-yoy"></div></div>
+      <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
+      <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-chart" id="ch-model"></div></div>
+      <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-chart" id="ch-engine"></div></div>
+      <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card wide"><h2>Detailed dashboards <span class="cv-badge">data to September 2026</span></h2>
+        <p class="sub">Models, transmission and filters across several dimensions at once. SIMI stopped publishing these details after September 2026.</p>
+        <div class="cv-links">__LINKS__</div><div style="height:10px"></div></div>
+    </div>
+  </div>
+"""
+
+SCRIPT = """
+<script src="/site-assets/js/echarts-5.5.1.min.js"></script>
+<script>
+(function () {
+  const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
+  const ENGINE_COLORS = { 'Diesel': '#338ced', 'Petrol': '#e76624', 'Electric': '#00a888',
+    'Hybrid': '#d28e05', 'Plug-in hybrid': '#e24d8b', 'Gas and other': '#6e7681' };
+  const YEAR_COLORS = ['#6e7681', '#e76624', '#338ced'];
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fmt = n => n.toLocaleString('en-IE');
+  const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+  const sumRow = r => { let s = 0; for (let i = 1; i < r.length; i++) s += r[i]; return s; };
+  let D, year;
+  const charts = {};
+  const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id), null, { renderer: 'svg' }));
+  const tip = () => ({ backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } });
+  const base = () => ({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300, tooltip: tip() });
+  const axisCommon = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
+  const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };
+  const yearTotal = (y, lastM) => D.monthly.filter(r => r[0].slice(0, 4) === String(y) && +r[0].slice(5) <= lastM).reduce((a, r) => a + sumRow(r), 0);
+  const yearEngines = (y, lastM) => D.engines.map((e, i) => D.monthly.filter(r => r[0].slice(0, 4) === String(y) && +r[0].slice(5) <= lastM).reduce((a, r) => a + r[i + 1], 0));
+
+  function hbar(id, rows, n) {
+    rows = rows.slice(0, n).reverse();
+    chart(id).setOption(Object.assign(base(), {
+      grid: { left: 8, right: 56, top: 4, bottom: 4, containLabel: true },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
+        formatter: ps => '<b>' + ps[0].name + '</b>: ' + fmt(ps.reduce((a, p) => a + (p.value || 0), 0)) + '<br>' +
+          ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>') }),
+      xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
+      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 130, overflow: 'truncate' }, axisLine: { show: false } }),
+      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
+        data: rows.map(r => r[i + 1]),
+        label: i === D.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(sumRow(rows[p.dataIndex])) } : undefined }))
+    }), true);
+  }
+
+  function render() {
+    const Y = D.years[year], through = Y.through, lastM = +through.slice(5), partial = lastM !== 12;
+    const period = partial ? 'Jan to ' + MONTHS[lastM - 1] + ' ' + year : 'Full year ' + year;
+    document.getElementById('cv-note').textContent = 'Data current through ' + monthName(D.latest_month) + ' · Source: SIMI';
+
+    const cur = yearTotal(year, lastM), prev = yearTotal(+year - 1, lastM);
+    const eng = yearEngines(year, lastM), tot = eng.reduce((a, b) => a + b, 0) || 1;
+    const ev = eng[D.engines.indexOf('Electric')] / tot * 100;
+    const evPrevE = yearEngines(+year - 1, lastM), evPrevT = evPrevE.reduce((a, b) => a + b, 0);
+    const evPrev = evPrevT ? evPrevE[D.engines.indexOf('Electric')] / evPrevT * 100 : null;
+    const lastRow = D.monthly.filter(r => r[0].slice(0, 4) === String(year)).pop();
+    const sameLast = lastRow ? D.monthly.find(r => r[0] === (+year - 1) + lastRow[0].slice(4)) : null;
+    const pct = (a, b) => b ? (a - b) / b * 100 : null;
+    const k = [
+      [partial ? 'Registrations YTD' : 'Registrations ' + year, fmt(cur), pct(cur, prev), 'vs ' + (partial ? 'same months ' : '') + (year - 1)],
+      ['Top make', Y.Make.length ? Y.Make[0][0] : '–', null, Y.Make.length ? fmt(sumRow(Y.Make[0])) + ' registrations' : ''],
+      ['Electric share', ev.toFixed(1) + '%', evPrev === null ? null : ev - evPrev, evPrev === null ? period : 'pts vs ' + (year - 1), true],
+      ['Latest month', lastRow ? fmt(sumRow(lastRow)) : '–', lastRow && sameLast ? pct(sumRow(lastRow), sumRow(sameLast)) : null, lastRow ? monthName(lastRow[0]) + ' vs ' + (year - 1) : '']
+    ];
+    document.getElementById('cv-kpis').innerHTML = k.map(([l, v, d, note, pts]) => {
+      let dd = '<div class="d">' + note + '</div>';
+      if (d !== null && isFinite(d)) dd = '<div class="d ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(1) + (pts ? ' ' : '% ') + note + '</div>';
+      return '<div class="cv-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + dd + '</div>';
+    }).join('');
+
+    // monthly lines: selected year and the two before it
+    const ys = [String(+year - 2), String(+year - 1), String(year)].filter(y => D.years[y]);
+    document.getElementById('sub-month').textContent = 'Each month, ' + ys.join(', ') + '. Peaks in January and July are new plate periods';
+    chart('ch-month').setOption(Object.assign(base(), {
+      legend: { top: 0, right: 0, textStyle: { color: C.muted }, icon: 'roundRect', itemWidth: 12, itemHeight: 4 },
+      grid: { left: 56, right: 16, top: 30, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: ys.map((y, i) => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
+        lineStyle: { width: y === String(year) ? 3 : 2 }, itemStyle: { color: YEAR_COLORS[YEAR_COLORS.length - ys.length + i] },
+        data: MONTHS.map((m, mi) => { const r = D.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
+    }), true);
+
+    // year on year, same months each year, stacked by engine type
+    const allY = Object.keys(D.years).sort().filter(y => y <= year);
+    document.getElementById('sub-yoy').textContent = (partial ? 'January to ' + MONTHS[lastM - 1] + ' of each year' : 'Full years') + ', by engine type';
+    chart('ch-yoy').setOption(Object.assign(base(), {
+      grid: { left: 56, right: 16, top: 10, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
+        formatter: ps => '<b>' + ps[0].name + '</b>: ' + fmt(ps.reduce((a, p) => a + (p.value || 0), 0)) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>') }),
+      xAxis: Object.assign({ type: 'category', data: allY }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
+        data: allY.map(y => yearEngines(y, lastM)[i]) }))
+    }), true);
+
+    hbar('ch-make', Y.Make, 10);
+    document.getElementById('sub-make').textContent = period + ', by engine type';
+    hbar('ch-county', Y.County, 12);
+    document.getElementById('sub-county').textContent = period + ', by engine type';
+    const badge = document.getElementById('badge-model');
+    const mt = Y.model_through;
+    if (Y.Model.length) {
+      hbar('ch-model', Y.Model, 10);
+      const mPartial = mt && mt.slice(5) !== '12';
+      document.getElementById('sub-model').textContent = (mPartial ? 'Jan to ' + MONTHS[+mt.slice(5) - 1] + ' ' + year : 'Full year ' + year) + ', by engine type';
+      badge.hidden = !(mt && mt < through);
+      badge.textContent = mt ? 'data to ' + monthName(mt) : '';
+    } else {
+      if (charts['ch-model']) charts['ch-model'].clear();
+      document.getElementById('sub-model').textContent = 'SIMI no longer publishes models for this period';
+      badge.hidden = true;
+    }
+
+    // engine mix, last 10 years, 100% stacked
+    const last10 = allY.slice(-10);
+    const mix = last10.map(y => { const t = yearEngines(y, +D.years[y].through.slice(5)); const s = t.reduce((a, b) => a + b, 0) || 1; return t.map(v => v / s * 100); });
+    chart('ch-engine').setOption(Object.assign(base(), {
+      grid: { left: 8, right: 16, top: 4, bottom: 4, containLabel: true },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
+        formatter: ps => '<b>' + ps[0].name + '</b><br>' + ps.filter(p => p.value > 0).map(p => p.marker + p.seriesName + ': ' + p.value.toFixed(1) + '%').join('<br>') }),
+      xAxis: { type: 'value', max: 100, axisLabel: { color: C.muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: C.grid } } },
+      yAxis: Object.assign({ type: 'category', data: last10.map(y => D.years[y].through.slice(5) === '12' ? y : y + ' YTD'), inverse: true }, axisCommon, { axisLabel: { color: C.text }, axisLine: { show: false } }),
+      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'm', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
+        data: mix.map(r => +r[i].toFixed(2)) }))
+    }), true);
+  }
+
+  function setup() {
+    document.getElementById('cv-legend').innerHTML = 'Engine type:' + D.engines.map(e => '<span><i style="background:' + ENGINE_COLORS[e] + '"></i>' + e + '</span>').join('');
+    const ys = Object.keys(D.years).sort().reverse();
+    const p = new URLSearchParams(location.search).get('year');
+    year = ys.includes(p) ? p : ys[0];
+    const sel = document.getElementById('cv-year');
+    sel.innerHTML = ys.map(y => '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + (D.years[y].through.slice(5) === '12' ? '' : ' (YTD)') + '</option>').join('');
+    sel.addEventListener('change', e => { year = e.target.value; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
+    render();
+    window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
+  }
+  fetch('__DATA__').then(r => r.json()).then(d => { D = d; setup(); });
+})();
+</script>
+"""
+
+
+def build_page(seg, cfg, data):
+    s = open(TEMPLATE, encoding="utf-8").read()
+    url = f"https://carstats.ie/{cfg['path']}/"
+    s = re.sub(r"<title>.*?</title>", f"<title>{cfg['title']}</title>", s, count=1)
+    for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
+        s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + cfg["desc"] + m.group(2), s, count=1)
+    for attr in ('property="og:title"', 'name="twitter:title"'):
+        s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + cfg["title"] + m.group(2), s, count=1)
+    s = re.sub(r'(<meta property="og:url" content=")[^"]*(")', rf"\g<1>{url}\g<2>", s, count=1)
+    s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', rf"\g<1>{url}\g<2>", s, count=1)
+    ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "CarStats.ie", "item": "https://carstats.ie/"},
+        {"@type": "ListItem", "position": 2, "name": cfg["crumb"], "item": url}]}
+    s = re.sub(r'<script type="application/ld\+json">\s*\{\s*"@context": "https://schema.org",\s*"@type": "BreadcrumbList".*?</script>',
+               lambda m: '<script type="application/ld+json">\n' + json.dumps(ld, indent=2) + "\n</script>", s, count=1, flags=re.S)
+    s = s.replace("</style>", PAGE_CSS + EXTRA_CSS + "</style>", 1)
+    s = re.sub(r'<div class="breadcrumb">.*?</div>', f'<div class="breadcrumb"><a href="/">CarStats.ie</a> / {cfg["crumb"]}</div>',
+               s, count=1, flags=re.S)
+    active, new_href, used_href = cfg["switch"]
+    switch = (f'<div class="cv-switch" aria-label="Data set"><a href="{new_href}"{" class=\"active\"" if active == "new" else ""}>New cars</a>'
+              f'<a href="{used_href}"{" class=\"active\"" if active == "used" else ""}>Used imports</a></div>')
+    s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', "", s)
+    s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
+               lambda m: m.group(1) + cfg["h1"] + m.group(2) + cfg["lead"] + m.group(3) + "\n    " + switch, s, count=1, flags=re.S)
+    links = "".join(f'<a href="{h}">{t}</a>' for t, h in cfg["detailed"])
+    start = s.index('<div class="dashboard-wrapper" id="dashboard">')
+    end = s.index('<section class="feedback-section">')
+    s = s[:start] + BODY.strip().replace("__LINKS__", links) + "\n\n  " + s[end:]
+    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
+    data_url = f"/site-assets/data/{seg}_cars.json?v={data['latest_month']}"
+    s = s.replace("</body>", SCRIPT.replace("__DATA__", data_url) + "\n</body>", 1)
+    out = os.path.join(BASE, cfg["path"], "index.html")
+    open(out, "w", encoding="utf-8", newline="\n").write(s)
+    return out
+
+
+def main():
+    src = sys.argv[1]
+    for seg, cfg in SECTIONS.items():
+        data = build_data(src, seg)
+        path = os.path.join(BASE, "site-assets", "data", f"{seg}_cars.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, separators=(",", ":"))
+        out = build_page(seg, cfg, data)
+        print("built", out, "| data", os.path.getsize(path), "bytes")
+
+
+if __name__ == "__main__":
+    main()
