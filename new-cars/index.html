@@ -1061,7 +1061,7 @@
         formatter: ps => '<b>' + ps[0].name + '</b>: ' + fmt(ps.reduce((a, p) => a + (p.value || 0), 0)) + '<br>' +
           ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>') }),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 130, overflow: 'truncate' }, axisLine: { show: false } }),
+      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 175, overflow: 'truncate' }, axisLine: { show: false } }),
       series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
         data: rows.map(r => r[i + 1]),
         label: i === D.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(sumRow(rows[p.dataIndex])) } : undefined }))
