@@ -74,7 +74,7 @@ SWITCH_CSS = """
 DASH_DD = """<div class="nav-dd">
       <a href="/#dashboard" class="nav-dd-toggle" aria-haspopup="true" aria-expanded="false">Dashboards <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="nav-dd-menu">
-        <a href="/#dashboard">New Cars</a>
+        <a href="/new-cars/">New Cars</a>
         <a href="/used-imports/">Used Imports</a>
         <a href="/vehicle-types/">By Vehicle Type</a>
       </div>
@@ -167,7 +167,7 @@ def build_used_page(slug, src_html):
     tabs = tabs.replace("Engine &amp; Transmission", "Engine Type")
     s = s[:tabs_start] + tabs + s[tabs_end:]
 
-    new_href = "/" + (f"{slug}/" if slug else "#dashboard")
+    new_href = "/" + (f"{slug}/" if slug else "new-cars/")
     s = add_switch(s, new_href, path, used_active=True)
     s = add_nav_dropdown(s)
     return path, s

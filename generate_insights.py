@@ -294,7 +294,7 @@ def header_html(active="insights"):
     <div class="nav-dd">
       <a href="/#dashboard" class="nav-dd-toggle{' active-link' if active == 'dashboard' else ''}" aria-haspopup="true" aria-expanded="false">Dashboards <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="nav-dd-menu">
-        <a href="/#dashboard">New Cars</a>
+        <a href="/new-cars/">New Cars</a>
         <a href="/used-imports/">Used Imports</a>
         <a href="/vehicle-types/">By Vehicle Type</a>
       </div>
