@@ -202,7 +202,7 @@ def main():
         s = add_switch(read(p), f"/{slug}/", used_href, used_active=False)
         write(p, s)
     home_p = os.path.join(BASE, "index.html")
-    write(home_p, add_switch(read(home_p), "/#dashboard", f"/{SECTION}/", used_active=False))
+    write(home_p, add_switch(read(home_p), "/new-cars/", f"/{SECTION}/", used_active=False))
 
     # header dropdown on every page
     changed = 0
