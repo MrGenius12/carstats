@@ -17,7 +17,7 @@ SITE_ROOT = "https://carstats.ie"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Folders that are never pages
-SKIP_DIRS = {'.git', '.github', 'content', 'site-assets', 'media', '__pycache__', 'node_modules'}
+SKIP_DIRS = {'commercial-preview', '.git', '.github', 'content', 'site-assets', 'media', '__pycache__', 'node_modules'}
 
 # Section rules: (path prefix, changefreq, priority). First match wins.
 SECTION_RULES = [
