@@ -44,6 +44,8 @@ MAKE_CSS = """
   .mk-others a { font-size: 13px; padding: 5px 11px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
   .mk-others a:hover { border-color: #2F6FED; color: #fff; }
   .mk-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; background: rgba(210,153,34,.15); color: #d29922; margin-left: 6px; vertical-align: 1px; }
+  .mk-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; margin: 2px 0 14px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; text-decoration: none; }
+  .mk-back:hover { border-color: #2F6FED; color: #fff; }
   .mk-empty { color: #8b949e; font-size: 14px; padding: 24px 0; }
   .cv-table.mk-all th, .cv-table.mk-all td { white-space: nowrap; }
   .mk-scroll { overflow-x: auto; }
@@ -267,6 +269,7 @@ def main():
         segbtn = "".join(f'<button role="tab" data-seg="{s_}"{" class=\"on\"" if s_ == default else ""}>{SEG_LABEL[s_]}</button>'
                          for s_ in SEGS if s_ in payload["segs"])
         body = f"""<div class="cv-wrap" id="dashboard">
+    <a class="mk-back" href="/make/">← All makes</a>
     <p class="mk-intro">{summary}</p>
     <div class="cv-bar">
       <div class="cv-seg" id="cv-seg" role="tablist" aria-label="Data set">{segbtn}</div>
@@ -280,7 +283,7 @@ def main():
       <div class="cv-card" id="card-models"><h2>Top 10 models <span class="mk-badge" id="badge-models" hidden></span></h2><p class="sub" id="sub-models"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-models"></div></div>
       <div class="cv-card" id="card-counties"><h2>Top 12 counties <span class="mk-badge" id="badge-counties" hidden></span></h2><p class="sub" id="sub-counties"></p><div class="cv-chart" id="ch-counties"></div></div>
       {figures}
-      <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">All makes in one table</a></p><div class="mk-others">{others(k)}</div><div style="height:10px"></div></div>
+      <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">← Back to all makes</a></p><div class="mk-others">{others(k)}</div><div style="height:10px"></div></div>
     </div>
   </div>"""
         title = f"{name} Registrations in Ireland: New and Imported, by Model | CarStats.ie"
