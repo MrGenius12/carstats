@@ -47,6 +47,8 @@ MAKE_CSS = """
   .mk-empty { color: #8b949e; font-size: 14px; padding: 24px 0; }
   .cv-table.mk-all th, .cv-table.mk-all td { white-space: nowrap; }
   .mk-scroll { overflow-x: auto; }
+  .cv-table.mk-years th:nth-child(2), .cv-table.mk-years td:nth-child(2) { text-align: right; }
+  .cv-table.mk-years td:first-child { color: #c9d1d9; width: auto; }
 """
 
 
@@ -166,7 +168,8 @@ def main():
 
     os.makedirs(DATA_DIR, exist_ok=True)
     tpl = open(TEMPLATE, encoding="utf-8").read()
-    top_links = "".join(f'<a href="/make/{slugs[k]}/">{escape(sf.nice(names[k]))}</a>' for k in keep[:30])
+    def others(me):
+        return "".join(f'<a href="/make/{slugs[k]}/">{escape(sf.nice(names[k]))}</a>' for k in keep[:31] if k != me)[:]
     index_rows = []
 
     for k in keep:
@@ -236,7 +239,7 @@ def main():
         trs = "".join(
             f"<tr><td>{y}{' YTD' if y == year and last_m != 12 else ''}</td><td>{sf.fmt(yn.get(y, [0])[0])}</td>"
             f"<td>{sf.pct(yn.get(y, [0, 0])[1], yn.get(y, [0])[0]):.1f}%</td><td>{sf.fmt(yu.get(y, [0])[0])}</td></tr>" for y in ys)
-        t_years = ('<div><h3>Registrations by year</h3><table class="cv-table"><thead><tr><th>Year</th><th>New cars</th>'
+        t_years = ('<div><h3>Registrations by year</h3><table class="cv-table mk-years"><thead><tr><th>Year</th><th>New cars</th>'
                    f'<th>Electric, new</th><th>Used imports</th></tr></thead><tbody>{trs}</tbody></table></div>')
         tables = [t_years]
         if ay and mods[ay]:
@@ -277,7 +280,7 @@ def main():
       <div class="cv-card" id="card-models"><h2>Top 10 models <span class="mk-badge" id="badge-models" hidden></span></h2><p class="sub" id="sub-models"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-models"></div></div>
       <div class="cv-card" id="card-counties"><h2>Top 12 counties <span class="mk-badge" id="badge-counties" hidden></span></h2><p class="sub" id="sub-counties"></p><div class="cv-chart" id="ch-counties"></div></div>
       {figures}
-      <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">All makes in one table</a></p><div class="mk-others">{top_links}</div><div style="height:10px"></div></div>
+      <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">All makes in one table</a></p><div class="mk-others">{others(k)}</div><div style="height:10px"></div></div>
     </div>
   </div>"""
         title = f"{name} Registrations in Ireland: New and Imported, by Model | CarStats.ie"
