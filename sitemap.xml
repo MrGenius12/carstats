@@ -51,6 +51,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/commercial/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/cumulative-month-by-year/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -192,56 +197,6 @@
   </url>
   <url>
     <loc>https://carstats.ie/used-imports/top-30-models/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/by-county/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/by-engine-type/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/by-make/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/by-weight/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/engine-type-by-county/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/engine-type-by-year/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/map-view/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/monthly-trends-by-year/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://carstats.ie/vehicle-types/registrations-over-time/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

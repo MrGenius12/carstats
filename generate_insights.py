@@ -296,7 +296,7 @@ def header_html(active="insights"):
       <div class="nav-dd-menu">
         <a href="/new-cars/">New Cars</a>
         <a href="/used-imports/">Used Imports</a>
-        <a href="/vehicle-types/">By Vehicle Type</a>
+        <a href="/commercial/">Commercial Vehicles</a>
       </div>
     </div>
     <a href="/insights/"{cls('insights')}>Insights</a>

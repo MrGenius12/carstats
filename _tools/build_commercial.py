@@ -1,12 +1,12 @@
 """
-CarStats.ie | Commercial vehicles dashboard (native charts prototype)
+CarStats.ie | Commercial vehicles dashboard (native charts)
 
-Builds /commercial-preview/ (noindex) without Looker Studio: the data is a small
+Builds /commercial/ without Looker Studio: the data is a small
 JSON file made from the CSV export of BigQuery (branch site-data of the pipeline
 repo), the charts are drawn in the page with ECharts in the site's dark theme.
 
 Usage (from the repo root):
-    python _tools/build_commercial_preview.py <dir with commercial_monthly.csv and commercial_ytd.csv>
+    python _tools/build_commercial.py <dir with commercial_monthly.csv and commercial_ytd.csv>
 """
 
 import os
@@ -17,8 +17,8 @@ import json
 from collections import defaultdict
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SECTION = "commercial-preview"
-TEMPLATE = os.path.join(BASE, "vehicle-types", "index.html")
+SECTION = "commercial"
+TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
 SEGMENTS = [("lcv", "Vans (LCV)"), ("hcv", "Trucks (HCV)"), ("bus", "Buses")]
 ENGINE_GROUP = {
     "Diesel": "Diesel", "Petrol": "Petrol", "Electric": "Electric",
@@ -98,7 +98,6 @@ PAGE_CSS = """
   .cv-card .sub { font-size: 12px; color: #8b949e; margin: 0 0 6px; }
   .cv-chart { width: 100%; height: 320px; }
   .cv-card.wide .cv-chart { height: 340px; }
-  .cv-preview { font-size: 13px; color: #d29922; background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; }
   @media (max-width: 900px) {
     .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cv-grid { grid-template-columns: minmax(0, 1fr); }
@@ -109,7 +108,6 @@ PAGE_CSS = """
 
 BODY = """
   <div class="cv-wrap">
-    <div class="cv-preview">Preview: native charts instead of Looker Studio. Compare with the <a href="/vehicle-types/" style="color:#d29922">current version</a>.</div>
     <div class="cv-bar">
       <div class="cv-seg" id="cv-seg" role="tablist" aria-label="Vehicle type"></div>
       <select id="cv-year" aria-label="Year"></select>
@@ -268,10 +266,21 @@ def main():
         json.dump(data, f, separators=(",", ":"))
 
     s = open(TEMPLATE, encoding="utf-8").read()
-    title = "Commercial Vehicle Registrations in Ireland (preview) | CarStats.ie"
+    title = "Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie"
     s = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", s, count=1)
-    s = s.replace("</title>", '</title>\n<meta name="robots" content="noindex">', 1)
-    s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', r"\1https://carstats.ie/commercial-preview/\2", s, count=1)
+    s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', r"\1https://carstats.ie/commercial/\2", s, count=1)
+    desc = ("Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, "
+            "engine type and weight class, based on SIMI data.")
+    for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
+        s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + desc + m.group(2), s, count=1)
+    for attr in ('property="og:title"', 'name="twitter:title"'):
+        s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + title + m.group(2), s, count=1)
+    s = re.sub(r'(<meta property="og:url" content=")[^"]*(")', r"\1https://carstats.ie/commercial/\2", s, count=1)
+    ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "CarStats.ie", "item": "https://carstats.ie/"},
+        {"@type": "ListItem", "position": 2, "name": "Commercial Vehicles", "item": "https://carstats.ie/commercial/"}]}
+    s = re.sub(r'<script type="application/ld\+json">\s*\{\s*"@context": "https://schema.org",\s*"@type": "BreadcrumbList".*?</script>',
+               lambda m: '<script type="application/ld+json">\n' + json.dumps(ld, indent=2) + "\n</script>", s, count=1, flags=re.S)
     s = s.replace("</style>", PAGE_CSS + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>',
                '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Commercial Vehicles</div>', s, count=1, flags=re.S)

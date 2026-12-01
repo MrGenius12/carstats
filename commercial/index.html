@@ -3,9 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Commercial Vehicle Registrations in Ireland (preview) | CarStats.ie</title>
-<meta name="robots" content="noindex">
-<meta name="description" content="New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.">
+<title>Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie</title>
+<meta name="description" content="Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
 
 <!-- Google tag (gtag.js) with Consent Mode: analytics blocked until user consents -->
 <script>
@@ -33,18 +32,18 @@
 
 <!-- Open Graph / social sharing preview -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Vehicle Registrations by Type in Ireland | CarStats.ie">
-<meta property="og:description" content="New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.">
+<meta property="og:title" content="Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie">
+<meta property="og:description" content="Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
 <meta property="og:image" content="https://carstats.ie/site-assets/og_image.png">
-<meta property="og:url" content="https://carstats.ie/vehicle-types/">
+<meta property="og:url" content="https://carstats.ie/commercial/">
 
 <!-- Twitter/X card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Vehicle Registrations by Type in Ireland | CarStats.ie">
-<meta name="twitter:description" content="New passenger cars, light and heavy commercial vehicles, buses and used imports registered in Ireland, month by month, based on SIMI data.">
+<meta name="twitter:title" content="Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie">
+<meta name="twitter:description" content="Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, engine type and weight class, based on SIMI data.">
 <meta name="twitter:image" content="https://carstats.ie/site-assets/og_image.png">
 
-<link rel="canonical" href="https://carstats.ie/commercial-preview/">
+<link rel="canonical" href="https://carstats.ie/commercial/">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -59,8 +58,8 @@
     {
       "@type": "ListItem",
       "position": 2,
-      "name": "By Vehicle Type",
-      "item": "https://carstats.ie/vehicle-types/"
+      "name": "Commercial Vehicles",
+      "item": "https://carstats.ie/commercial/"
     }
   ]
 }
@@ -736,7 +735,6 @@
   .cv-card .sub { font-size: 12px; color: #8b949e; margin: 0 0 6px; }
   .cv-chart { width: 100%; height: 320px; }
   .cv-card.wide .cv-chart { height: 340px; }
-  .cv-preview { font-size: 13px; color: #d29922; background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; }
   @media (max-width: 900px) {
     .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cv-grid { grid-template-columns: minmax(0, 1fr); }
@@ -779,7 +777,7 @@
       <div class="nav-dd-menu">
         <a href="/new-cars/">New Cars</a>
         <a href="/used-imports/">Used Imports</a>
-        <a href="/vehicle-types/">By Vehicle Type</a>
+        <a href="/commercial/">Commercial Vehicles</a>
       </div>
     </div>
     <a href="/insights/">Insights</a>
@@ -802,10 +800,10 @@
   <div class="page-heading">
     <h1>Commercial Vehicles</h1>
     <p>New vans, trucks and buses registered in Ireland, based on SIMI data.</p>
+    <div class="section-switch" aria-label="Data set"><a href="/by-make/">New cars</a><a href="/used-imports/by-make/" class="active">Used imports</a></div>
   </div>
 
   <div class="cv-wrap">
-    <div class="cv-preview">Preview: native charts instead of Looker Studio. Compare with the <a href="/vehicle-types/" style="color:#d29922">current version</a>.</div>
     <div class="cv-bar">
       <div class="cv-seg" id="cv-seg" role="tablist" aria-label="Vehicle type"></div>
       <select id="cv-year" aria-label="Year"></select>
