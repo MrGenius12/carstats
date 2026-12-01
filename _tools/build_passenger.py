@@ -20,6 +20,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_commercial import ENGINES, group_engine, PAGE_CSS  # noqa: E402
+import static_figures as sf  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
@@ -31,7 +32,7 @@ SECTIONS = {
         lead="New cars registered in Ireland each month by make, model, engine type and county, based on SIMI data.",
         desc=("Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid "
               "share, registrations by county. Based on SIMI data, updated every month."),
-        switch=("new", "/new-cars/", "/used-imports/"),
+        switch=("new", "/new-cars/", "/used-imports/"), words=("new cars", "were registered in Ireland"),
         detailed=[("Registrations over time", "/registrations-over-time/"), ("Monthly trends by year", "/monthly-trends-by-year/"),
                   ("Cumulative trends", "/cumulative-trends-by-year/"), ("By make", "/by-make/"),
                   ("Top 30 models", "/top-30-models/"), ("Top 10 models by year", "/top-10-models-by-year/"),
@@ -43,7 +44,7 @@ SECTIONS = {
         lead="Used cars imported into Ireland and registered for the first time, by make, model, engine type and county, based on SIMI data.",
         desc=("Monthly used car imports into Ireland since 2010: top makes and models, electric and hybrid share, "
               "imports by county. Based on SIMI data, updated every month."),
-        switch=("used", "/new-cars/", "/used-imports/"),
+        switch=("used", "/new-cars/", "/used-imports/"), words=("used cars", "were imported into Ireland and registered"),
         detailed=[("Imports over time", "/used-imports/registrations-over-time/"), ("Monthly trends by year", "/used-imports/monthly-trends-by-year/"),
                   ("Cumulative trends", "/used-imports/cumulative-trends-by-year/"), ("By make", "/used-imports/by-make/"),
                   ("Top models", "/used-imports/top-30-models/"), ("Top 10 models by year", "/used-imports/top-10-models-by-year/"),
@@ -118,6 +119,7 @@ BODY = """
       <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
+      __FIGURES__
       <div class="cv-card wide"><h2>Detailed dashboards <span class="cv-badge">data to September 2026</span></h2>
         <p class="sub">Models, transmission and filters across several dimensions at once. SIMI stopped publishing these details after September 2026.</p>
         <div class="cv-links">__LINKS__</div><div style="height:10px"></div></div>
@@ -290,7 +292,28 @@ SCRIPT = """
 """
 
 
+def static_parts(cfg, data):
+    """KPI cards, a summary in words and tables, all in the HTML."""
+    year = max(data["years"])
+    Y = data["years"][year]
+    f = sf.facts(data["monthly"], data["engines"], year)
+    ev = data["engines"].index("Electric") + 1
+    subject, verb = cfg["words"]
+    period = sf.period_short(f["year"], f["last_m"])
+    tables = [sf.table(f"Top 10 makes, {period}", Y["Make"], f["cur"], 10, ev)]
+    mt = Y.get("model_through")
+    if Y.get("Model") and mt:
+        m_total = sum(map(sf.total_row, sf.months_of(data["monthly"], year, int(mt[5:7]))))
+        tables.append(sf.table(f"Top 10 models, {sf.period_short(int(year), int(mt[5:7]))}", Y["Model"], m_total, 10, ev))
+    tables.append(sf.table(f"Top 12 counties, {period}", Y["County"], f["cur"], 12, ev))
+    text = sf.summary(f, Y["Make"], Y["County"], subject, verb)
+    card = sf.card(f"{year} in numbers", text, tables)
+    return sf.kpi_cards(f, Y["Make"]), card, sf.meta_lead(f, subject, verb)
+
+
 def build_page(seg, cfg, data):
+    kpis, figures, lead = static_parts(cfg, data)
+    cfg = dict(cfg, desc=lead + " " + cfg["desc"])
     s = open(TEMPLATE, encoding="utf-8").read()
     url = f"https://carstats.ie/{cfg['path']}/"
     s = re.sub(r"<title>.*?</title>", f"<title>{cfg['title']}</title>", s, count=1)
@@ -305,7 +328,7 @@ def build_page(seg, cfg, data):
         {"@type": "ListItem", "position": 2, "name": cfg["crumb"], "item": url}]}
     s = re.sub(r'<script type="application/ld\+json">\s*\{\s*"@context": "https://schema.org",\s*"@type": "BreadcrumbList".*?</script>',
                lambda m: '<script type="application/ld+json">\n' + json.dumps(ld, indent=2) + "\n</script>", s, count=1, flags=re.S)
-    s = s.replace("</style>", PAGE_CSS + EXTRA_CSS + "</style>", 1)
+    s = s.replace("</style>", PAGE_CSS + EXTRA_CSS + sf.CSS + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>', f'<div class="breadcrumb"><a href="/">CarStats.ie</a> / {cfg["crumb"]}</div>',
                s, count=1, flags=re.S)
     active, new_href, used_href = cfg["switch"]
@@ -317,7 +340,7 @@ def build_page(seg, cfg, data):
     links = "".join(f'<a href="{h}">{t}</a>' for t, h in cfg["detailed"])
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
-    s = s[:start] + BODY.strip().replace("__LINKS__", links) + "\n\n  " + s[end:]
+    s = s[:start] + BODY.strip().replace("__LINKS__", links).replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>') + "\n\n  " + s[end:]
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
     import hashlib
     ver = hashlib.md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]

@@ -1,0 +1,137 @@
+"""
+CarStats.ie | Key figures written into the page HTML at build time.
+
+The native dashboards draw their charts with JavaScript, which search engines
+may not run. This module turns the same JSON data into plain HTML: KPI cards
+(replaced by the script once it loads), a short summary in words and small
+tables of the top makes, models and counties. The tables also give readers
+the numbers behind the charts.
+"""
+
+from html import escape
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+SHORT = [m[:3] for m in MONTHS]
+
+CSS = """
+  .cv-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
+  .cv-figs h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 6px; }
+  .cv-summary { font-size: 14px; line-height: 1.6; color: #c9d1d9; margin: 4px 0 0; max-width: 900px; }
+  .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .cv-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 4px 6px; border-bottom: 1px solid #2a2f38; }
+  .cv-table th:nth-child(-n+2), .cv-table td:nth-child(-n+2) { text-align: left; }
+  .cv-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1f242c; color: #c9d1d9; }
+  .cv-table td:first-child { color: #8b949e; width: 22px; }
+"""
+
+
+def fmt(n):
+    return f"{n:,}"
+
+
+def pct(a, b):
+    return a / b * 100 if b else 0.0
+
+
+KEEP_UPPER = {"BMW", "BYD", "MG", "DS", "GWM", "KGM", "LEVC", "MAN", "DAF", "LDV", "JAC", "NIO"}
+
+
+def nice(name):
+    """TOYOTA -> Toyota, LAND ROVER -> Land Rover, BMW stays BMW. For prose only."""
+    if not name.isupper():
+        return name
+    return " ".join(w if (w in KEEP_UPPER or any(ch.isdigit() for ch in w)) else w.title() for w in name.split(" "))
+
+
+def total_row(r):
+    return sum(r[1:])
+
+
+def months_of(monthly, year, last_m):
+    return [r for r in monthly if r[0][:4] == str(year) and int(r[0][5:7]) <= last_m]
+
+
+def period_words(year, last_m):
+    return f"in {year}" if last_m == 12 else (f"from January to {MONTHS[last_m - 1]} {year}" if last_m > 1 else f"in January {year}")
+
+
+def period_short(year, last_m):
+    return f"Full year {year}" if last_m == 12 else f"Jan to {SHORT[last_m - 1]} {year}"
+
+
+def facts(monthly, engines, year):
+    """Totals for a year to its latest month, against the same months a year earlier."""
+    last_m = max(int(r[0][5:7]) for r in monthly if r[0][:4] == str(year))
+    cur_rows, prev_rows = months_of(monthly, year, last_m), months_of(monthly, int(year) - 1, last_m)
+    cur, prev = sum(map(total_row, cur_rows)), sum(map(total_row, prev_rows))
+    ev_i = engines.index("Electric") + 1
+    ev, ev_prev = sum(r[ev_i] for r in cur_rows), sum(r[ev_i] for r in prev_rows)
+    latest = cur_rows[-1]
+    return dict(year=int(year), last_m=last_m, cur=cur, prev=prev, change=pct(cur - prev, prev) if prev else None,
+                ev_share=pct(ev, cur), ev_share_prev=pct(ev_prev, prev) if prev else None,
+                latest_ym=latest[0], latest=total_row(latest))
+
+
+def kpi_cards(f, top):
+    """Same markup as the page script, so the first paint already shows the numbers."""
+    def card(label, value, note, d=None):
+        if d is None:
+            dd = f'<div class="d">{note}</div>'
+        else:
+            dd = f'<div class="d {"up" if d >= 0 else "down"}">{"▲" if d >= 0 else "▼"} {abs(d):.1f}% {note}</div>'
+        return f'<div class="cv-kpi"><div class="l">{label}</div><div class="v">{value}</div>{dd}</div>'
+    partial = f["last_m"] != 12
+    ym = f["latest_ym"]
+    return "".join([
+        card("Registrations YTD" if partial else f"Registrations {f['year']}", fmt(f["cur"]),
+             f"vs {'same months ' if partial else ''}{f['year'] - 1}", f["change"]),
+        card("Top make", escape(top[0][0]) if top else "–", f"{fmt(total_row(top[0]))} registrations" if top else ""),
+        card("Electric share", f"{f['ev_share']:.1f}%", period_short(f["year"], f["last_m"])),
+        card("Latest month", fmt(f["latest"]), f"{SHORT[int(ym[5:7]) - 1]} {ym[:4]}"),
+    ])
+
+
+def summary(f, makes, counties, subject, verb):
+    """A few plain sentences. subject: 'new cars', verb: 'were registered in Ireland'."""
+    p = period_words(f["year"], f["last_m"])
+    s = [f"{p[0].upper() + p[1:]}, {fmt(f['cur'])} {subject} {verb}"]
+    if f["change"] is not None:
+        same = "the same months of " if f["last_m"] != 12 else ""
+        word = "more" if f["change"] >= 0 else "fewer"
+        s[0] += f", {abs(f['change']):.1f}% {word} than in {same}{f['year'] - 1}"
+    s[0] += "."
+    if makes:
+        lead = makes[0]
+        s.append(f"{escape(nice(lead[0]))} was the top make with "
+                 f"{fmt(total_row(lead))} registrations ({pct(total_row(lead), f['cur']):.1f}%)"
+                 + (f", followed by {escape(nice(makes[1][0]))} and {escape(nice(makes[2][0]))}." if len(makes) > 2 else "."))
+    ev = f"Electric vehicles made up {f['ev_share']:.1f}% of the total"
+    if f["ev_share_prev"] is not None:
+        ev += f", against {f['ev_share_prev']:.1f}% a year earlier"
+    s.append(ev + ".")
+    if counties:
+        c = counties[0]
+        s.append(f"{escape(c[0])} accounted for {pct(total_row(c), f['cur']):.1f}% of {subject}.")
+    return " ".join(s)
+
+
+def table(title, rows, total, n, ev_index):
+    """Rank, name, registrations, share of total, electric share within the row."""
+    body = []
+    for i, r in enumerate(rows[:n], 1):
+        t = total_row(r)
+        body.append(f"<tr><td>{i}</td><td>{escape(r[0])}</td><td>{fmt(t)}</td>"
+                    f"<td>{pct(t, total):.1f}%</td><td>{pct(r[ev_index], t):.1f}%</td></tr>")
+    return (f'<div><h3>{escape(title)}</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th>'
+            f'<th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>')
+
+
+def card(heading, text, tables):
+    return (f'<div class="cv-card wide" id="key-figures"><h2>{escape(heading)}</h2>'
+            f'<p class="cv-summary">{text}</p><div class="cv-figs">{"".join(tables)}</div><div style="height:6px"></div></div>')
+
+
+def meta_lead(f, subject, verb):
+    ch = f" ({f['change']:+.1f}% on {f['year'] - 1})" if f["change"] is not None else ""
+    return f"{fmt(f['cur'])} {subject} {verb} {period_words(f['year'], f['last_m'])}{ch}."

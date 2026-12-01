@@ -129,6 +129,7 @@ BODY = """
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, year to date</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
       <div class="cv-card" id="card-weight"><h2>Weight class</h2><p class="sub" id="sub-weight"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-weight"></div></div>
+      __FIGURES__
     </div>
   </div>
 """
@@ -299,9 +300,31 @@ SCRIPT = """
 """
 
 
+def static_parts(data):
+    """Key figures for every vehicle type in the HTML; KPI cards for vans, the default view."""
+    import static_figures as sf
+    words = {"lcv": ("new vans", "were registered in Ireland"), "hcv": ("new trucks", "were registered in Ireland"),
+             "bus": ("new buses and coaches", "were registered in Ireland")}
+    ev = ENGINES.index("Electric") + 1
+    texts, tables, kpis, lead = [], [], "", ""
+    for S in data["segments"]:
+        year = max(S["years"])
+        Y = S["years"][year]
+        f = sf.facts(S["monthly"], ENGINES, year)
+        subject, verb = words[S["id"]]
+        texts.append(sf.summary(f, Y.get("Make", []), Y.get("County", []), subject, verb))
+        tables.append(sf.table(f"{S['label']}: top 10 makes, {sf.period_short(f['year'], f['last_m'])}", Y.get("Make", []), f["cur"], 10, ev))
+        if S["id"] == "lcv":
+            kpis = sf.kpi_cards(f, Y.get("Make", []))
+            lead = sf.meta_lead(f, subject, verb)
+    card = sf.card(f"{year} in numbers", "</p><p class=\"cv-summary\">".join(texts), tables)
+    return kpis, card, lead, sf.CSS
+
+
 def main():
     src = sys.argv[1]
     data = build_data(src)
+    kpis, figures, lead, fig_css = static_parts(data)
     path = os.path.join(BASE, "site-assets", "data", "commercial.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -311,7 +334,7 @@ def main():
     title = "Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie"
     s = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", s, count=1)
     s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', r"\1https://carstats.ie/commercial/\2", s, count=1)
-    desc = ("Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, "
+    desc = lead + (" Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, "
             "engine type and weight class, based on SIMI data.")
     for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
         s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + desc + m.group(2), s, count=1)
@@ -323,7 +346,7 @@ def main():
         {"@type": "ListItem", "position": 2, "name": "Commercial Vehicles", "item": "https://carstats.ie/commercial/"}]}
     s = re.sub(r'<script type="application/ld\+json">\s*\{\s*"@context": "https://schema.org",\s*"@type": "BreadcrumbList".*?</script>',
                lambda m: '<script type="application/ld+json">\n' + json.dumps(ld, indent=2) + "\n</script>", s, count=1, flags=re.S)
-    s = s.replace("</style>", PAGE_CSS + "</style>", 1)
+    s = s.replace("</style>", PAGE_CSS + fig_css + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>',
                '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Commercial Vehicles</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
@@ -331,7 +354,8 @@ def main():
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
-    s = s[:start] + BODY.strip() + "\n\n  " + s[end:]
+    body = BODY.strip().replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>')
+    s = s[:start] + body + "\n\n  " + s[end:]
     # the status-sheet script is not needed here
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
     s = s.replace("</body>", SCRIPT.replace("__VERSION__", __import__("hashlib").md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]) + "\n</body>", 1)
