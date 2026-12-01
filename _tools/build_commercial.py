@@ -286,6 +286,7 @@ def main():
                '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Commercial Vehicles</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
                r"\1Commercial Vehicles\2New vans, trucks and buses registered in Ireland, based on SIMI data.\3", s, count=1, flags=re.S)
+    s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
     s = s[:start] + BODY.strip() + "\n\n  " + s[end:]
