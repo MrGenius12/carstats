@@ -95,6 +95,12 @@ def build_data(src, seg):
 
 
 EXTRA_CSS = """
+  .cv-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; align-items: center; }
+  .cv-years button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #2a2f38; background: transparent; color: #8b949e; cursor: pointer; }
+  .cv-years button:hover { color: #fff; border-color: #444c56; }
+  .cv-years button.on { color: #e8eaed; background: #0f1419; }
+  .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .cv-years-note { font-size: 12px; color: #d29922; margin-left: 4px; }
   .cv-switch { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; margin: 10px 0 2px; }
   .cv-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px; color: #8b949e; text-decoration: none; }
   .cv-switch a:hover { color: #fff; } .cv-switch a.active { background: #2F6FED; color: #fff; }
@@ -112,7 +118,7 @@ BODY = """
     </div>
     <div class="cv-kpis" id="cv-kpis"></div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-chart" id="ch-month"></div></div>
+      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-years" id="cv-years" aria-label="Years to compare"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-yoy"></div></div>
       <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div></div>
       <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div></div>
@@ -132,7 +138,9 @@ SCRIPT = """
   const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
-  const YEAR_COLORS = ['#6e7681', '#e76624', '#338ced'];
+  const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
+  const MAX_YEARS = 6;
+  let picked = null;  // year -> colour, in order picked
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const fmt = n => n.toLocaleString('en-IE');
   const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
@@ -153,13 +161,49 @@ SCRIPT = """
       grid: { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
         formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + (total ? ' (' + (t / total * 100).toFixed(1) + '% of all)' : '') + '<br>' +
-          ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>'); } }),
+          ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
       yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 175, overflow: 'truncate' }, axisLine: { show: false } }),
       series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
         data: rows.map(r => r[i + 1]),
         label: i === D.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => { const v = sumRow(rows[p.dataIndex]); return fmt(v) + (total ? ' (' + (v / total * 100).toFixed(1) + '%)' : ''); } } : undefined }))
     }), true);
+  }
+
+  function renderChips() {
+    const box = document.getElementById('cv-years');
+    const ys = Object.keys(D.years).sort();
+    box.innerHTML = ys.map(y => {
+      const on = picked.has(y), c = picked.get(y);
+      return '<button type="button" data-y="' + y + '" class="' + (on ? 'on' : '') + '"' + (on ? ' style="border-color:' + c + '"' : '') +
+        ' aria-pressed="' + on + '">' + (on ? '<i style="background:' + c + '"></i>' : '') + y + '</button>';
+    }).join('') + '<span class="cv-years-note" id="cv-years-note"></span>';
+  }
+  function renderMonthly() {
+    const ys = [...picked.keys()].sort();
+    document.getElementById('sub-month').textContent = 'Pick up to ' + MAX_YEARS + ' years to compare. Peaks in January and July are new plate periods';
+    chart('ch-month').setOption(Object.assign(base(), {
+      legend: { show: false },
+      grid: { left: 56, right: 48, top: 16, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: ys.map(y => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
+        lineStyle: { width: y === String(year) ? 3 : 2 }, itemStyle: { color: picked.get(y) },
+        endLabel: { show: true, formatter: '{a}', color: picked.get(y), fontWeight: 600 },
+        data: MONTHS.map((m, mi) => { const r = D.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
+    }), true);
+  }
+  function togglePick(y) {
+    if (picked.has(y)) { if (picked.size > 1) picked.delete(y); }
+    else if (picked.size < MAX_YEARS) {
+      const used = new Set(picked.values());
+      picked.set(y, YEAR_COLORS.find(c => !used.has(c)));
+    } else {
+      document.getElementById('cv-years-note').textContent = 'Up to ' + MAX_YEARS + ' years at a time';
+      return;
+    }
+    renderChips(); renderMonthly();
   }
 
   function render() {
@@ -187,19 +231,7 @@ SCRIPT = """
       return '<div class="cv-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + dd + '</div>';
     }).join('');
 
-    // monthly lines: selected year and the two before it
-    const ys = [String(+year - 2), String(+year - 1), String(year)].filter(y => D.years[y]);
-    document.getElementById('sub-month').textContent = 'Each month, ' + ys.join(', ') + '. Peaks in January and July are new plate periods';
-    chart('ch-month').setOption(Object.assign(base(), {
-      legend: { top: 0, right: 0, textStyle: { color: C.muted }, icon: 'roundRect', itemWidth: 12, itemHeight: 4 },
-      grid: { left: 56, right: 16, top: 30, bottom: 28 },
-      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
-      xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
-      yAxis: Object.assign({ type: 'value' }, axisCommon),
-      series: ys.map((y, i) => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
-        lineStyle: { width: y === String(year) ? 3 : 2 }, itemStyle: { color: YEAR_COLORS[YEAR_COLORS.length - ys.length + i] },
-        data: MONTHS.map((m, mi) => { const r = D.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
-    }), true);
+    renderMonthly();
 
     // year on year, same months each year, stacked by engine type
     const allY = Object.keys(D.years).sort().filter(y => y <= year);
@@ -207,7 +239,7 @@ SCRIPT = """
     chart('ch-yoy').setOption(Object.assign(base(), {
       grid: { left: 56, right: 16, top: 10, bottom: 28 },
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
-        formatter: ps => '<b>' + ps[0].name + '</b>: ' + fmt(ps.reduce((a, p) => a + (p.value || 0), 0)) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>') }),
+        formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
       xAxis: Object.assign({ type: 'category', data: allY }, axisCommon, { splitLine: { show: false } }),
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
@@ -254,6 +286,10 @@ SCRIPT = """
     year = ys.includes(p) ? p : ys[0];
     const sel = document.getElementById('cv-year');
     sel.innerHTML = ys.map(y => '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + (D.years[y].through.slice(5) === '12' ? '' : ' (YTD)') + '</option>').join('');
+    picked = new Map();
+    [String(+year - 2), String(+year - 1), String(year)].filter(y => D.years[y]).forEach((y, i) => picked.set(y, YEAR_COLORS[i]));
+    renderChips();
+    document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.y); });
     sel.addEventListener('change', e => { year = e.target.value; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
     render();
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));

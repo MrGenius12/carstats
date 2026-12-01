@@ -198,7 +198,7 @@ SCRIPT = """
         grid: { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
         tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
           formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + ' (' + (t / total * 100).toFixed(1) + '% of all)<br>' +
-            ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value)).join('<br>'); } }),
+            ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
         xAxis: Object.assign({ type: 'value', axisLabel: { show: false } }, { splitLine: { show: false }, axisLine: { show: false } }),
         yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 120, overflow: 'truncate' }, axisLine: { show: false } }),
         series: DATA.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
