@@ -18,15 +18,52 @@ from build_makes import TEMPLATE, SITE, page_head, set_heading, set_body  # noqa
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+FILTERS = "make, model, engine type, transmission and county"
 VIEWS = {
     "monthly-trends-by-year": dict(
-        view="monthly", h1="Monthly trends by year",
-        title="Monthly Car Registrations by Year, Filter by Make, Model and County | CarStats.ie",
-        lead="Compare each month across years for any make, model, engine type, transmission or county, "
-             "new cars or used imports. Detailed data to September 2026.",
-        desc="Monthly new car registrations and used imports in Ireland by year, filtered by make, model, "
-             "engine type, transmission and county. SIMI data from 2010 to September 2026."),
+        view="monthly", h1="Monthly trends by year", years=3,
+        sub="Registrations each month. Pick the years to compare: the 6 newest picked get their own colour, the rest are grey.",
+        lead=f"Compare each month across years for any {FILTERS}, new cars or used imports.",
+        title="Monthly Car Registrations by Year, Filter by Make, Model and County | CarStats.ie"),
+    "cumulative-trends-by-year": dict(
+        view="cumulative", h1="Cumulative trends by year", years=3,
+        sub="Running total from January. Pick the years to compare: the 6 newest picked get their own colour, the rest are grey.",
+        lead=f"How each year builds up month by month, for any {FILTERS}.",
+        title="Cumulative Car Registrations by Year in Ireland | CarStats.ie"),
+    "same-month-by-year": dict(
+        view="same_month", h1="Same month by year", years=10,
+        sub="Registrations in the chosen month of each year, by engine type.",
+        lead=f"One month compared across years, for example every July, for any {FILTERS}.",
+        title="Car Registrations in the Same Month by Year in Ireland | CarStats.ie"),
+    "cumulative-month-by-year": dict(
+        view="ytd_month", h1="Year to date by year", years=10,
+        sub="January to the chosen month of each year, by engine type.",
+        lead=f"Year-to-date totals compared across years, for any {FILTERS}.",
+        title="Year to Date Car Registrations by Year in Ireland | CarStats.ie"),
+    "top-30-models": dict(
+        view="top_models", h1="Top 30 models", years=1,
+        sub="Most registered models for the chosen years and filters, by engine type. Pick a make to rank its models.",
+        lead=f"The most registered car models in Ireland for any years, {FILTERS}.",
+        title="Top 30 Car Models in Ireland by Year, Make and County | CarStats.ie"),
+    "map-view": dict(
+        view="map", h1="Map of Ireland by county", years=1,
+        sub="Registrations by county for the chosen years and filters. Brighter means more registrations.",
+        lead=f"Where cars are registered across the 26 counties, for any make, model, engine type or transmission.",
+        title="Car Registrations Map of Ireland by County | CarStats.ie"),
+    "by-transmission": dict(
+        view="transmission", h1="Manual or automatic", years=1, segs=["new"],
+        sub="New cars by transmission for the chosen years and filters, by engine type.",
+        lead="Manual and automatic new cars for any make, model, engine type or county.",
+        title="Manual vs Automatic New Cars in Ireland | CarStats.ie"),
+    "transmission-type-by-year": dict(
+        view="transmission_year", h1="Transmission by year", years=10, segs=["new"],
+        sub="Share of manual and automatic new cars each year.",
+        lead="How the share of automatic new cars has grown, for any make, model, engine type or county.",
+        title="Automatic vs Manual New Car Share by Year in Ireland | CarStats.ie"),
 }
+for v in VIEWS.values():
+    v["desc"] = v["lead"] + " SIMI data from 2010 to September 2026."
+    v["lead"] += " Detailed data to September 2026."
 
 CSS = """
   .ex-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; margin: 0 0 12px; }
@@ -36,6 +73,8 @@ CSS = """
   .ex-reset { font: inherit; font-size: 13px; height: 34px; padding: 0 12px; border: 1px solid #2a2f38; border-radius: 8px; background: transparent; color: #4f8cff; cursor: pointer; }
   .ex-reset:hover { border-color: #2F6FED; color: #fff; }
   #ex-status { font-size: 13px; color: #8b949e; }
+  .ex-chips-label { font-size: 12px; color: #8b949e; margin: 8px 0 4px; }
+  .cv-table.ex-rank td:first-child { color: #8b949e; }
   .ex-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
   .cv-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; align-items: center; }
   .cv-years button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid #2a2f38; background: transparent; color: #8b949e; cursor: pointer; }
@@ -51,26 +90,35 @@ def main():
     import hashlib
     jsv = hashlib.md5(open(os.path.join(BASE, "site-assets", "js", "explore.js"), "rb").read()).hexdigest()[:8]
     for slug, v in VIEWS.items():
+        segs = v.get("segs", ["new", "used"])
+        on = ' class="on"'
+        segbtn = "".join(f'<button role="tab" data-seg="{k}"{on if k == segs[0] else ""}>{lbl}</button>'
+                         for k, lbl in (("new", "New cars"), ("used", "Used imports")) if k in segs)
+        chips = "Years to compare" if v["view"] in ("monthly", "cumulative") else "Years included"
         body = f"""<div class="cv-wrap" id="dashboard">
     <div class="cv-bar">
-      <div class="cv-seg" id="ex-seg" role="tablist" aria-label="Data set"><button role="tab" data-seg="new" class="on">New cars</button><button role="tab" data-seg="used">Used imports</button></div>
+      <div class="cv-seg" id="ex-seg" role="tablist" aria-label="Data set">{segbtn}</div>
       <span id="ex-status"></span>
       <div class="cv-note">Detailed data to September 2026 <span class="mk-badge">archive</span></div>
     </div>
     <div class="ex-filters" id="ex-filters"></div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2 id="ex-title">{v['h1']}</h2><p class="sub">Registrations each month. Pick the years to compare: the 6 newest picked get their own colour, the rest are grey.</p>
-        <div class="cv-years" id="ex-years" aria-label="Years to compare"></div><div class="cv-chart" id="ex-chart" style="height:380px"></div></div>
-      <div class="cv-card wide"><h2>Totals by year</h2><p class="sub">For the filters above</p><div id="ex-table"></div><div style="height:6px"></div></div>
+      <div class="cv-card wide"><h2 id="ex-title">{v['h1']}</h2><p class="sub"><span id="ex-period"></span>. {v['sub']}</p>
+        <p class="ex-chips-label">{chips}</p><div class="cv-years" id="ex-years" aria-label="{chips}"></div>
+        <div class="cv-mini-legend" id="ex-legend"></div><div class="cv-chart" id="ex-chart" style="height:380px"></div></div>
+      <div class="cv-card wide"><h2>Numbers</h2><p class="sub">For the filters above</p><div id="ex-table"></div><div style="height:6px"></div></div>
+      <div class="cv-card wide"><h2>More dashboards</h2><div class="mk-others">__OTHERS__</div><div style="height:10px"></div></div>
     </div>
   </div>"""
+        others = "".join(f'<a href="/explore/{k}/">{o["h1"]}</a>' for k, o in VIEWS.items() if k != slug)
+        body = body.replace("__OTHERS__", others)
         s = page_head(tpl, v["title"], v["desc"], f"{SITE}/explore/{slug}/",
                       [("CarStats.ie", "/"), ("Explore", "/explore/"), (v["h1"], f"/explore/{slug}/")])
         s = s.replace("</style>", CSS + "</style>", 1)
         s = set_heading(s, v["h1"], v["lead"])
         s = set_body(s, body)
         s = s.replace("</body>", '<script src="/site-assets/js/echarts-5.5.1.min.js"></script>\n'
-                                 f'<script>window.EXPLORE = {{"view": "{v["view"]}"}};</script>\n'
+                                 f'<script>window.EXPLORE = {json.dumps({"view": v["view"], "segs": segs, "defaultYears": v["years"]})};</script>\n'
                                  f'<script type="module" src="/site-assets/js/explore.js?v={jsv}"></script>\n</body>', 1)
         os.makedirs(os.path.join(BASE, "explore", slug), exist_ok=True)
         open(os.path.join(BASE, "explore", slug, "index.html"), "w", encoding="utf-8", newline="\n").write(s)

@@ -1,13 +1,15 @@
 /* CarStats.ie | Explore dashboards: the SIMI archive (Parquet) filtered in the browser.
-   Page config: window.EXPLORE = { view: 'monthly' } */
+   Page config: window.EXPLORE = { view: 'monthly' | 'cumulative' | 'same_month' | 'ytd_month' | 'top_models' | 'map' | 'transmission' | 'transmission_year' } */
 import { parquetRead } from '/site-assets/js/hyparquet.min.js';
 
 const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
 const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
 const GREY = '#4b535e';
+const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681', 'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
+const TR_COLORS = { 'Manual': '#338ced', 'Automatic': '#e76624', 'CTB / Linear Gear': '#6e7681' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const ENGINES = ['Petrol', 'Diesel', 'Gas and other', 'Hybrid', 'Plug-in hybrid', 'Electric'];
+const ENGINES = Object.keys(ENGINE_COLORS);
 const SEGS = { new: { label: 'New cars', tr: true }, used: { label: 'Used imports', tr: false } };
 const DIMS = [
   { key: 'make', label: 'Make', all: 'All makes', alpha: true },
@@ -16,8 +18,18 @@ const DIMS = [
   { key: 'transmission', label: 'Transmission', all: 'All transmissions', onlyIf: 'tr' },
   { key: 'county', label: 'County', all: 'All counties', alpha: true },
 ];
+// tile map of Ireland: [column, row]
+const TILES = { Donegal: [2, 0], Mayo: [0, 1], Sligo: [1, 1], Leitrim: [2, 1], Cavan: [3, 1], Monaghan: [4, 1],
+  Galway: [0, 2], Roscommon: [1, 2], Longford: [2, 2], Westmeath: [3, 2], Meath: [4, 2], Louth: [5, 2],
+  Clare: [0, 3], Tipperary: [1, 3], Offaly: [2, 3], Laois: [3, 3], Kildare: [4, 3], Dublin: [5, 3],
+  Limerick: [0, 4], Kilkenny: [2, 4], Carlow: [3, 4], Wicklow: [4, 4],
+  Kerry: [0, 5], Cork: [1, 5], Waterford: [2, 5], Wexford: [3, 5] };
+
 const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('en-IE');
-const nice = s => s.split(' ').map(w => /\d/.test(w) || ['BMW', 'BYD', 'MG', 'DS', 'GWM', 'KGM', 'VW'].includes(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+const nice = s => s.split(' ').map(w => /\d/.test(w) || ['BMW', 'BYD', 'MG', 'DS', 'GWM', 'KGM', 'VW', 'GTI', 'SUV'].includes(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const VIEW = (window.EXPLORE || {}).view || 'monthly';
 const cache = {};
 let D, F, meta, chart;
 
@@ -39,10 +51,10 @@ async function load(seg) {
   return (cache[seg] = { ym, n, cols, len: n.length });
 }
 
-/* filters */
+/* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0 };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -53,49 +65,59 @@ function writeUrl() {
   if (F.seg !== 'new') u.searchParams.set('type', F.seg);
   for (const d of DIMS) if (F[d.key]) u.searchParams.set(d.key === 'transmission' ? 'tr' : d.key, F[d.key]);
   u.searchParams.set('years', [...F.years].sort().join(','));
+  if (needsMonth()) u.searchParams.set('month', F.month);
   history.replaceState(null, '', u);
 }
-const active = () => DIMS.filter(d => D.cols[d.key] && F[d.key]).map(d => [d.key, D.cols[d.key].idx.get(F[d.key])]);
+const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
+const through = () => meta[F.seg].through;
+const ty = () => (through() / 100) | 0, tm = () => through() % 100;
 
 function matcher(except) {
-  const conds = active().filter(([k]) => k !== except).map(([k, c]) => [D.cols[k].codes, c === undefined ? -1 : c]);
+  const conds = DIMS.filter(d => D.cols[d.key] && F[d.key] && d.key !== except)
+    .map(d => { const c = D.cols[d.key].idx.get(F[d.key]); return [D.cols[d.key].codes, c === undefined ? -1 : c]; });
   return i => { for (const [codes, c] of conds) if (codes[i] !== c) return false; return true; };
 }
 function yearOk() { const ys = new Set([...F.years].map(Number)); return i => ys.has((D.ym[i] / 100) | 0); }
+function each(cb, except) { const m = matcher(except), y = yearOk(); for (let i = 0; i < D.len; i++) if (y(i) && m(i)) cb(i); }
+const val = (k, i) => D.cols[k].dict[D.cols[k].codes[i]];
 
-/* options for each filter: what the other filters leave, sorted by registrations */
 function options(d) {
-  const col = D.cols[d.key], m = matcher(d.key), y = yearOk(), cnt = new Float64Array(col.dict.length);
-  for (let i = 0; i < D.len; i++) if (y(i) && m(i)) cnt[col.codes[i]] += D.n[i];
+  const col = D.cols[d.key], cnt = new Float64Array(col.dict.length);
+  each(i => { cnt[col.codes[i]] += D.n[i]; }, d.key);
   let list = col.dict.map((s, c) => [s, cnt[c]]).filter(r => r[1] > 0);
   if (d.order) list.sort((a, b) => d.order.indexOf(a[0]) - d.order.indexOf(b[0]));
   else if (d.alpha) list.sort((a, b) => a[0].localeCompare(b[0]));
   else list.sort((a, b) => b[1] - a[1]);
-  return list.filter(r => !/^UNIDENT/.test(r[0]) || d.key !== 'model');
+  return d.key === 'model' ? list.filter(r => !/^UNIDENT/.test(r[0])) : list;
 }
 
 function renderFilters() {
-  const box = document.getElementById('ex-filters');
-  box.innerHTML = DIMS.filter(d => D.cols[d.key] && !(d.onlyIf && !SEGS[F.seg][d.onlyIf])).map(d => {
+  const dims = DIMS.filter(d => D.cols[d.key] && !(d.onlyIf && !SEGS[F.seg][d.onlyIf]));
+  let html = dims.map(d => {
     if (d.needs && !F[d.needs]) return `<label class="ex-f"><span>${d.label}</span><select disabled><option>Pick a make first</option></select></label>`;
     const opts = options(d);
     if (F[d.key] && !opts.some(o => o[0] === F[d.key])) opts.unshift([F[d.key], 0]);
     const show = s => d.key === 'make' || d.key === 'model' ? nice(s) : s;
     return `<label class="ex-f"><span>${d.label}</span><select data-k="${d.key}"><option value="">${d.all}</option>` +
-      opts.map(([s, v]) => `<option value="${s.replace(/"/g, '&quot;')}"${s === F[d.key] ? ' selected' : ''}>${show(s)}${d.key === 'engine' || d.key === 'county' ? '' : ' (' + fmt(v) + ')'}</option>`).join('') +
+      opts.map(([s, v]) => `<option value="${esc(s)}"${s === F[d.key] ? ' selected' : ''}>${esc(show(s))}${d.key === 'engine' || d.key === 'county' ? '' : ' (' + fmt(v) + ')'}</option>`).join('') +
       '</select></label>';
-  }).join('') + '<button type="button" class="ex-reset" id="ex-reset">Reset filters</button>';
+  }).join('');
+  if (needsMonth()) {
+    html = `<label class="ex-f"><span>Month</span><select data-k="month">${LONG.map((m, i) => `<option value="${i + 1}"${i + 1 === F.month ? ' selected' : ''}>${VIEW === 'ytd_month' ? 'January to ' + m : m}</option>`).join('')}</select></label>` + html;
+  }
+  document.getElementById('ex-filters').innerHTML = html + '<button type="button" class="ex-reset" id="ex-reset">Reset filters</button>';
 }
 
-function renderChips() {
-  const ys = [...new Set(Array.from(D.ym, v => (v / 100) | 0))].sort();
+function yearColour() {
   const sel = [...F.years].sort().reverse();
-  const col = y => { const i = sel.indexOf(String(y)); return i >= 0 && i < YEAR_COLORS.length ? YEAR_COLORS[i] : GREY; };
+  return y => { const i = sel.indexOf(String(y)); return i >= 0 && i < YEAR_COLORS.length ? YEAR_COLORS[i] : GREY; };
+}
+function renderChips(col) {
+  const ys = [...new Set(Array.from(D.ym, v => (v / 100) | 0))].sort();
   document.getElementById('ex-years').innerHTML = ys.map(y => {
-    const on = F.years.has(String(y));
-    return `<button type="button" data-y="${y}" class="${on ? 'on' : ''}" aria-pressed="${on}"${on ? ` style="border-color:${col(y)}"` : ''}>${on ? `<i style="background:${col(y)}"></i>` : ''}${y}</button>`;
+    const on = F.years.has(String(y)), c = col(y);
+    return `<button type="button" data-y="${y}" class="${on ? 'on' : ''}" aria-pressed="${on}"${on ? ` style="border-color:${c}"` : ''}>${on ? `<i style="background:${c}"></i>` : ''}${y}</button>`;
   }).join('') + '<span class="cv-years-sep"></span><button type="button" data-act="all">Select all</button><button type="button" data-act="none">Clear</button>';
-  return col;
 }
 
 function describe() {
@@ -104,45 +126,187 @@ function describe() {
   if (F.engine) parts.push(F.engine.toLowerCase());
   if (F.transmission) parts.push(F.transmission.toLowerCase());
   if (F.county) parts.push('in ' + F.county);
-  return (SEGS[F.seg].label + (parts.length ? ': ' + parts.join(', ') : ', all of Ireland'));
+  return SEGS[F.seg].label + (parts.length ? ': ' + parts.join(', ') : ', all of Ireland');
+}
+function yearsLabel() {
+  const ys = [...F.years].sort(), last = ys[ys.length - 1];
+  const tail = +last === ty() && tm() !== 12 ? ` (${ty()} to ${LONG[tm() - 1]})` : '';
+  const consecutive = +last - +ys[0] === ys.length - 1;
+  return (ys.length === 1 ? ys[0] : consecutive && ys.length > 2 ? ys[0] + ' to ' + last : ys.join(', ')) + tail;
 }
 
-/* the monthly view */
-function viewMonthly(col) {
-  const m = matcher(null), y = yearOk(), agg = {};
-  for (let i = 0; i < D.len; i++) {
-    if (!y(i) || !m(i)) continue;
-    const yr = (D.ym[i] / 100) | 0, mo = D.ym[i] % 100;
-    (agg[yr] ||= new Array(12).fill(0))[mo - 1] += D.n[i];
-  }
-  const through = meta[F.seg].through, ty = (through / 100) | 0, tm = through % 100;
-  const ys = [...F.years].sort();
-  chart.setOption({
-    textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300, legend: { show: false },
-    grid: { left: 52, right: 24, top: 16, bottom: 28 },
-    tooltip: { trigger: 'axis', backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text },
-      axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) },
-    xAxis: { type: 'category', data: MONTHS, boundaryGap: false, axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted } },
-    yAxis: { type: 'value', axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } },
-    series: ys.map(yr => ({ name: yr, type: 'line', symbol: 'circle', symbolSize: 7, showSymbol: false,
-      lineStyle: { width: col(yr) === GREY ? 1 : 2 }, itemStyle: { color: col(yr) }, z: col(yr) === GREY ? 1 : 3,
-      data: MONTHS.map((_, i) => (+yr === ty && i + 1 > tm) ? null : (agg[yr] ? agg[yr][i] : 0)) }))
-  }, true);
-  // totals table and KPI
-  const rows = ys.slice().reverse().map(yr => {
-    const months = +yr === ty ? tm : 12, t = agg[yr] ? agg[yr].slice(0, months).reduce((a, b) => a + b, 0) : 0;
-    const peak = agg[yr] ? agg[yr].indexOf(Math.max(...agg[yr].slice(0, months))) : -1;
-    return `<tr><td><i class="ex-dot" style="background:${col(yr)}"></i>${yr}${+yr === ty ? ' (to ' + MONTHS[tm - 1] + ')' : ''}</td><td>${fmt(t)}</td><td>${peak >= 0 && t ? LONG[peak] : '–'}</td></tr>`;
-  }).join('');
-  document.getElementById('ex-table').innerHTML = `<table class="cv-table mk-years"><thead><tr><th>Year</th><th>Registrations</th><th>Busiest month</th></tr></thead><tbody>${rows}</tbody></table>`;
-  document.getElementById('ex-title').textContent = describe();
+/* ---------- chart helpers ---------- */
+const tip = extra => Object.assign({ backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } }, extra);
+const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted, hideOverlap: true }, splitLine: { lineStyle: { color: C.grid } } };
+const base = o => Object.assign({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300, legend: { show: false } }, o);
+const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };
+function legend(items) { document.getElementById('ex-legend').innerHTML = items.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join(''); }
+function table(head, rows, cls = 'mk-years') {
+  document.getElementById('ex-table').innerHTML = `<div class="mk-scroll"><table class="cv-table ${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+const dot = c => `<i class="ex-dot" style="background:${c}"></i>`;
+function setHeight(px) { const el = document.getElementById('ex-chart'); if (el.style.height !== px + 'px') { el.style.height = px + 'px'; chart.resize(); } }
+function byYearMonth() {
+  const agg = {};
+  each(i => { const yr = (D.ym[i] / 100) | 0; (agg[yr] ||= new Array(12).fill(0))[D.ym[i] % 100 - 1] += D.n[i]; });
+  return agg;
+}
+const cut = (yr, arr) => arr.map((v, i) => (+yr === ty() && i + 1 > tm()) ? null : v);
+const hbarTip = all => tip({ trigger: 'axis', axisPointer: shadow, formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0);
+  return `<b>${ps[0].name}</b>: ${fmt(t)} (${pct(t, all)})<br>` + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + pct(p.value, t) + ')').join('<br>'); } });
+
+/* ---------- views ---------- */
+const VIEWS = {
+  monthly(col, cumulative = false) {
+    const agg = byYearMonth(), ys = [...F.years].sort();
+    setHeight(380);
+    chart.setOption(base({
+      grid: { left: 60, right: 24, top: 16, bottom: 28 },
+      tooltip: tip({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: MONTHS, boundaryGap: false }, axis, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axis),
+      series: ys.map(yr => {
+        let a = agg[yr] || new Array(12).fill(0);
+        if (cumulative) { let s = 0; a = a.map(v => (s += v)); }
+        return { name: yr, type: 'line', symbol: 'circle', symbolSize: 7, showSymbol: false, lineStyle: { width: col(yr) === GREY ? 1 : 2 },
+          itemStyle: { color: col(yr) }, z: col(yr) === GREY ? 1 : 3, data: cut(yr, a) };
+      })
+    }), true);
+    legend([]);
+    table(['Year', 'Registrations', 'Busiest month'], ys.slice().reverse().map(yr => {
+      const a = (agg[yr] || new Array(12).fill(0)).slice(0, +yr === ty() ? tm() : 12), t = a.reduce((x, y) => x + y, 0);
+      return [dot(col(yr)) + yr + (+yr === ty() && tm() !== 12 ? ' (to ' + MONTHS[tm() - 1] + ')' : ''), fmt(t), t ? LONG[a.indexOf(Math.max(...a))] : '–'];
+    }));
+  },
+  cumulative(col) { VIEWS.monthly(col, true); },
+
+  same_month(col, ytd = false) {
+    const M = F.month, ys = [...F.years].sort(), e = {};
+    each(i => {
+      const mo = D.ym[i] % 100;
+      if (ytd ? mo > M : mo !== M) return;
+      const yr = (D.ym[i] / 100) | 0, k = val('engine', i);
+      (e[yr] ||= {})[k] = (e[yr][k] || 0) + D.n[i];
+    });
+    const show = ys.filter(yr => !(+yr === ty() && M > tm()));
+    const tot = yr => ENGINES.reduce((a, k) => a + ((e[yr] || {})[k] || 0), 0);
+    setHeight(380);
+    chart.setOption(base({
+      grid: { left: 60, right: 16, top: 24, bottom: 28 },
+      tooltip: tip({ trigger: 'axis', axisPointer: shadow, formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0);
+        return `<b>${ps[0].name}</b>: ${fmt(t)}<br>` + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + pct(p.value, t) + ')').join('<br>'); } }),
+      xAxis: Object.assign({ type: 'category', data: show }, axis, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axis),
+      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 's', barMaxWidth: 56, itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
+        data: show.map(yr => (e[yr] || {})[k] || 0),
+        label: j === ENGINES.length - 1 ? { show: show.length <= 12 && document.getElementById('ex-chart').clientWidth >= 600, position: 'top', color: C.muted, formatter: p => fmt(tot(show[p.dataIndex])) } : undefined }))
+    }), true);
+    legend(ENGINES.map(k => [k, ENGINE_COLORS[k]]));
+    const rows = show.slice().reverse().map((yr, i, arr) => {
+      const t = tot(yr), prev = arr[i + 1] ? tot(arr[i + 1]) : 0, ch = prev ? (t - prev) / prev * 100 : null;
+      return [yr, fmt(t), ch === null ? '–' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%', pct((e[yr] || {}).Electric || 0, t)];
+    });
+    table(['Year', 'Registrations', 'Change', 'Electric'], rows);
+    if (show.length < ys.length) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">${ty()} is left out: detailed data ends in ${LONG[tm() - 1]} ${ty()}.</p>`);
+  },
+  ytd_month(col) { VIEWS.same_month(col, true); },
+
+  top_models() {
+    const m = {};
+    let all = 0;
+    each(i => {
+      all += D.n[i];
+      const model = val('model', i); if (/^UNIDENT/.test(model)) return;
+      const k = (F.make ? '' : val('make', i) + ' ') + model, e = val('engine', i);
+      (m[k] ||= {})[e] = (m[k][e] || 0) + D.n[i];
+    }, 'model');
+    const tot = r => ENGINES.reduce((a, k) => a + (r[k] || 0), 0);
+    const rows = Object.entries(m).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]).slice(0, 30);
+    const rev = rows.slice().reverse();
+    setHeight(Math.max(240, rows.length * 26 + 20));
+    chart.setOption(base({
+      grid: { left: 8, right: 110, top: 4, bottom: 4, containLabel: true },
+      tooltip: hbarTip(all),
+      xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
+      yAxis: Object.assign({ type: 'category', data: rev.map(r => nice(r[0])) }, axis, { axisLabel: { color: C.text, width: 190, overflow: 'truncate' }, axisLine: { show: false } }),
+      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '64%', itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
+        data: rev.map(r => r[1][k] || 0),
+        label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
+    }), true);
+    legend(ENGINES.map(k => [k, ENGINE_COLORS[k]]));
+    table(['#', 'Model', 'Registrations', 'Share', 'Electric'], rows.map((r, i) => [i + 1, esc(nice(r[0])), fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]), 'ex-rank');
+  },
+
+  map() {
+    const c = {}; let all = 0;
+    each(i => { const k = val('county', i); c[k] = (c[k] || 0) + D.n[i]; all += D.n[i]; }, 'county');
+    const max = Math.max(1, ...Object.values(c));
+    const w = document.getElementById('ex-chart').clientWidth;
+    setHeight(Math.min(560, Math.max(330, Math.round(w * 0.75))));
+    chart.setOption(base({
+      grid: { left: 4, right: 4, top: 4, bottom: 4 },
+      tooltip: tip({ formatter: p => `<b>${p.name}</b>: ${fmt(p.value[2])} (${pct(p.value[2], all)})` }),
+      xAxis: { type: 'category', data: [0, 1, 2, 3, 4, 5], show: false },
+      yAxis: { type: 'category', data: [0, 1, 2, 3, 4, 5], show: false, inverse: true },
+      visualMap: { show: false, min: 0, max: Math.sqrt(max), dimension: 3, inRange: { color: ['#132238', '#1c4a85', '#338ced', '#a9d1ff'] } },
+      series: [{ type: 'heatmap', data: Object.entries(TILES).map(([k, [x, y]]) => ({ name: k, value: [x, y, c[k] || 0, Math.sqrt(c[k] || 0)], label: { color: Math.sqrt(c[k] || 0) > 0.6 * Math.sqrt(max) ? '#0d1117' : '#fff' } })),
+        itemStyle: { borderColor: '#161b22', borderWidth: 4, borderRadius: 6 },
+        label: { show: true, color: '#fff', fontSize: w < 500 ? 10 : 12, lineHeight: w < 500 ? 13 : 16,
+          formatter: p => `${p.name}\n${w < 500 ? pct(p.value[2], all) : fmt(p.value[2])}` } }]
+    }), true);
+    legend([]);
+    table(['#', 'County', 'Registrations', 'Share'], Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v], i) => [i + 1, k, fmt(v), pct(v, all)]), 'ex-rank');
+  },
+
+  transmission() {
+    const t = {}; let all = 0;
+    each(i => { const k = val('transmission', i), e = val('engine', i); (t[k] ||= {})[e] = (t[k][e] || 0) + D.n[i]; all += D.n[i]; }, 'transmission');
+    const tot = r => ENGINES.reduce((a, k) => a + (r[k] || 0), 0);
+    const rows = Object.entries(t).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]);
+    const rev = rows.slice().reverse();
+    setHeight(Math.max(200, rows.length * 60 + 20));
+    chart.setOption(base({
+      grid: { left: 8, right: 110, top: 8, bottom: 8, containLabel: true },
+      tooltip: hbarTip(all),
+      xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
+      yAxis: Object.assign({ type: 'category', data: rev.map(r => r[0]) }, axis, { axisLabel: { color: C.text }, axisLine: { show: false } }),
+      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '52%', itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
+        data: rev.map(r => r[1][k] || 0),
+        label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
+    }), true);
+    legend(ENGINES.map(k => [k, ENGINE_COLORS[k]]));
+    table(['Transmission', 'Registrations', 'Share', 'Electric'], rows.map(r => [dot(TR_COLORS[r[0]] || GREY) + r[0], fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]));
+  },
+
+  transmission_year() {
+    const t = {}, ys = [...F.years].sort();
+    each(i => { const yr = (D.ym[i] / 100) | 0, k = val('transmission', i); (t[yr] ||= {})[k] = (t[yr][k] || 0) + D.n[i]; }, 'transmission');
+    const kinds = Object.keys(TR_COLORS);
+    const tot = yr => kinds.reduce((a, k) => a + ((t[yr] || {})[k] || 0), 0);
+    const labels = ys.map(y => +y === ty() && tm() !== 12 ? y + ' YTD' : y);
+    setHeight(Math.max(220, ys.length * 30 + 50));
+    chart.setOption(base({
+      grid: { left: 70, right: 16, top: 8, bottom: 28 },
+      tooltip: tip({ trigger: 'axis', axisPointer: shadow, formatter: ps => { const yr = ys[ps[0].dataIndex];
+        return `<b>${ps[0].name}</b>: ${fmt(tot(yr))}<br>` + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + p.value.toFixed(1) + '% (' + fmt((t[yr] || {})[p.seriesName] || 0) + ')').join('<br>'); } }),
+      xAxis: { type: 'value', max: 100, axisLabel: { color: C.muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: C.grid } } },
+      yAxis: Object.assign({ type: 'category', data: labels, inverse: true }, axis, { axisLine: { show: false } }),
+      series: kinds.map(k => ({ name: k, type: 'bar', stack: 's', barWidth: '62%', itemStyle: { color: TR_COLORS[k], borderColor: C.surface, borderWidth: 1 },
+        data: ys.map(yr => tot(yr) ? +(((t[yr] || {})[k] || 0) / tot(yr) * 100).toFixed(2) : 0) }))
+    }), true);
+    legend(kinds.map(k => [k, TR_COLORS[k]]));
+    table(['Year', 'Registrations', 'Manual', 'Automatic'], ys.slice().reverse().map(yr => [yr, fmt(tot(yr)), pct((t[yr] || {}).Manual || 0, tot(yr)), pct((t[yr] || {}).Automatic || 0, tot(yr))]));
+  },
+};
 
 function render() {
   renderFilters();
-  const col = renderChips();
+  const col = yearColour();
+  renderChips(col);
+  document.getElementById('ex-title').textContent = describe();
+  document.getElementById('ex-period').textContent = F.years.size ? yearsLabel() : '';
   if (!F.years.size) { chart.clear(); document.getElementById('ex-table').innerHTML = '<p class="mk-empty">Pick at least one year.</p>'; return; }
-  viewMonthly(col);
+  VIEWS[VIEW](col);
   writeUrl();
 }
 
@@ -159,13 +323,17 @@ async function setSeg(seg) {
 async function init() {
   meta = await (await fetch('/site-assets/data/explore/meta.json')).json();
   F = readUrl();
-  if (!F.years) { const ty = (meta[F.seg].through / 100) | 0; F.years = new Set([String(ty - 2), String(ty - 1), String(ty)]); }
+  const cfg = window.EXPLORE || {};
+  if (cfg.segs && !cfg.segs.includes(F.seg)) F.seg = cfg.segs[0];
+  const y0 = (meta[F.seg].through / 100) | 0;
+  if (!F.years) { const n = cfg.defaultYears || 3; F.years = new Set(Array.from({ length: n }, (_, i) => String(y0 - n + 1 + i))); }
+  if (needsMonth() && !F.month) F.month = meta[F.seg].through % 100;
   chart = echarts.init(document.getElementById('ex-chart'), null, { renderer: 'svg' });
-  window.addEventListener('resize', () => chart.resize());
+  window.addEventListener('resize', () => { chart.resize(); });
   document.getElementById('ex-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.seg !== F.seg) setSeg(b.dataset.seg); });
   document.getElementById('ex-filters').addEventListener('change', e => {
     const k = e.target.dataset.k; if (!k) return;
-    F[k] = e.target.value;
+    if (k === 'month') F.month = +e.target.value; else F[k] = e.target.value;
     if (k === 'make') F.model = '';
     render();
   });

@@ -216,7 +216,42 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/explore/by-transmission/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/cumulative-month-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/cumulative-trends-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/map-view/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/explore/monthly-trends-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/same-month-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/top-30-models/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/transmission-type-by-year/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
