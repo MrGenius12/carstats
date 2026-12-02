@@ -1158,7 +1158,7 @@
       grid: { left: 56, right: 16, top: 10, bottom: 28 },
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
         formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
-      xAxis: Object.assign({ type: 'category', data: allY }, axisCommon, { splitLine: { show: false } }),
+      xAxis: Object.assign({ type: 'category', data: allY }, axisCommon, { splitLine: { show: false }, axisLabel: Object.assign({}, axisCommon.axisLabel, { hideOverlap: true, interval: document.getElementById('ch-yoy').clientWidth < 500 ? 3 : 'auto' }) }),
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
         data: allY.map(y => yearEngines(y, lastM)[i]) }))

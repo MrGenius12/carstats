@@ -54,11 +54,11 @@
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
         formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + '<br>' +
           ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
-      xAxis: Object.assign({ type: 'category', data: ys.map(y => y === latestY() && lastM() !== 12 ? y + ' YTD' : y) }, axis, { splitLine: { show: false } }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(y => y === latestY() && lastM() !== 12 ? y + ' YTD' : y) }, axis, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
       yAxis: Object.assign({ type: 'value' }, axis),
       series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '62%', barMaxWidth: 56, data: data[i],
         itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
-        label: i === D.engines.length - 1 ? { show: ys.length <= 18, position: 'top', color: C.muted, fontSize: 11, formatter: p => fmt(totals[p.dataIndex]) } : undefined }))
+        label: i === D.engines.length - 1 ? { show: ys.length <= 18 && document.getElementById('ch-years').clientWidth >= 640, position: 'top', color: C.muted, fontSize: 11, formatter: p => fmt(totals[p.dataIndex]) } : undefined }))
     }), true);
   }
 

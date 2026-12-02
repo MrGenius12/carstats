@@ -783,6 +783,10 @@
   .mk-empty { color: #8b949e; font-size: 14px; padding: 24px 0; }
   .cv-table.mk-all th, .cv-table.mk-all td { white-space: nowrap; }
   .mk-scroll { overflow-x: auto; }
+  @media (max-width: 600px) {
+    .cv-table.mk-all th:nth-child(n+6), .cv-table.mk-all td:nth-child(n+6) { display: none; }
+    .cv-table.mk-all th, .cv-table.mk-all td { padding: 4px 3px; font-size: 12px; }
+  }
   .cv-table.mk-years th:nth-child(2), .cv-table.mk-years td:nth-child(2) { text-align: right; }
   .cv-table.mk-years td:first-child { color: #c9d1d9; width: auto; }
 </style>
@@ -1069,6 +1073,6 @@
 </script>
 <script src="/site-assets/js/echarts-5.5.1.min.js"></script>
 <script>window.MAKE_DATA = "/site-assets/data/makes/toyota.json?v=247ff2a5"; window.MAKE_DEFAULT = "new";</script>
-<script src="/site-assets/js/make-page.js?v=f01c51e2"></script>
+<script src="/site-assets/js/make-page.js?v=9f926b43"></script>
 </body>
 </html>
