@@ -176,7 +176,7 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     tpl = open(TEMPLATE, encoding="utf-8").read()
     def nav(me):
-        opts = "".join(f'<option value="/make/{slugs[k]}/"{" selected" if k == me else ""}>{escape(sf.nice(names[k]))}</option>' for k in keep)
+        opts = "".join(f'<option value="/make/{slugs[k]}/"{" selected" if k == me else ""}>{escape(sf.nice(names[k]))}</option>' for k in sorted(keep, key=lambda k: sf.nice(names[k]).lower()))
         return ('<nav class="mk-nav" aria-label="Makes"><a href="/make/">← All makes</a>'
                 f'<select aria-label="Switch make" onchange="location.href=this.value">{opts}</select></nav>')
 
