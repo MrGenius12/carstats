@@ -10,7 +10,7 @@ const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'A
 const ENGINES = ['Petrol', 'Diesel', 'Gas and other', 'Hybrid', 'Plug-in hybrid', 'Electric'];
 const SEGS = { new: { label: 'New cars', tr: true }, used: { label: 'Used imports', tr: false } };
 const DIMS = [
-  { key: 'make', label: 'Make', all: 'All makes' },
+  { key: 'make', label: 'Make', all: 'All makes', alpha: true },
   { key: 'model', label: 'Model', all: 'All models', needs: 'make' },
   { key: 'engine', label: 'Engine type', all: 'All engine types', order: ENGINES },
   { key: 'transmission', label: 'Transmission', all: 'All transmissions', onlyIf: 'tr' },

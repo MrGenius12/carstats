@@ -48,7 +48,8 @@ CSS = """
 
 def main():
     tpl = open(TEMPLATE, encoding="utf-8").read()
-    meta = json.load(open(os.path.join(BASE, "site-assets", "data", "explore", "meta.json")))
+    import hashlib
+    jsv = hashlib.md5(open(os.path.join(BASE, "site-assets", "js", "explore.js"), "rb").read()).hexdigest()[:8]
     for slug, v in VIEWS.items():
         body = f"""<div class="cv-wrap" id="dashboard">
     <div class="cv-bar">
@@ -70,7 +71,7 @@ def main():
         s = set_body(s, body)
         s = s.replace("</body>", '<script src="/site-assets/js/echarts-5.5.1.min.js"></script>\n'
                                  f'<script>window.EXPLORE = {{"view": "{v["view"]}"}};</script>\n'
-                                 f'<script type="module" src="/site-assets/js/explore.js?v={meta["new"]["rows"]}"></script>\n</body>', 1)
+                                 f'<script type="module" src="/site-assets/js/explore.js?v={jsv}"></script>\n</body>', 1)
         os.makedirs(os.path.join(BASE, "explore", slug), exist_ok=True)
         open(os.path.join(BASE, "explore", slug, "index.html"), "w", encoding="utf-8", newline="\n").write(s)
         print("built /explore/" + slug + "/")
