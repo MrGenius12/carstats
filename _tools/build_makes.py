@@ -46,12 +46,11 @@ MAKE_CSS = """
   .mk-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; background: rgba(210,153,34,.15); color: #d29922; margin-left: 6px; vertical-align: 1px; }
   .mk-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; margin: 2px 0 14px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; text-decoration: none; }
   .mk-back:hover { border-color: #2F6FED; color: #fff; }
-  .mk-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; margin: 0 0 14px; }
-  @media (max-width: 700px) { .mk-nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: #2a2f38 transparent; } }
-  .mk-nav a { flex: 0 0 auto; font-size: 13px; padding: 5px 11px; border: 1px solid #2a2f38; border-radius: 999px; color: #c9d1d9; text-decoration: none; background: #0f1419; white-space: nowrap; }
-  .mk-nav a:hover { border-color: #2F6FED; color: #fff; }
-  .mk-nav a.on { background: #2F6FED; border-color: #2F6FED; color: #fff; font-weight: 600; }
-  .mk-nav a.all { color: #4f8cff; }
+  .mk-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 14px; }
+  .mk-nav a, .mk-nav select { font: inherit; font-size: 13px; height: 32px; padding: 0 12px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; }
+  .mk-nav a { display: inline-flex; align-items: center; color: #4f8cff; text-decoration: none; }
+  .mk-nav a:hover, .mk-nav select:hover { border-color: #2F6FED; color: #fff; }
+  .mk-nav select { cursor: pointer; padding-right: 8px; }
   .mk-empty { color: #8b949e; font-size: 14px; padding: 24px 0; }
   .cv-table.mk-all th, .cv-table.mk-all td { white-space: nowrap; }
   .mk-scroll { overflow-x: auto; }
@@ -177,12 +176,12 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     tpl = open(TEMPLATE, encoding="utf-8").read()
     def nav(me):
-        chips = "".join(f'<a href="/make/{slugs[k]}/"{" class=\"on\" aria-current=\"page\"" if k == me else ""}>{escape(sf.nice(names[k]))}</a>'
-                        for k in keep)
-        return f'<nav class="mk-nav" id="mk-nav" aria-label="Makes"><a class="all" href="/make/">← All makes</a>{chips}</nav>'
+        opts = "".join(f'<option value="/make/{slugs[k]}/"{" selected" if k == me else ""}>{escape(sf.nice(names[k]))}</option>' for k in keep)
+        return ('<nav class="mk-nav" aria-label="Makes"><a href="/make/">← All makes</a>'
+                f'<select aria-label="Switch make" onchange="location.href=this.value">{opts}</select></nav>')
 
     def others(me):
-        return "".join(f'<a href="/make/{slugs[k]}/">{escape(sf.nice(names[k]))}</a>' for k in keep[:31] if k != me)[:]
+        return "".join(f'<a href="/make/{slugs[k]}/">{escape(sf.nice(names[k]))}</a>' for k in keep if k != me)
     index_rows = []
 
     for k in keep:
@@ -306,7 +305,7 @@ def main():
                         f"New {escape(name)} cars registered and used {escape(name)} cars imported into Ireland, updated every month.")
         s = set_body(s, body)
         s = s.replace("</body>", f'<script src="/site-assets/js/echarts-5.5.1.min.js"></script>\n'
-                                 f'<script>(function(){{var n=document.getElementById("mk-nav"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-n.clientWidth/2+a.offsetWidth/2;}})();window.MAKE_DATA = "/site-assets/data/makes/{slug}.json?v={ver}"; window.MAKE_DEFAULT = "{default}";</script>\n'
+                                 f'<script>window.MAKE_DATA = "/site-assets/data/makes/{slug}.json?v={ver}"; window.MAKE_DEFAULT = "{default}";</script>\n'
                                  f'<script src="/site-assets/js/make-page.js?v=__JSV__"></script>\n</body>', 1)
         os.makedirs(os.path.join(OUT_DIR, slug), exist_ok=True)
         open(os.path.join(OUT_DIR, slug, "index.html"), "w", encoding="utf-8", newline="\n").write(s)
