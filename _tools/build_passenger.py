@@ -308,7 +308,10 @@ def static_parts(cfg, data):
     if Y.get("Model") and mt:
         m_total = sum(map(sf.total_row, sf.months_of(data["monthly"], year, int(mt[5:7]))))
         tables.append(sf.table(f"Top 10 models, {sf.period_short(int(year), int(mt[5:7]))}", Y["Model"], m_total, 10, ev))
-    tables.append(sf.table(f"Top 12 counties, {period}", Y["County"], f["cur"], 12, ev))
+    def county_link(name):
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        return f"/county/{slug}/" if os.path.isdir(os.path.join(BASE, "county", slug)) else None
+    tables.append(sf.table(f"Top 12 counties, {period}", Y["County"], f["cur"], 12, ev, link=county_link))
     text = sf.summary(f, Y["Make"], Y["County"], subject, verb) + ' <a href="/make/" style="color:#4f8cff">All makes</a>'
 
     card = sf.card(f"{year} in numbers", text, tables)

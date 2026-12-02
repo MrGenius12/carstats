@@ -74,7 +74,8 @@ def card(key, label, href, f, lines):
 
 
 MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand? '
-              '<a href="/make/" style="color:#4f8cff">Registrations by make</a>, with a page for each make.</p>')
+              '<a href="/make/" style="color:#4f8cff">Registrations by make</a>. Or one county? '
+              '<a href="/county/" style="color:#4f8cff">Registrations by county</a>.</p>')
 
 
 def build():

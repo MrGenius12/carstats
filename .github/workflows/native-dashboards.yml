@@ -31,6 +31,7 @@ jobs:
           python _tools/export_site_data.py /tmp/site_data
           python _tools/build_commercial.py /tmp/site_data
           python _tools/build_makes.py /tmp/site_data
+          python _tools/build_counties.py /tmp/site_data
           python _tools/build_passenger.py /tmp/site_data
           python _tools/build_home.py
           python update_sitemap.py
@@ -41,7 +42,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html sitemap.xml make commercial new-cars/index.html used-imports/index.html site-assets/data
+          git add index.html sitemap.xml make county commercial new-cars/index.html used-imports/index.html site-assets/data
           git diff --staged --quiet || git commit -m "Refresh native dashboards data"
           git pull --rebase
           git push

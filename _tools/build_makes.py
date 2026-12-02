@@ -187,6 +187,9 @@ def main():
     for k in keep:
         name, slug = sf.nice(names[k]), slugs[k]
         payload = {"name": name, "latest_month": latest, "engines": ENGINES,
+                   "labels": {"share": "Market share", "rank_of": "of all makes"},
+                   "lists": [{"key": "models", "sub": "by engine type", "share_label": "of the make"},
+                             {"key": "counties", "sub": "share of the make in Ireland", "share_of": "self", "n": 12}],
                    "segs": {seg: seg_payload(makes[k][seg], through.get(seg)) for seg in SEGS if makes[k][seg]["monthly"]}}
         # ranks for KPIs: per seg, per year to the same month
         payload["ranks"] = {}
@@ -290,8 +293,8 @@ def main():
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by year</h2><p class="sub" id="sub-years"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-years"></div></div>
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-mini-legend" id="lg-month"></div><div class="cv-chart" id="ch-month"></div></div>
-      <div class="cv-card" id="card-models"><h2>Top 10 models <span class="mk-badge" id="badge-models" hidden></span></h2><p class="sub" id="sub-models"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-models"></div></div>
-      <div class="cv-card" id="card-counties"><h2>Top 12 counties <span class="mk-badge" id="badge-counties" hidden></span></h2><p class="sub" id="sub-counties"></p><div class="cv-chart" id="ch-counties"></div></div>
+      <div class="cv-card" id="card-l1"><h2>Top 10 models <span class="mk-badge" id="badge-l1" hidden></span></h2><p class="sub" id="sub-l1"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-l1"></div></div>
+      <div class="cv-card" id="card-l2"><h2>Top 12 counties <span class="mk-badge" id="badge-l2" hidden></span></h2><p class="sub" id="sub-l2"></p><div class="cv-chart" id="ch-l2"></div></div>
       {figures}
       <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">← Back to all makes</a></p><div class="mk-others">{others(k)}</div><div style="height:10px"></div></div>
     </div>

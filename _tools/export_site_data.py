@@ -57,6 +57,20 @@ def passenger(seg, by_make, by_county, models_table, model_col):
             SELECT m.year, m.make, m.model, m.engine_type, m.registrations,
                    (SELECT MAX(date) FROM `{models_table}`) AS data_through
             FROM m JOIN top USING (year, make, model) ORDER BY 1,2,3,4""",
+        # county pages: every county by month, and makes and models inside each county (archive)
+        f"{seg}_county_monthly": f"""
+            SELECT date, county, engine_type, SUM(count) AS registrations
+            FROM `{by_county}` GROUP BY 1,2,3 HAVING registrations > 0 ORDER BY 2,1,3""",
+        f"{seg}_county_model_year": f"""
+            WITH m AS (
+              SELECT EXTRACT(YEAR FROM date) AS year, county, UPPER(make) AS make,
+                     CONCAT(UPPER(make), ' ', UPPER({model_col})) AS model, SUM(count) AS registrations
+              FROM `{models_table}`
+              WHERE {model_col} IS NOT NULL AND UPPER({model_col}) NOT LIKE 'UNIDENT%'
+              GROUP BY 1,2,3,4 HAVING registrations > 0)
+            SELECT year, county, model, registrations FROM m
+            QUALIFY ROW_NUMBER() OVER (PARTITION BY year, county ORDER BY registrations DESC) <= 10
+            ORDER BY 1,2,4 DESC""",
         f"{seg}_make_county_year": f"""
             SELECT EXTRACT(YEAR FROM date) AS year, UPPER(make) AS make, county, SUM(count) AS registrations
             FROM `{models_table}` GROUP BY 1,2,3 HAVING registrations > 0 ORDER BY 1,2,3""",

@@ -33,7 +33,7 @@
     const partial = upto !== 12;
     const cards = [
       [SEG[seg] + (partial ? ' YTD' : ' ' + year), fmt(cur), prev ? (cur - prev) / prev * 100 : null, 'vs ' + (partial ? 'same months ' : '') + (year - 1)],
-      ['Market share', rk ? rk[1].toFixed(1) + '%' : '–', null, rk ? ord(rk[0]) + ' of all makes' : ''],
+      [(D.labels || {}).share || 'Market share', rk ? rk[1].toFixed(1) + '%' : '–', null, rk ? ord(rk[0]) + ' ' + ((D.labels || {}).rank_of || 'of all makes') : ''],
       ['Electric share', cur ? (ev / cur * 100).toFixed(1) + '%' : '–', null, partial ? 'Jan to ' + MONTHS[upto - 1] + ' ' + year : 'Full year ' + year],
       ['Latest month', last ? fmt(sum(last)) : '–', null, last ? MONTHS[+last[0].slice(5) - 1] + ' ' + last[0].slice(0, 4) : '']
     ];
@@ -90,48 +90,38 @@
     return { m, text: m === 12 ? 'Full year ' + y : 'Jan to ' + MONTHS[m - 1] + ' ' + y };
   }
 
-  function models() {
-    const S = D.segs[seg], y = archiveYear(S.models), card = document.getElementById('card-models');
-    if (!y || !S.models[y].length) { card.style.display = 'none'; return; }
+  // ranked lists (archive): rows with engine columns are stacked by engine, [name, n] rows are one bar
+  function list(slot, cfg) {
+    const S = D.segs[seg], obj = S[cfg.key] || {}, card = document.getElementById('card-' + slot);
+    if (!card) return;
+    const y = archiveYear(obj);
+    if (!y || !obj[y].length) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const lab = archiveLabel(y), t = total(y, lab.m);
-    const badge = document.getElementById('badge-models');
+    const lab = archiveLabel(y), stacked = obj[y][0].length > 2;
+    const t = cfg.share_of === 'self' ? obj[y].reduce((a, r) => a + sum(r), 0) : total(y, lab.m);
+    const badge = document.getElementById('badge-' + slot);
     badge.hidden = !(lab.m !== 12 || y !== year); badge.textContent = 'data to ' + LONG[lab.m - 1] + ' ' + y;
-    document.getElementById('sub-models').textContent = lab.text + ', by engine type';
-    const rows = S.models[y].slice(0, 10).reverse();
-    chart('ch-models').setOption(Object.assign(base(), {
+    document.getElementById('sub-' + slot).textContent = lab.text + (cfg.sub ? ', ' + cfg.sub : '');
+    const rows = obj[y].slice(0, cfg.n || 10).reverse();
+    const pct = v => t ? ' (' + (v / t * 100).toFixed(1) + '%)' : '';
+    const series = stacked
+      ? D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
+          data: rows.map(r => r[i + 1]),
+          label: i === D.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(sum(rows[p.dataIndex])) + pct(sum(rows[p.dataIndex])) } : undefined }))
+      : [{ name: 'Registrations', type: 'bar', barWidth: '62%', data: rows.map(r => r[1]), itemStyle: { color: '#338ced', borderRadius: [0, 4, 4, 0] },
+          label: { show: true, position: 'right', color: C.muted, formatter: p => fmt(p.value) + pct(p.value) } }];
+    chart('ch-' + slot).setOption(Object.assign(base(), {
       grid: { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
-        formatter: ps => { const s = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(s) + (t ? ' (' + (s / t * 100).toFixed(1) + '% of the make)' : '') + '<br>' +
-          ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / s * 100).toFixed(1) + '%)').join('<br>'); } }),
+        formatter: ps => { const s = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(s) + (t ? ' (' + (s / t * 100).toFixed(1) + '% ' + (cfg.share_label || '') + ')' : '') +
+          (stacked ? '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / s * 100).toFixed(1) + '%)').join('<br>') : ''); } }),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axis, { axisLabel: { color: C.text, width: 150, overflow: 'truncate' }, axisLine: { show: false } }),
-      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
-        data: rows.map(r => r[i + 1]),
-        label: i === D.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => { const v = sum(rows[p.dataIndex]); return fmt(v) + (t ? ' (' + (v / t * 100).toFixed(1) + '%)' : ''); } } : undefined }))
+      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axis, { axisLabel: { color: C.text, width: 170, overflow: 'truncate' }, axisLine: { show: false } }),
+      series
     }), true);
   }
 
-  function counties() {
-    const S = D.segs[seg], y = archiveYear(S.counties), card = document.getElementById('card-counties');
-    if (!y || !S.counties[y].length) { card.style.display = 'none'; return; }
-    card.style.display = '';
-    const lab = archiveLabel(y), all = S.counties[y], t = all.reduce((a, r) => a + r[1], 0);
-    const badge = document.getElementById('badge-counties');
-    badge.hidden = !(lab.m !== 12 || y !== year); badge.textContent = 'data to ' + LONG[lab.m - 1] + ' ' + y;
-    document.getElementById('sub-counties').textContent = lab.text + ', share of the make in Ireland';
-    const rows = all.slice(0, 12).reverse();
-    chart('ch-counties').setOption(Object.assign(base(), {
-      grid: { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
-      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, formatter: ps => '<b>' + ps[0].name + '</b>: ' + fmt(ps[0].value) + ' (' + (ps[0].value / t * 100).toFixed(1) + '%)' }),
-      xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axis, { axisLabel: { color: C.text }, axisLine: { show: false } }),
-      series: [{ name: 'Registrations', type: 'bar', barWidth: '62%', data: rows.map(r => r[1]), itemStyle: { color: '#338ced', borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: 'right', color: C.muted, formatter: p => fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)' } }]
-    }), true);
-  }
-
-  function render() { kpis(); years(); monthly(); models(); counties(); }
+  function render() { kpis(); years(); monthly(); (D.lists || []).forEach((c, i) => list('l' + (i + 1), c)); }
 
   function sync() {
     document.querySelectorAll('#cv-seg button').forEach(b => { b.classList.toggle('on', b.dataset.seg === seg); b.setAttribute('aria-selected', b.dataset.seg === seg); });
