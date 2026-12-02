@@ -134,7 +134,7 @@ def table(title, rows, total, n, ev_index, link=None):
 
 def card(heading, text, tables):
     return (f'<div class="cv-card wide" id="key-figures"><h2>{escape(heading)}</h2>'
-            f'<p class="cv-summary">{text}</p><div class="cv-figs">{"".join(tables)}</div><div style="height:6px"></div></div>')
+            + (f'<p class="cv-summary">{text}</p>' if text else "") + f'<div class="cv-figs">{"".join(tables)}</div><div style="height:6px"></div></div>')
 
 
 def meta_lead(f, subject, verb):

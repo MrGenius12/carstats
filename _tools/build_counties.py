@@ -171,7 +171,7 @@ def main():
                 f'<td>{sf.fmt(v)}</td><td>{sf.pct(v, tot):.1f}%</td></tr>' for i, (n, v) in enumerate(mk[ay][:10], 1))
             tables.append(f'<div><h3>Top new car makes in {escape(c)}, {sf.period_short(int(ay), ml)}</h3><table class="cv-table">'
                           f'<thead><tr><th>#</th><th>Make</th><th>Registrations</th><th>Share</th></tr></thead><tbody>{body}</tbody></table></div>')
-        figures = sf.card(f"County {c} in numbers", summary, tables)
+        figures = sf.card(f"County {c} in numbers", "", tables)
 
         f = fig.get(default)
         kp = ""

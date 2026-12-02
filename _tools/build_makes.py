@@ -263,7 +263,7 @@ def main():
             m_total = sum(sf.total_row(r) for r in payload["segs"]["new"]["monthly"]
                           if r[0][:4] == ay and int(r[0][5:7]) <= mlast)
             tables.append(sf.table(f"Top new {name} models, {sf.period_short(int(ay), mlast)}", mods[ay], m_total, 10, EV))
-        figures = sf.card(f"{name} in numbers", summary, tables)
+        figures = sf.card(f"{name} in numbers", "", tables)
 
         # KPI cards for the default view
         f = fig.get(default)
