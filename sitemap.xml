@@ -211,6 +211,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/explore/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/monthly-trends-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/make/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
