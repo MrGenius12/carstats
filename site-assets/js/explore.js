@@ -32,6 +32,8 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const VIEW = (window.EXPLORE || {}).view || 'monthly';
 const RANKED = ['top_models', 'top_makes'];
 const TOPDEF = () => VIEW === 'top_makes' ? 30 : 50;
+const CMP = () => VIEW === 'top_models_year' ? 'mm' : VIEW === 'top_makes_year' ? 'make' : null;
+const cmpLabel = k => nice(k.replace('|', ' '));
 const cache = {};
 let D, F, meta, chart;
 
@@ -50,13 +52,21 @@ async function load(seg) {
     v.forEach((s, i) => { let c = idx.get(s); if (c === undefined) { c = dict.length; dict.push(s); idx.set(s, c); } codes[i] = c; });
     cols[d.key] = { dict, idx, codes };
   }
+  if (cols.make && cols.model) {
+    const dict = [], idx = new Map(), codes = new Uint16Array(n.length);
+    for (let i = 0; i < n.length; i++) {
+      const k = cols.make.dict[cols.make.codes[i]] + '|' + cols.model.dict[cols.model.codes[i]];
+      let c = idx.get(k); if (c === undefined) { c = dict.length; dict.push(k); idx.set(k, c); } codes[i] = c;
+    }
+    cols.mm = { dict, idx, codes };
+  }
   return (cache[seg] = { ym, n, cols, len: n.length });
 }
 
 /* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month' };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month', cmp: [...new Set((p.get('cmp') || '').split(',').filter(Boolean))].slice(0, 10) };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -71,6 +81,7 @@ function writeUrl() {
   if (RANKED.includes(VIEW) && F.top !== TOPDEF()) u.searchParams.set('top', F.top);
   if (VIEW === 'map' && F.sel) u.searchParams.set('sel', F.sel);
   if (VIEW === 'over_time' && F.by !== 'month') u.searchParams.set('by', F.by);
+  if (CMP() && F.cmp.length) u.searchParams.set('cmp', F.cmp.join(','));
   history.replaceState(null, '', u);
 }
 const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
@@ -118,6 +129,34 @@ function renderFilters() {
     html = `<label class="ex-f"><span>Show</span><select data-k="top">${[10, 30, 50, 100].map(n => `<option value="${n}"${n === F.top ? ' selected' : ''}>Top ${n}</option>`).join('')}</select></label>` + html;
   }
   document.getElementById('ex-filters').innerHTML = html + '<button type="button" class="ex-reset" id="ex-reset">Reset filters</button>';
+  renderCompare();
+}
+
+
+function renderCompare() {
+  const box = document.getElementById('ex-compare');
+  if (!box) return;
+  const dim = CMP();
+  if (!dim || !D.cols[dim]) { box.innerHTML = ''; return; }
+  const col = D.cols[dim], cnt = new Float64Array(col.dict.length);
+  each(i => { cnt[col.codes[i]] += D.n[i]; }, ['make', 'model']);
+  const opts = col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0]) && !F.cmp.includes(r[0])).sort((a, b) => b[1] - a[1]);
+  const what = dim === 'make' ? 'makes' : 'models';
+  box.innerHTML = `<label class="ex-f ex-cmp"><span>Compare ${what} (pick up to 10)</span>
+    <input id="ex-cmp-in" list="ex-cmp-list" placeholder="Start typing a ${dim === 'make' ? 'make, for example Kia' : 'model, for example Tucson'}" autocomplete="off"${F.cmp.length >= 10 ? ' disabled' : ''}>
+    <datalist id="ex-cmp-list">${opts.slice(0, 600).map(([k, v]) => `<option value="${esc(cmpLabel(k))}">${fmt(v)}</option>`).join('')}</datalist></label>
+    <div class="ex-chips">${F.cmp.map((k, j) => `<span class="ex-chip" style="border-color:${LINE_COLORS[j]}"><i style="background:${LINE_COLORS[j]}"></i>${esc(cmpLabel(k))}<button type="button" data-rm="${esc(k)}" aria-label="Remove">×</button></span>`).join('')}
+    ${F.cmp.length ? '<button type="button" class="ex-reset" id="ex-cmp-clear">Clear comparison</button>' : `<span class="ex-cmp-hint">Leave empty to see the top 10.</span>`}</div>`;
+  const inp = document.getElementById('ex-cmp-in');
+  const add = () => {
+    const v = inp.value.trim().toLowerCase(); if (!v) return;
+    const hit = opts.find(([k]) => cmpLabel(k).toLowerCase() === v) || opts.find(([k]) => cmpLabel(k).toLowerCase().includes(v));
+    if (hit && F.cmp.length < 10 && !F.cmp.includes(hit[0])) { F.cmp.push(hit[0]); render(); }
+  };
+  inp.addEventListener('change', add);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { F.cmp = F.cmp.filter(k => k !== b.dataset.rm); render(); });
+  const cl = document.getElementById('ex-cmp-clear'); if (cl) cl.onclick = () => { F.cmp = []; render(); };
 }
 
 function yearColour() {
@@ -354,8 +393,8 @@ const VIEWS = {
   },
 
   // top 10 makes or models: one line each across the chosen years
-  top_makes_year() { linesByYear(i => val('make', i), F.make ? null : 'make', 'make'); },
-  top_models_year() { linesByYear(i => F.make ? val('model', i) : val('make', i) + ' ' + val('model', i), F.model ? null : 'model', 'model'); },
+  top_makes_year() { F.cmp.length ? linesByYear(i => val('make', i), ['make', 'model'], 'make', F.cmp) : linesByYear(i => val('make', i), F.make ? null : 'make', 'make'); },
+  top_models_year() { F.cmp.length ? linesByYear(i => D.cols.mm.dict[D.cols.mm.codes[i]], ['make', 'model'], 'model', F.cmp) : linesByYear(i => F.make ? val('model', i) : val('make', i) + ' ' + val('model', i), F.model ? null : 'model', 'model'); },
 
   transmission() {
     const t = {}; let all = 0;
@@ -440,14 +479,15 @@ function shareBars(keyOf, keys, label, head, except) {
 }
 
 const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff'];
-function linesByYear(keyOf, except, kind) {
-  const ys = [...F.years].sort(), per = {}, sum = {};
+function linesByYear(keyOf, except, kind, pick) {
+  const ys = [...F.years].sort(), per = {}, sum = {}, want = pick ? new Set(pick) : null;
   each(i => {
-    const k = keyOf(i); if (/UNIDENT/.test(k)) return;
+    const k = keyOf(i); if (/UNIDENT/.test(k) || (want && !want.has(k))) return;
     const y = (D.ym[i] / 100) | 0;
     (per[k] ||= {})[y] = (per[k][y] || 0) + D.n[i]; sum[k] = (sum[k] || 0) + D.n[i];
   }, except);
-  const top = Object.keys(sum).sort((a, b) => sum[b] - sum[a]).slice(0, 10);
+  const top = pick ? pick.slice() : Object.keys(sum).sort((a, b) => sum[b] - sum[a]).slice(0, 10);
+  const lbl = k => k.includes('|') ? cmpLabel(k) : nice(k);
   const labels = ys.map(y => +y === ty() && tm() !== 12 ? y + '*' : y);
   setHeight(400);
   chart.setOption(base({
@@ -455,12 +495,12 @@ function linesByYear(keyOf, except, kind) {
     tooltip: tip({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, order: 'valueDesc', valueFormatter: v => v == null ? '–' : fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: labels, boundaryGap: false }, axis, { splitLine: { show: false } }),
     yAxis: Object.assign({ type: 'value' }, axis),
-    series: top.map((k, j) => ({ name: nice(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: 2 }, itemStyle: { color: LINE_COLORS[j] },
+    series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: 2 }, itemStyle: { color: LINE_COLORS[j] },
       data: ys.map(y => (per[k] || {})[y] || 0) }))
   }), true);
-  legend(top.map((k, j) => [nice(k), LINE_COLORS[j]]));
+  legend(top.map((k, j) => [lbl(k), LINE_COLORS[j]]));
   table(['#', kind === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
-    top.map((k, j) => [j + 1, dot(LINE_COLORS[j]) + esc(nice(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
+    top.map((k, j) => [j + 1, dot(LINE_COLORS[j]) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
   if (ys.includes(String(ty())) && tm() !== 12) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">* ${ty()} to ${LONG[tm() - 1]}.</p>`);
 }
 
