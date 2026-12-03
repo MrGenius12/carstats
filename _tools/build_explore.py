@@ -190,6 +190,13 @@ CSS = """
   .ex-menu a:hover { background: #0f1419; color: #fff; }
   .ex-menu a.on { color: #4f8cff; font-weight: 600; }
   .ex-compare { margin: 8px 0 10px; }
+  .ex-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 12px; min-height: 4px; }
+  .ex-af-label { font-size: 12px; color: #8b949e; margin-right: 2px; }
+  .ex-af { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(47,111,237,.16); border: 1px solid rgba(47,111,237,.5); color: #e8eaed; }
+  .ex-af em { font-style: normal; color: #9fb7e8; }
+  .ex-af button { font: inherit; font-size: 14px; line-height: 1; background: none; border: 0; color: #9fb7e8; cursor: pointer; padding: 0 5px; }
+  .ex-af button:hover { color: #fff; }
+  .ex-af-hint { font-size: 12px; color: #6e7681; }
   .ex-ms { position: relative; }
   .ex-ms-btn { font: inherit; font-size: 13px; height: 34px; padding: 0 28px 0 10px; border: 1px solid #2a2f38; border-radius: 8px; background: #0f1419; color: #e8eaed; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
   .ex-ms-btn::after { content: "▾"; position: absolute; right: 10px; color: #8b949e; }
@@ -265,6 +272,7 @@ def main():
       <div class="cv-note">Detailed data to September 2026 <span class="mk-badge">archive</span></div>
     </div>
     <div class="ex-filters" id="ex-filters"></div>
+    <div class="ex-active" id="ex-active"></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2 id="ex-title">{v['h1']}</h2><p class="sub"><span id="ex-period"></span>. {v['sub']}</p>
         <p class="ex-chips-label">{chips}</p><div class="cv-years" id="ex-years" aria-label="{chips}"></div>

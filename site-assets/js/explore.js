@@ -35,7 +35,9 @@ const TOPDEF = () => VIEW === 'top_makes' ? 30 : 50;
 const CMP = () => VIEW === 'top_models_year' ? 'mm' : VIEW === 'top_makes_year' ? 'make' : null;
 const cmpLabel = k => nice(k.replace('|', ' '));
 const cache = {};
-let D, F, meta, chart;
+let D, F, meta, chart, onClick = null;
+const mmName = k => F.make ? nice(k.split('|')[1]) : nice(k.replace('|', ' '));
+function setFilters(o) { Object.assign(F, o); if ('make' in o && !('model' in o)) F.model = ''; chart.dispatchAction({ type: 'hideTip' }); setTimeout(render, 0); }
 
 async function load(seg) {
   if (cache[seg]) return cache[seg];
@@ -348,6 +350,7 @@ const VIEWS = {
       return [yr, fmt(t), ch === null ? '–' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%', pct((e[yr] || {}).Electric || 0, t)];
     });
     table(['Year', 'Registrations', 'Change', 'Electric'], rows);
+    onClick = p => { if (ENGINE_COLORS[p.seriesName]) setFilters({ engine: p.seriesName }); };
     if (show.length < ys.length) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">${ty()} is left out: detailed data ends in ${LONG[tm() - 1]} ${ty()}.</p>`);
   },
   ytd_month(col) { VIEWS.same_month(col, true); },
@@ -358,7 +361,7 @@ const VIEWS = {
     each(i => {
       all += D.n[i];
       const model = val('model', i); if (/^UNIDENT/.test(model)) return;
-      const k = (F.make ? '' : val('make', i) + ' ') + model, e = val('engine', i);
+      const k = val('make', i) + '|' + model, e = val('engine', i);
       (m[k] ||= {})[e] = (m[k][e] || 0) + D.n[i];
     }, F.model ? null : 'model');
     const tot = r => ENGINES.reduce((a, k) => a + (r[k] || 0), 0);
@@ -370,13 +373,14 @@ const VIEWS = {
       grid: { left: lw + 14, right: 110, top: 4, bottom: 4 },
       tooltip: hbarTip(all),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-      yAxis: Object.assign({ type: 'category', data: rev.map(r => nice(r[0])) }, axis, { axisLabel: { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
+      yAxis: Object.assign({ type: 'category', data: rev.map(r => mmName(r[0])) }, axis, { axisLabel: { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
       series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '64%', barMaxWidth: 34, itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
         data: rev.map(r => r[1][k] || 0),
         label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
     }), true);
     legend(ENGINES.map(k => [k, ENGINE_COLORS[k]]));
-    table(['#', 'Model', 'Registrations', 'Share', 'Electric'], rows.map((r, i) => [i + 1, esc(nice(r[0])), fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]), 'ex-rank');
+    table(['#', 'Model', 'Registrations', 'Share', 'Electric'], rows.map((r, i) => [i + 1, esc(mmName(r[0])), fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]), 'ex-rank');
+    onClick = p => { const k = rev[p.dataIndex] && rev[p.dataIndex][0]; if (k) setFilters({ make: k.split('|')[0], model: k.split('|')[1] }); };
   },
 
   async map() {
@@ -450,6 +454,7 @@ const VIEWS = {
       return [lab[keys.length - 1 - i], fmt(t), ch === null ? '–' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%', pct((e[k] || {}).Electric || 0, t)];
     });
     table(['Period', 'Registrations', 'vs a year earlier', 'Electric'], rows);
+    onClick = p => { if (ENGINE_COLORS[p.seriesName]) setFilters({ engine: p.seriesName }); };
     if (F.by !== 'month' && tm() !== 12 && ys.includes(ty())) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">${ty()} runs to ${LONG[tm() - 1]}.</p>`);
   },
 
@@ -472,6 +477,7 @@ const VIEWS = {
     }), true);
     legend([]);
     table(['Engine type', 'Registrations', 'Share'], rows.map(r => [dot(ENGINE_COLORS[r[0]]) + r[0], fmt(r[1]), pct(r[1], all)]));
+    onClick = p => setFilters({ engine: rev[p.dataIndex][0] });
   },
 
   // share of each engine type, per year or per county
@@ -507,6 +513,7 @@ const VIEWS = {
     }), true);
     legend(ENGINES.map(k => [k, ENGINE_COLORS[k]]));
     table(['Transmission', 'Registrations', 'Share', 'Electric'], rows.map(r => [dot(TR_COLORS[r[0]] || GREY) + r[0], fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]));
+    onClick = p => setFilters({ transmission: rev[p.dataIndex][0], engine: p.seriesName });
   },
 
   transmission_year() {
@@ -527,6 +534,7 @@ const VIEWS = {
     }), true);
     legend(kinds.map(k => [k, TR_COLORS[k]]));
     table(['Year', 'Registrations', 'Manual', 'Automatic'], ys.slice().reverse().map(yr => [yr, fmt(tot(yr)), pct((t[yr] || {}).Manual || 0, tot(yr)), pct((t[yr] || {}).Automatic || 0, tot(yr))]));
+    onClick = p => setFilters({ transmission: p.seriesName });
   },
 };
 
@@ -550,6 +558,7 @@ function rankBars(keyOf, except, head, show, n) {
   }), true);
   legend(ENGINES.map(g => [g, ENGINE_COLORS[g]]));
   table(['#', head, 'Registrations', 'Share', 'Electric'], rows.map((r, i) => [i + 1, esc(show(r[0])), fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]), 'ex-rank');
+  onClick = p => { const k = rev[p.dataIndex] && rev[p.dataIndex][0]; if (k) setFilters({ [except]: k }); };
 }
 
 function shareBars(keyOf, keys, label, head, except) {
@@ -569,6 +578,7 @@ function shareBars(keyOf, keys, label, head, except) {
   legend(ENGINES.map(g => [g, ENGINE_COLORS[g]]));
   table([head, 'Registrations', 'Petrol', 'Diesel', 'Hybrid', 'Plug-in', 'Electric'],
     keys.map(k => [label(k), fmt(tot(k)), ...['Petrol', 'Diesel', 'Hybrid', 'Plug-in hybrid', 'Electric'].map(g => pct((t[k] || {})[g] || 0, tot(k)))]), 'ex-rank');
+  onClick = p => { const o = { engine: p.seriesName }; if (except === 'county') o.county = keys[p.dataIndex]; setFilters(o); };
 }
 
 const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff',
@@ -661,8 +671,23 @@ function panel(c, all) {
     series: [{ type: 'bar', barMaxWidth: 18, name: k, data: years.map(y => ({ value: byYear[y], itemStyle: { color: ys.has(+y) ? '#e76624' : '#2f4a6e', borderRadius: [3, 3, 0, 0] } })) }] });
 }
 
+function renderActive() {
+  const box = document.getElementById('ex-active'); if (!box) return;
+  const items = DIMS.filter(d => D.cols[d.key] && F[d.key] && !(CMP() && (d.key === 'make' || d.key === 'model')))
+    .map(d => `<span class="ex-af"><em>${d.label}</em> ${esc(d.key === 'make' || d.key === 'model' ? nice(F[d.key]) : F[d.key])}<button type="button" data-clear="${d.key}" aria-label="Remove ${d.label} filter">×</button></span>`);
+  box.innerHTML = items.length
+    ? '<span class="ex-af-label">Filters:</span>' + items.join('') + '<button type="button" class="ex-link" data-clear="*">Clear all</button>'
+    : (VIEW === 'map' || CMP() || VIEW === 'monthly' || VIEW === 'cumulative' ? '' : '<span class="ex-af-hint">Tip: click a bar or a coloured part of it to filter by it.</span>');
+  box.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => {
+    if (b.dataset.clear === '*') DIMS.forEach(d => { F[d.key] = ''; }); else { F[b.dataset.clear] = ''; if (b.dataset.clear === 'make') F.model = ''; }
+    render();
+  });
+}
+
 function render() {
+  onClick = null;
   renderFilters();
+  renderActive();
   const col = yearColour();
   renderChips(col);
   document.getElementById('ex-title').textContent = describe();
@@ -691,6 +716,7 @@ async function init() {
   if (needsMonth() && !F.month) F.month = meta[F.seg].through % 100;
   if (CMP()) { F.make = ''; F.model = ''; }   // makes and models are picked in the list above the chart
   chart = echarts.init(document.getElementById('ex-chart'), null, { renderer: 'svg' });
+  chart.on('click', p => { if (onClick) onClick(p); });
   window.addEventListener('resize', () => { chart.resize(); });
   document.getElementById('ex-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.seg !== F.seg) setSeg(b.dataset.seg); });
   document.getElementById('ex-filters').addEventListener('change', e => {
