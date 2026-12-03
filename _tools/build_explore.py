@@ -277,6 +277,22 @@ CSS = """
 """
 
 
+INDEX_CSS = """
+  .ex-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .ex-card { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s, transform .15s; }
+  .ex-card:hover { border-color: #2F6FED; transform: translateY(-2px); }
+  .ex-card-img { display: block; background: #161b22; border-bottom: 1px solid #232a33; }
+  .ex-card-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .ex-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .ex-card h2 { font-size: 16px; margin: 0; }
+  .ex-card h2 a { color: #e8eaed; text-decoration: none; }
+  .ex-card p { font-size: 13px; line-height: 1.55; color: #8b949e; margin: 0; flex: 1; }
+  .ex-card-views { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ex-card-views a { font-size: 12px; padding: 4px 10px; border: 1px solid #2a2f38; border-radius: 999px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
+  .ex-card-views a:hover { border-color: #2F6FED; color: #fff; }
+"""
+
+
 def main():
     tpl = open(TEMPLATE, encoding="utf-8").read()
     import hashlib
@@ -323,19 +339,27 @@ def main():
         print("built /explore/" + slug + "/")
 
     # /explore/ index
+    import hashlib
+    PREVIEW = {"Engine type": "engine-type-by-year", "Transmission": "transmission-type-by-year", "Models": "top-10-models-by-year"}
+
+    def thumb(title, views):
+        sl = PREVIEW.get(title, views[0][0])
+        f = os.path.join(BASE, "site-assets", "img", "explore", sl + ".webp")
+        v = hashlib.md5(open(f, "rb").read()).hexdigest()[:8] if os.path.exists(f) else "0"
+        return f'/site-assets/img/explore/{sl}.webp?v={v}'
     cards = "".join(
-        f'<div class="hm-card" style="--c:#2F6FED"><a class="hm-label" href="/explore/{views[0][0]}/" style="color:inherit;text-decoration:none">{title}</a>'
-        f'<span class="hm-meta">{VIEWS[views[0][0]]["lead"]}</span><span class="hm-meta">'
-        + " · ".join(f'<a href="/explore/{sl}/" style="color:#4f8cff;text-decoration:none">{lbl or VIEWS[sl]["h1"]}</a>' for sl, lbl in views)
-        + '</span></div>' for title, views in DASHBOARDS)
+        f'<article class="ex-card"><a class="ex-card-img" href="/explore/{views[0][0]}/" aria-label="Open {title}">'
+        f'<img src="{thumb(title, views)}" width="640" height="360" loading="lazy" alt="Preview of the {title} dashboard"></a>'
+        f'<div class="ex-card-body"><h2><a href="/explore/{views[0][0]}/">{title}</a></h2><p>{VIEWS[views[0][0]]["lead"].replace(" Detailed data to September 2026.", "")}</p>'
+        f'<div class="ex-card-views">' + "".join(f'<a href="/explore/{sl}/">{lbl or "Open"}</a>' for sl, lbl in views) + '</div></div></article>'
+        for title, views in DASHBOARDS)
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="hm-cards">{cards}</div>
+    <div class="ex-cards">{cards}</div>
   </div>"""
     s = page_head(tpl, "Explore Irish Car Registrations: Filter by Make, Model and County | CarStats.ie",
                   "Interactive dashboards of Irish car registrations with filters by make, model, engine type, transmission and county.",
                   f"{SITE}/explore/", [("CarStats.ie", "/"), ("Explore", "/explore/")])
-    from build_home import HOME_CSS
-    s = s.replace("</style>", HOME_CSS + "</style>", 1)
+    s = s.replace("</style>", INDEX_CSS + "</style>", 1)
     s = set_heading(s, "Explore", "Dashboards with filters by make, model, engine type, transmission and county, "
                     "for new cars and used imports. Detailed data to September 2026.")
     s = set_body(s, body)
