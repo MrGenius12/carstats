@@ -1,0 +1,54 @@
+name: Explore preview images
+
+# Regenerates the chart previews on the /explore/ cards (site-assets/img/explore/*.webp)
+# whenever the Explore engine, its page builder or its data change, then rebuilds
+# the Explore pages so the image links carry the new version. Commits only on change.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site-assets/js/explore.js"
+      - "site-assets/css/**"
+      - "_tools/build_explore.py"
+      - "_tools/explore_thumbs.py"
+      - "site-assets/data/explore/**"
+  workflow_run:
+    workflows: ["Export Explore data"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: explore-thumbs
+  cancel-in-progress: true
+
+jobs:
+  thumbs:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright pillow
+      - name: Make previews and rebuild Explore pages
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          python _tools/build_explore.py
+          python _tools/explore_thumbs.py
+          python _tools/build_explore.py
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add site-assets/img/explore explore
+          git diff --staged --quiet || git commit -m "Refresh Explore preview images"
+          git pull --rebase
+          git push
