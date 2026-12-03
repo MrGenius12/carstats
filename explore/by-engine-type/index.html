@@ -824,6 +824,15 @@
   .ex-p-links a:hover { text-decoration: underline; }
   @media (max-width: 800px) { .ex-mapwrap { grid-template-columns: minmax(0, 1fr); } }
   .ex-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; align-items: center; }
+  .ex-tabs > a.ex-dash { font-size: 13px; padding: 7px 12px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; text-decoration: none; }
+  .ex-tabs > a.ex-dash:hover { border-color: #2F6FED; color: #fff; }
+  .ex-tabs > a.ex-dash.on { background: #2F6FED; border-color: #2F6FED; color: #fff; }
+  .ex-views { display: inline-flex; border: 1px solid #2a2f38; border-radius: 8px; overflow: hidden; margin: 4px 0 2px; }
+  .ex-view { font-size: 13px; padding: 6px 14px; color: #8b949e; text-decoration: none; background: #0f1419; }
+  .ex-view + .ex-view { border-left: 1px solid #2a2f38; }
+  .ex-view:hover { color: #fff; }
+  .ex-view.on { background: rgba(47,111,237,.2); color: #e8eaed; }
+  .ex-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
   .ex-tabs > a.ex-home, .ex-tab > summary { font-size: 13px; padding: 7px 12px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; cursor: pointer; list-style: none; text-decoration: none; user-select: none; }
   .ex-tab > summary::-webkit-details-marker { display: none; }
   .ex-tab > summary::after { content: " ▾"; color: #8b949e; }
@@ -960,7 +969,7 @@
   </div>
 
   <div class="cv-wrap" id="dashboard">
-    <nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a><details class="ex-tab"><summary>Trends over time</summary><div class="ex-menu"><a href="/explore/monthly-trends-by-year/">Monthly trends by year</a><a href="/explore/registrations-over-time/">Registrations over time</a><a href="/explore/cumulative-trends-by-year/">Cumulative trends by year</a><a href="/explore/same-month-by-year/">Same month by year</a><a href="/explore/cumulative-month-by-year/">Year to date by year</a></div></details><details class="ex-tab"><summary>Makes and models</summary><div class="ex-menu"><a href="/explore/by-make/">Registrations by make</a><a href="/explore/top-10-makes-by-year/">Top 10 makes by year</a><a href="/explore/top-30-models/">Top models</a><a href="/explore/top-10-models-by-year/">Top 10 models by year</a></div></details><details class="ex-tab on"><summary>Engine and transmission</summary><div class="ex-menu"><a href="/explore/by-engine-type/" class="on" aria-current="page">Registrations by engine type</a><a href="/explore/engine-type-by-year/">Engine type by year</a><a href="/explore/by-transmission/">Manual or automatic</a><a href="/explore/transmission-type-by-year/">Transmission by year</a></div></details><details class="ex-tab"><summary>Geography</summary><div class="ex-menu"><a href="/explore/map-view/">Map of Ireland by county</a><a href="/explore/by-county/">Registrations by county</a><a href="/explore/engine-type-by-county/">Engine type by county</a></div></details><label class="ex-keep" title="Carry make, model, engine type, transmission, county and data set to the next dashboard"><input type="checkbox" id="ex-keep"> Keep filters when switching</label></nav>
+    <nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All</a><a class="ex-dash" href="/explore/monthly-trends-by-year/">Monthly trends</a><a class="ex-dash" href="/explore/registrations-over-time/">Over time</a><a class="ex-dash" href="/explore/same-month-by-year/">Same month</a><a class="ex-dash" href="/explore/by-make/">Makes</a><a class="ex-dash" href="/explore/top-30-models/">Models</a><a class="ex-dash on" href="/explore/by-engine-type/" aria-current="page">Engine type</a><a class="ex-dash" href="/explore/by-transmission/">Transmission</a><a class="ex-dash" href="/explore/map-view/">Counties</a><label class="ex-keep" title="Carry make, model, engine type, transmission, county and data set to the next dashboard"><input type="checkbox" id="ex-keep"> Keep filters when switching</label></nav>
     <div class="cv-bar">
       <div class="cv-seg" id="ex-seg" role="tablist" aria-label="Data set"><button role="tab" data-seg="new" class="on">New cars</button><button role="tab" data-seg="used">Used imports</button></div>
       <span id="ex-status"></span>
@@ -969,11 +978,11 @@
     <div class="ex-filters" id="ex-filters"></div>
     <div class="ex-active" id="ex-active"></div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2 id="ex-title">Registrations by engine type</h2><p class="sub"><span id="ex-period"></span>. Petrol, diesel, hybrid, plug-in hybrid and electric for the chosen years and filters.</p>
+      <div class="cv-card wide"><div class="ex-card-head"><h2 id="ex-title">Registrations by engine type</h2><div class="ex-views" role="tablist" aria-label="View"><a role="tab" href="/explore/by-engine-type/" class="ex-view on" aria-selected="true">Share</a><a role="tab" href="/explore/engine-type-by-year/" class="ex-view" aria-selected="false">By year</a><a role="tab" href="/explore/engine-type-by-county/" class="ex-view" aria-selected="false">By county</a></div></div><p class="sub"><span id="ex-period"></span>. Petrol, diesel, hybrid, plug-in hybrid and electric for the chosen years and filters.</p>
         <p class="ex-chips-label">Years included</p><div class="cv-years" id="ex-years" aria-label="Years included"></div>
         <div class="ex-compare" id="ex-compare"></div><div class="cv-mini-legend" id="ex-legend"></div><div class="cv-chart" id="ex-chart" style="height:380px"></div></div>
       <div class="cv-card wide"><h2>Numbers</h2><p class="sub">For the filters above</p><div id="ex-table"></div><div style="height:6px"></div></div>
-      <div class="cv-card wide"><h2>More dashboards</h2><div class="mk-others"><a href="/explore/monthly-trends-by-year/">Monthly trends by year</a><a href="/explore/cumulative-trends-by-year/">Cumulative trends by year</a><a href="/explore/same-month-by-year/">Same month by year</a><a href="/explore/cumulative-month-by-year/">Year to date by year</a><a href="/explore/top-30-models/">Top models</a><a href="/explore/map-view/">Map of Ireland by county</a><a href="/explore/by-transmission/">Manual or automatic</a><a href="/explore/transmission-type-by-year/">Transmission by year</a><a href="/explore/registrations-over-time/">Registrations over time</a><a href="/explore/by-make/">Registrations by make</a><a href="/explore/top-10-makes-by-year/">Top 10 makes by year</a><a href="/explore/top-10-models-by-year/">Top 10 models by year</a><a href="/explore/by-county/">Registrations by county</a><a href="/explore/engine-type-by-county/">Engine type by county</a><a href="/explore/engine-type-by-year/">Engine type by year</a></div><div style="height:10px"></div></div>
+      <div class="cv-card wide"><h2>More dashboards</h2><div class="mk-others"><a href="/explore/monthly-trends-by-year/">Monthly trends</a><a href="/explore/registrations-over-time/">Over time</a><a href="/explore/same-month-by-year/">Same month</a><a href="/explore/by-make/">Makes</a><a href="/explore/top-30-models/">Models</a><a href="/explore/by-transmission/">Transmission</a><a href="/explore/map-view/">Counties</a></div><div style="height:10px"></div></div>
     </div>
   </div>
 
@@ -1181,8 +1190,6 @@
 <script>window.EXPLORE = {"view": "engine_rank", "segs": ["new", "used"], "defaultYears": 1};</script>
 <script type="module" src="/site-assets/js/explore.js?v=5f98f991"></script>
 <script>
-document.querySelectorAll('.ex-tab').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.ex-tab').forEach(o => { if (o !== d) o.open = false; }); }));
-document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) document.querySelectorAll('.ex-tab[open]').forEach(d => d.open = false); });
 // keep filters when switching dashboards: only when the box is ticked (remembered in this browser)
 (function () {
   const box = document.getElementById('ex-keep'); if (!box) return;
@@ -1191,7 +1198,9 @@ document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) docu
 })();
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="/explore/"]'); if (!a || a.classList.contains('ex-home')) return;
-  const keep = document.getElementById('ex-keep'); if (!keep || !keep.checked) return;
+  // switching the view of the same dashboard always keeps the filters; other dashboards only when ticked
+  const keep = document.getElementById('ex-keep');
+  if (!a.classList.contains('ex-view') && (!keep || !keep.checked)) return;
   const p = new URLSearchParams(location.search); ['top', 'month', 'by', 'sel', 'years'].forEach(k => p.delete(k));
   const q = p.toString(); if (q) { e.preventDefault(); location.href = a.getAttribute('href').split('?')[0] + '?' + q; }
 });

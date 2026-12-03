@@ -105,17 +105,29 @@ for v in VIEWS.values():
     v["desc"] = v["lead"] + " SIMI data from 2010 to September 2026."
     v["lead"] += " Detailed data to September 2026."
 
-GROUPS = [
-    ("Trends over time", ["monthly-trends-by-year", "registrations-over-time", "cumulative-trends-by-year", "same-month-by-year", "cumulative-month-by-year"]),
-    ("Makes and models", ["by-make", "top-10-makes-by-year", "top-30-models", "top-10-models-by-year"]),
-    ("Engine and transmission", ["by-engine-type", "engine-type-by-year", "by-transmission", "transmission-type-by-year"]),
-    ("Geography", ["map-view", "by-county", "engine-type-by-county"]),
+DASHBOARDS = [
+    ("Monthly trends", [("monthly-trends-by-year", "Monthly"), ("cumulative-trends-by-year", "Cumulative")]),
+    ("Over time", [("registrations-over-time", "")]),
+    ("Same month", [("same-month-by-year", "One month"), ("cumulative-month-by-year", "Year to date")]),
+    ("Makes", [("by-make", "Ranking"), ("top-10-makes-by-year", "By year")]),
+    ("Models", [("top-30-models", "Ranking"), ("top-10-models-by-year", "By year")]),
+    ("Engine type", [("by-engine-type", "Share"), ("engine-type-by-year", "By year"), ("engine-type-by-county", "By county")]),
+    ("Transmission", [("by-transmission", "Share"), ("transmission-type-by-year", "By year")]),
+    ("Counties", [("map-view", "Map"), ("by-county", "Ranking")]),
 ]
+DASH_OF = {sl: (title, views) for title, views in DASHBOARDS for sl, _ in views}
+
+
+def view_switch(current):
+    title, views = DASH_OF[current]
+    if len(views) < 2:
+        return ""
+    return ('<div class="ex-views" role="tablist" aria-label="View">' + "".join(
+        f'<a role="tab" href="/explore/{sl}/" class="ex-view{" on" if sl == current else ""}" aria-selected="{str(sl == current).lower()}">{lbl}</a>'
+        for sl, lbl in views) + "</div>")
 
 
 TABS_JS = """<script>
-document.querySelectorAll('.ex-tab').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.ex-tab').forEach(o => { if (o !== d) o.open = false; }); }));
-document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) document.querySelectorAll('.ex-tab[open]').forEach(d => d.open = false); });
 // keep filters when switching dashboards: only when the box is ticked (remembered in this browser)
 (function () {
   const box = document.getElementById('ex-keep'); if (!box) return;
@@ -124,7 +136,9 @@ document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) docu
 })();
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="/explore/"]'); if (!a || a.classList.contains('ex-home')) return;
-  const keep = document.getElementById('ex-keep'); if (!keep || !keep.checked) return;
+  // switching the view of the same dashboard always keeps the filters; other dashboards only when ticked
+  const keep = document.getElementById('ex-keep');
+  if (!a.classList.contains('ex-view') && (!keep || !keep.checked)) return;
   const p = new URLSearchParams(location.search); ['top', 'month', 'by', 'sel', 'years'].forEach(k => p.delete(k));
   const q = p.toString(); if (q) { e.preventDefault(); location.href = a.getAttribute('href').split('?')[0] + '?' + q; }
 });
@@ -133,12 +147,10 @@ document.addEventListener('click', e => {
 
 
 def tabs(current):
-    out = []
-    for title, slugs in GROUPS:
-        on = current in slugs
-        items = "".join(f'<a href="/explore/{sl}/"{" class=\"on\" aria-current=\"page\"" if sl == current else ""}>{VIEWS[sl]["h1"]}</a>' for sl in slugs)
-        out.append(f'<details class="ex-tab{" on" if on else ""}"><summary>{title}</summary><div class="ex-menu">{items}</div></details>')
-    return ('<nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a>' + "".join(out)
+    cur = DASH_OF[current][0]
+    items = "".join(f'<a class="ex-dash{" on" if t == cur else ""}" href="/explore/{v[0][0]}/"{" aria-current=\"page\"" if t == cur else ""}>{t}</a>'
+                    for t, v in DASHBOARDS)
+    return ('<nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All</a>' + items
             + '<label class="ex-keep" title="Carry make, model, engine type, transmission, county and data set to the next dashboard">'
               '<input type="checkbox" id="ex-keep"> Keep filters when switching</label></nav>')
 
@@ -178,6 +190,15 @@ CSS = """
   .ex-p-links a:hover { text-decoration: underline; }
   @media (max-width: 800px) { .ex-mapwrap { grid-template-columns: minmax(0, 1fr); } }
   .ex-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; align-items: center; }
+  .ex-tabs > a.ex-dash { font-size: 13px; padding: 7px 12px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; text-decoration: none; }
+  .ex-tabs > a.ex-dash:hover { border-color: #2F6FED; color: #fff; }
+  .ex-tabs > a.ex-dash.on { background: #2F6FED; border-color: #2F6FED; color: #fff; }
+  .ex-views { display: inline-flex; border: 1px solid #2a2f38; border-radius: 8px; overflow: hidden; margin: 4px 0 2px; }
+  .ex-view { font-size: 13px; padding: 6px 14px; color: #8b949e; text-decoration: none; background: #0f1419; }
+  .ex-view + .ex-view { border-left: 1px solid #2a2f38; }
+  .ex-view:hover { color: #fff; }
+  .ex-view.on { background: rgba(47,111,237,.2); color: #e8eaed; }
+  .ex-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
   .ex-tabs > a.ex-home, .ex-tab > summary { font-size: 13px; padding: 7px 12px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; cursor: pointer; list-style: none; text-decoration: none; user-select: none; }
   .ex-tab > summary::-webkit-details-marker { display: none; }
   .ex-tab > summary::after { content: " ▾"; color: #8b949e; }
@@ -274,14 +295,14 @@ def main():
     <div class="ex-filters" id="ex-filters"></div>
     <div class="ex-active" id="ex-active"></div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2 id="ex-title">{v['h1']}</h2><p class="sub"><span id="ex-period"></span>. {v['sub']}</p>
+      <div class="cv-card wide"><div class="ex-card-head"><h2 id="ex-title">{v['h1']}</h2>{view_switch(slug)}</div><p class="sub"><span id="ex-period"></span>. {v['sub']}</p>
         <p class="ex-chips-label">{chips}</p><div class="cv-years" id="ex-years" aria-label="{chips}"></div>
         <div class="ex-compare" id="ex-compare"></div><div class="cv-mini-legend" id="ex-legend"></div>{chartbox}</div>
       <div class="cv-card wide"><h2>Numbers</h2><p class="sub">For the filters above</p><div id="ex-table"></div><div style="height:6px"></div></div>
       <div class="cv-card wide"><h2>More dashboards</h2><div class="mk-others">__OTHERS__</div><div style="height:10px"></div></div>
     </div>
   </div>"""
-        others = "".join(f'<a href="/explore/{k}/">{o["h1"]}</a>' for k, o in VIEWS.items() if k != slug)
+        others = "".join(f'<a href="/explore/{v[0][0]}/">{t}</a>' for t, v in DASHBOARDS if t != DASH_OF[slug][0])
         body = body.replace("__OTHERS__", others)
         s = page_head(tpl, v["title"], v["desc"], f"{SITE}/explore/{slug}/",
                       [("CarStats.ie", "/"), ("Explore", "/explore/"), (v["h1"], f"/explore/{slug}/")])
@@ -297,8 +318,11 @@ def main():
         print("built /explore/" + slug + "/")
 
     # /explore/ index
-    cards = "".join(f'<a class="hm-card" href="/explore/{slug}/" style="--c:#2F6FED"><span class="hm-label">{v["h1"]}</span>'
-                    f'<span class="hm-meta">{v["lead"]}</span><span class="hm-go">Open →</span></a>' for slug, v in VIEWS.items())
+    cards = "".join(
+        f'<div class="hm-card" style="--c:#2F6FED"><a class="hm-label" href="/explore/{views[0][0]}/" style="color:inherit;text-decoration:none">{title}</a>'
+        f'<span class="hm-meta">{VIEWS[views[0][0]]["lead"]}</span><span class="hm-meta">'
+        + " · ".join(f'<a href="/explore/{sl}/" style="color:#4f8cff;text-decoration:none">{lbl or VIEWS[sl]["h1"]}</a>' for sl, lbl in views)
+        + '</span></div>' for title, views in DASHBOARDS)
     body = f"""<div class="cv-wrap" id="dashboard">
     <div class="hm-cards">{cards}</div>
   </div>"""
