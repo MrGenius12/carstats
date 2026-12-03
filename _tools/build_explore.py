@@ -72,12 +72,12 @@ VIEWS = {
         title="Car Registrations by Make in Ireland, by Year and County | CarStats.ie"),
     "top-10-makes-by-year": dict(
         view="top_makes_year", h1="Top 10 makes by year", years=10,
-        sub="The 10 biggest makes over the chosen years, one line each. Click makes below to change which are shown.",
+        sub="One line per make: the top 10 to start with. Add or remove makes below, as many as you like.",
         lead=f"How the leading makes rise and fall year by year, for any engine type, transmission or county.",
         title="Top 10 Car Makes by Year in Ireland | CarStats.ie"),
     "top-10-models-by-year": dict(
         view="top_models_year", h1="Top 10 models by year", years=10,
-        sub="The 10 biggest models over the chosen years, one line each. Click models below to change which are shown.",
+        sub="One line per model: the top 10 to start with. Add or remove models below, as many as you like.",
         lead=f"How the best-selling models change year by year, for any make, engine type, transmission or county.",
         title="Top 10 Car Models by Year in Ireland | CarStats.ie"),
     "by-county": dict(
@@ -193,11 +193,13 @@ CSS = """
   .ex-pick-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b949e; margin-bottom: 6px; }
   .ex-link { font: inherit; font-size: 12px; background: none; border: 0; color: #4f8cff; cursor: pointer; padding: 0; }
   .ex-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ex-rest { max-height: 168px; overflow-y: auto; padding: 2px 2px 4px 0; }
+  .ex-pick-act { display: inline-flex; gap: 14px; }
   .ex-pk { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid #2a2f38; border-radius: 999px; background: transparent; color: #8b949e; cursor: pointer; }
   .ex-pk i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .ex-pk.on { color: #e8eaed; background: #0f1419; }
   .ex-pk:hover { color: #fff; border-color: #444c56; }
-  .ex-pk-in { font: inherit; font-size: 12px; height: 28px; padding: 0 10px; border: 1px dashed #2a2f38; border-radius: 999px; background: transparent; color: #e8eaed; width: 150px; }
+  .ex-pk-in { font: inherit; font-size: 12px; height: 28px; padding: 0 10px; border: 1px solid #2a2f38; border-radius: 999px; background: #0f1419; color: #e8eaed; width: 170px; }
   .ex-pk-in:focus { outline: none; border-color: #2F6FED; border-style: solid; }
   .ex-compare:empty { display: none; }
   .ex-cmp input { font: inherit; font-size: 13px; height: 34px; padding: 0 10px; border: 1px solid #2a2f38; border-radius: 8px; background: #0f1419; color: #e8eaed; max-width: 420px; }

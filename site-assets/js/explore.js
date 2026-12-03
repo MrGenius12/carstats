@@ -66,7 +66,7 @@ async function load(seg) {
 /* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month', cmp: [...new Set((p.get('cmp') || '').split(',').filter(Boolean))].slice(0, 10) };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month', cmp: p.get('cmp') === '-' ? [] : p.get('cmp') ? [...new Set(p.get('cmp').split(',').filter(Boolean))] : null };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -81,7 +81,7 @@ function writeUrl() {
   if (RANKED.includes(VIEW) && F.top !== TOPDEF()) u.searchParams.set('top', F.top);
   if (VIEW === 'map' && F.sel) u.searchParams.set('sel', F.sel);
   if (VIEW === 'over_time' && F.by !== 'month') u.searchParams.set('by', F.by);
-  if (CMP() && F.cmp.length) u.searchParams.set('cmp', F.cmp.join(','));
+  if (CMP() && F.cmp) u.searchParams.set('cmp', F.cmp.length ? F.cmp.join(',') : '-');
   history.replaceState(null, '', u);
 }
 const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
@@ -139,40 +139,38 @@ function ranking(dim) {
   each(i => { cnt[col.codes[i]] += D.n[i]; });
   return col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0])).sort((a, b) => b[1] - a[1]);
 }
-function cmpSelected(dim) { return F.cmp.length ? F.cmp : ranking(dim).slice(0, 10).map(r => r[0]); }
+const byName = (a, b) => cmpLabel(a).localeCompare(cmpLabel(b));
+function cmpSelected(dim) { return (F.cmp ? F.cmp.slice() : ranking(dim).slice(0, 10).map(r => r[0])).sort(byName); }
 
+let pickQuery = '';
 function renderCompare() {
   const box = document.getElementById('ex-compare');
   if (!box) return;
   const dim = CMP();
   if (!dim || !D.cols[dim]) { box.innerHTML = ''; return; }
-  const rank = ranking(dim), sel = cmpSelected(dim);
-  const list = rank.slice(0, 20).map(r => r[0]);
-  sel.forEach(k => { if (!list.includes(k)) list.push(k); });
+  const all = ranking(dim).map(r => r[0]), sel = cmpSelected(dim), selSet = new Set(sel);
+  const rest = all.filter(k => !selSet.has(k)).sort(byName);
   const what = dim === 'make' ? 'makes' : 'models';
-  const others = (() => { const col = D.cols[dim], cnt = new Float64Array(col.dict.length); each(i => { cnt[col.codes[i]] += D.n[i]; }, ['make', 'model']);
-    return col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0]) && !list.includes(r[0])).sort((a, b) => b[1] - a[1]); })();
-  box.innerHTML = `<div class="ex-pick-head"><span>Click ${what} to show or hide them (up to 10)</span>
-      ${F.cmp.length ? '<button type="button" class="ex-link" id="ex-cmp-clear">Back to top 10</button>' : ''}</div>
-    <div class="ex-pick">${list.map(k => { const j = sel.indexOf(k), on = j >= 0;
-      return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${LINE_COLORS[j]}"` : ''}><i style="background:${on ? LINE_COLORS[j] : '#3a414b'}"></i>${esc(cmpLabel(k))}</button>`; }).join('')}
-      <input id="ex-cmp-in" class="ex-pk-in" list="ex-cmp-list" placeholder="Other ${dim === 'make' ? 'make' : 'model'}…" autocomplete="off">
-      <datalist id="ex-cmp-list">${others.slice(0, 600).map(([k, v]) => `<option value="${esc(cmpLabel(k))}">${fmt(v)}</option>`).join('')}</datalist></div>`;
+  const chip = (k, j) => { const on = j >= 0, c = on ? lineColour(j) : '#3a414b';
+    return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${c}"` : ''}><i style="background:${c}"></i>${esc(cmpLabel(k))}</button>`; };
+  box.innerHTML = `<div class="ex-pick-head"><span>Shown (${sel.length})${F.cmp ? '' : ': top 10'}</span>
+      <span class="ex-pick-act"><button type="button" class="ex-link" data-act="top">Top 10</button><button type="button" class="ex-link" data-act="all">Select all</button><button type="button" class="ex-link" data-act="none">Clear all</button></span></div>
+    <div class="ex-pick">${sel.map((k, j) => chip(k, j)).join('') || `<span class="ex-cmp-hint">Nothing selected. Pick ${what} below.</span>`}</div>
+    <div class="ex-pick-head" style="margin-top:10px"><span>Other ${what} (${rest.length}), click to add</span>
+      <input type="search" class="ex-pk-in" id="ex-pk-q" placeholder="Find a ${dim === 'make' ? 'make' : 'model'}…" value="${esc(pickQuery)}"></div>
+    <div class="ex-pick ex-rest">${rest.map(k => chip(k, -1)).join('')}</div>`;
   box.querySelectorAll('.ex-pk').forEach(b => b.onclick = () => {
-    const k = b.dataset.k, cur = cmpSelected(dim).slice();
-    if (cur.includes(k)) { if (cur.length > 1) cur.splice(cur.indexOf(k), 1); } else if (cur.length < 10) cur.push(k); else return;
-    F.cmp = cur; render();
+    const k = b.dataset.k, cur = cmpSelected(dim);
+    F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
+    render();
   });
-  const cl = document.getElementById('ex-cmp-clear'); if (cl) cl.onclick = () => { F.cmp = []; render(); };
-  const inp = document.getElementById('ex-cmp-in');
-  const add = () => {
-    const v = inp.value.trim().toLowerCase(); if (!v) return;
-    const hit = others.find(([k]) => cmpLabel(k).toLowerCase() === v) || others.find(([k]) => cmpLabel(k).toLowerCase().includes(v));
-    const cur = cmpSelected(dim).slice();
-    if (hit && cur.length < 10 && !cur.includes(hit[0])) { cur.push(hit[0]); F.cmp = cur; render(); }
-  };
-  inp.addEventListener('change', add);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    F.cmp = b.dataset.act === 'top' ? null : b.dataset.act === 'all' ? all.slice() : [];
+    render();
+  });
+  const q = document.getElementById('ex-pk-q');
+  const filter = () => { pickQuery = q.value.trim().toLowerCase(); box.querySelectorAll('.ex-rest .ex-pk').forEach(b => { b.style.display = !pickQuery || b.textContent.toLowerCase().includes(pickQuery) ? '' : 'none'; }); };
+  q.addEventListener('input', filter); filter();
 }
 
 function yearColour() {
@@ -409,8 +407,8 @@ const VIEWS = {
   },
 
   // top 10 makes or models: one line each across the chosen years
-  top_makes_year() { linesByYear(i => val('make', i), F.cmp.length ? ['make', 'model'] : null, 'make', cmpSelected('make')); },
-  top_models_year() { linesByYear(i => D.cols.mm.dict[D.cols.mm.codes[i]], F.cmp.length ? ['make', 'model'] : null, 'model', cmpSelected('mm')); },
+  top_makes_year() { linesByYear(i => val('make', i), null, 'make', cmpSelected('make')); },
+  top_models_year() { linesByYear(i => D.cols.mm.dict[D.cols.mm.codes[i]], null, 'model', cmpSelected('mm')); },
 
   transmission() {
     const t = {}; let all = 0;
@@ -494,7 +492,9 @@ function shareBars(keyOf, keys, label, head, except) {
     keys.map(k => [label(k), fmt(tot(k)), ...['Petrol', 'Diesel', 'Hybrid', 'Plug-in hybrid', 'Electric'].map(g => pct((t[k] || {})[g] || 0, tot(k)))]), 'ex-rank');
 }
 
-const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff'];
+const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff',
+  '#1f6fd1', '#c4541a', '#078a6e', '#b83a6e', '#a87204', '#7a5cc9', '#9fd0ff', '#ffc999', '#9ae6c4', '#e2ccff'];
+const lineColour = j => j < LINE_COLORS.length ? LINE_COLORS[j] : '#6e7681';
 function linesByYear(keyOf, except, kind, pick) {
   const ys = [...F.years].sort(), per = {}, sum = {}, want = pick ? new Set(pick) : null;
   each(i => {
@@ -503,7 +503,7 @@ function linesByYear(keyOf, except, kind, pick) {
     (per[k] ||= {})[y] = (per[k][y] || 0) + D.n[i]; sum[k] = (sum[k] || 0) + D.n[i];
   }, except);
   const top = pick ? pick.slice() : Object.keys(sum).sort((a, b) => sum[b] - sum[a]).slice(0, 10);
-  const lbl = k => k.includes('|') ? (F.make && !F.cmp.length ? nice(k.split('|')[1]) : cmpLabel(k)) : nice(k);
+  const lbl = k => k.includes('|') ? cmpLabel(k) : nice(k);
   const labels = ys.map(y => +y === ty() && tm() !== 12 ? y + '*' : y);
   setHeight(400);
   chart.setOption(base({
@@ -511,12 +511,12 @@ function linesByYear(keyOf, except, kind, pick) {
     tooltip: tip({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, order: 'valueDesc', valueFormatter: v => v == null ? '–' : fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: labels, boundaryGap: false }, axis, { splitLine: { show: false } }),
     yAxis: Object.assign({ type: 'value' }, axis),
-    series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: 2 }, itemStyle: { color: LINE_COLORS[j] },
+    series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: j < LINE_COLORS.length ? 2 : 1 }, itemStyle: { color: lineColour(j) },
       data: ys.map(y => (per[k] || {})[y] || 0) }))
   }), true);
   legend([]);
   table(['#', kind === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
-    top.map((k, j) => [j + 1, dot(LINE_COLORS[j]) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
+    top.map((k, j) => [j + 1, dot(lineColour(j)) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
   if (ys.includes(String(ty())) && tm() !== 12) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">* ${ty()} to ${LONG[tm() - 1]}.</p>`);
 }
 
