@@ -54,7 +54,7 @@ async function load(seg) {
 /* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : 50 };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : 50, sel: TILES[p.get('sel')] ? p.get('sel') : '' };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -67,6 +67,7 @@ function writeUrl() {
   u.searchParams.set('years', [...F.years].sort().join(','));
   if (needsMonth()) u.searchParams.set('month', F.month);
   if (VIEW === 'top_models' && F.top !== 50) u.searchParams.set('top', F.top);
+  if (VIEW === 'map' && F.sel) u.searchParams.set('sel', F.sel);
   history.replaceState(null, '', u);
 }
 const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
@@ -250,23 +251,33 @@ const VIEWS = {
     each(i => { const k = val('county', i); c[k] = (c[k] || 0) + D.n[i]; all += D.n[i]; }, 'county');
     const max = Math.max(1, ...Object.values(c));
     const w = document.getElementById('ex-chart').clientWidth;
-    setHeight(Math.min(680, Math.max(420, Math.round(w * 1.15))));
-    const data = Object.keys(TILES).map(k => ({ name: k, value: Math.sqrt(c[k] || 0), n: c[k] || 0, label: { color: Math.sqrt(c[k] || 0) > 0.7 * Math.sqrt(max) ? '#0d1117' : '#e8eaed' } }));
+    setHeight(Math.min(640, Math.max(420, Math.round(w * 1.2))));
+    const data = Object.keys(TILES).map(k => Object.assign({ name: k, value: Math.sqrt(c[k] || 0), n: c[k] || 0, label: { color: k === F.sel ? '#fff' : Math.sqrt(c[k] || 0) > 0.7 * Math.sqrt(max) ? '#0d1117' : '#e8eaed' } },
+      k === F.sel ? { value: null, itemStyle: { areaColor: '#e76624' }, emphasis: { itemStyle: { areaColor: '#f08a4b' } }, label: { show: true, color: '#fff' } } : {}));
     data.push({ name: 'Northern Ireland', value: null, itemStyle: { areaColor: '#1f242c' }, emphasis: { disabled: true }, label: { show: false }, tooltip: { show: false } });
     chart.setOption(base({
       tooltip: tip({ trigger: 'item', formatter: p => !p.data || p.data.n == null ? '' : `<b>${p.name}</b>: ${fmt(p.data.n)} (${pct(p.data.n, all)})` }),
       visualMap: { show: true, type: 'continuous', min: 0, max: Math.sqrt(max), calculable: false, hoverLink: false, left: 8, bottom: 8, itemHeight: 120, itemWidth: 10,
         text: [fmt(max), '0'], textStyle: { color: C.muted, fontSize: 11 }, seriesIndex: 0,
         inRange: { color: ['#16263d', '#1d4f8f', '#338ced', '#a9d1ff'] } },
-      series: [{ type: 'map', map: 'ireland', roam: false, showLegendSymbol: false, nameProperty: 'name', layoutCenter: ['50%', '50%'], layoutSize: '96%',
+      series: [{ type: 'map', map: 'ireland', roam: false, showLegendSymbol: false, select: { disabled: true }, nameProperty: 'name', layoutCenter: ['50%', '50%'], layoutSize: '96%',
         itemStyle: { borderColor: '#0d1117', borderWidth: 1, areaColor: '#16263d' },
         emphasis: { label: { show: true, color: '#fff' }, itemStyle: { areaColor: '#e76624' } },
-        select: { disabled: true },
         label: { show: w >= 700, fontSize: 10, formatter: p => p.data && p.data.n ? p.name : '' },
         data }]
     }), true);
     legend([]);
     table(['#', 'County', 'Registrations', 'Share'], Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v], i) => [i + 1, k, fmt(v), pct(v, all)]), 'ex-rank');
+    if (!chart._exClick) {
+      chart._exClick = true;
+      chart.on('click', p => {
+        if (!TILES[p.name]) return;
+        F.sel = F.sel === p.name ? '' : p.name;
+        render();
+        if (F.sel && window.innerWidth <= 800) document.getElementById('ex-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    panel(c, all);
   },
 
   transmission() {
@@ -309,6 +320,66 @@ const VIEWS = {
     table(['Year', 'Registrations', 'Manual', 'Automatic'], ys.slice().reverse().map(yr => [yr, fmt(tot(yr)), pct((t[yr] || {}).Manual || 0, tot(yr)), pct((t[yr] || {}).Automatic || 0, tot(yr))]));
   },
 };
+
+/* county panel next to the map */
+let pchart;
+function panel(c, all) {
+  const box = document.getElementById('ex-panel');
+  if (!box) return;
+  if (!F.sel) {
+    if (pchart) { pchart.dispose(); pchart = null; }
+    box.innerHTML = '<div class="ex-p-hint">Click a county on the map to see its numbers: share, rank, top ' + (F.make ? 'models' : 'makes') + ', engine mix and trend.</div>';
+    return;
+  }
+  const k = F.sel, n = c[k] || 0;
+  const rank = Object.entries(c).sort((a, b) => b[1] - a[1]).findIndex(r => r[0] === k) + 1;
+  const cc = D.cols.county.idx.get(k), codes = D.cols.county.codes, m = matcher('county');
+  const lastY = Math.max(...[...F.years].map(Number)), months = lastY === ty() ? tm() : 12;
+  const byYear = {}, top = {}, eng = {};
+  const ys = new Set([...F.years].map(Number));
+  for (let i = 0; i < D.len; i++) {
+    if (codes[i] !== cc || !m(i)) continue;
+    const yr = (D.ym[i] / 100) | 0, mo = D.ym[i] % 100;
+    byYear[yr] = (byYear[yr] || 0) + D.n[i];
+    if (yr === lastY - 1 && mo <= months) byYear['prev'] = (byYear['prev'] || 0) + D.n[i];
+    if (yr === lastY) byYear['last'] = (byYear['last'] || 0) + D.n[i];
+    if (!ys.has(yr)) continue;
+    const t = F.make ? val('model', i) : val('make', i);
+    if (!/^UNIDENT/.test(t)) top[t] = (top[t] || 0) + D.n[i];
+    const e = val('engine', i); eng[e] = (eng[e] || 0) + D.n[i];
+  }
+  const ch = byYear.prev ? (byYear.last - byYear.prev) / byYear.prev * 100 : null;
+  const t5 = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const etot = Object.values(eng).reduce((a, b) => a + b, 0);
+  const keep = new URLSearchParams(location.search); keep.delete('sel'); keep.set('county', k);
+  const slug = k.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  box.innerHTML = `
+    <div class="ex-p-head"><h3>${esc(k)}</h3><button type="button" class="ex-p-x" aria-label="Close">×</button></div>
+    <div class="ex-p-sub">${esc(describe().replace(', all of Ireland', ''))}, ${esc(yearsLabel())}</div>
+    <div class="ex-p-kpis">
+      <div><span>Registrations</span><b>${fmt(n)}</b></div>
+      <div><span>Share of Ireland</span><b>${pct(n, all)}</b></div>
+      <div><span>Rank</span><b>${rank ? rank + ' of 26' : '–'}</b></div>
+      <div><span>${lastY} vs ${lastY - 1}${months !== 12 ? ', Jan to ' + MONTHS[months - 1] : ''}</span><b class="${ch === null ? '' : ch >= 0 ? 'up' : 'down'}">${ch === null ? '–' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%'}</b></div>
+    </div>
+    <h4>Top ${F.make ? esc(nice(F.make)) + ' models' : 'makes'}</h4>
+    <ol class="ex-p-top">${t5.map(([t, v]) => `<li><span>${esc(nice(t))}</span><span>${fmt(v)} <em>${pct(v, n)}</em></span></li>`).join('') || '<li>–</li>'}</ol>
+    <h4>Engine type</h4>
+    <div class="ex-p-bar">${ENGINES.filter(e => eng[e]).map(e => `<i style="width:${(eng[e] / etot * 100).toFixed(2)}%;background:${ENGINE_COLORS[e]}" title="${e}: ${pct(eng[e], etot)}"></i>`).join('')}</div>
+    <div class="ex-p-legend">${ENGINES.filter(e => eng[e]).map(e => `<span><i style="background:${ENGINE_COLORS[e]}"></i>${e} ${pct(eng[e], etot)}</span>`).join('')}</div>
+    <h4>By year</h4>
+    <div id="ex-pchart" style="height:150px"></div>
+    <div class="ex-p-links"><a href="/explore/monthly-trends-by-year/?${keep.toString()}">Monthly trend for ${esc(k)} →</a><a href="/county/${slug}/">County ${esc(k)} page →</a></div>`;
+  box.querySelector('.ex-p-x').onclick = () => { F.sel = ''; render(); };
+  if (pchart) pchart.dispose();
+  pchart = echarts.init(document.getElementById('ex-pchart'), null, { renderer: 'svg' });
+  const years = Object.keys(byYear).filter(y => /^\d+$/.test(y)).sort();
+  pchart.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 200, grid: { left: 40, right: 6, top: 8, bottom: 22 },
+    tooltip: tip({ trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
+    xAxis: Object.assign({ type: 'category', data: years.map(y => +y === ty() && tm() !== 12 ? y + '*' : y) }, axis, { splitLine: { show: false } }),
+    yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis),
+    series: [{ type: 'bar', barMaxWidth: 18, name: k, data: years.map(y => ({ value: byYear[y], itemStyle: { color: ys.has(+y) ? '#e76624' : '#2f4a6e', borderRadius: [3, 3, 0, 0] } })) }] });
+}
 
 function render() {
   renderFilters();

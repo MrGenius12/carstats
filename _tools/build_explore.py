@@ -47,7 +47,7 @@ VIEWS = {
         title="Top 50 Car Models in Ireland by Year, Make and County | CarStats.ie"),
     "map-view": dict(
         view="map", h1="Map of Ireland by county", years=1,
-        sub="Registrations by county for the chosen years and filters. Brighter means more registrations; hover a county for its numbers.",
+        sub="Registrations by county for the chosen years and filters. Brighter means more registrations. Click a county for its details.",
         lead=f"Where cars are registered across the 26 counties, for any make, model, engine type or transmission.",
         title="Car Registrations Map of Ireland by County | CarStats.ie"),
     "by-transmission": dict(
@@ -73,6 +73,32 @@ CSS = """
   .ex-reset { font: inherit; font-size: 13px; height: 34px; padding: 0 12px; border: 1px solid #2a2f38; border-radius: 8px; background: transparent; color: #4f8cff; cursor: pointer; }
   .ex-reset:hover { border-color: #2F6FED; color: #fff; }
   #ex-status { font-size: 13px; color: #8b949e; }
+  .ex-mapwrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 16px; align-items: start; }
+  .ex-panel { background: #0f1419; border: 1px solid #2a2f38; border-radius: 10px; padding: 14px 16px; font-size: 13px; color: #c9d1d9; }
+  .ex-p-hint { color: #8b949e; line-height: 1.6; padding: 24px 4px; text-align: center; }
+  .ex-p-head { display: flex; justify-content: space-between; align-items: center; }
+  .ex-p-head h3 { margin: 0; font-size: 18px; color: #e8eaed; }
+  .ex-p-x { font: inherit; font-size: 20px; line-height: 1; background: none; border: 0; color: #8b949e; cursor: pointer; padding: 2px 6px; }
+  .ex-p-x:hover { color: #fff; }
+  .ex-p-sub { color: #8b949e; font-size: 12px; margin: 2px 0 10px; }
+  .ex-p-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ex-p-kpis div { background: #161b22; border: 1px solid #232a33; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .ex-p-kpis span { font-size: 11px; color: #8b949e; }
+  .ex-p-kpis b { font-size: 17px; font-weight: 600; color: #e8eaed; }
+  .ex-p-kpis b.up { color: #3fb950; } .ex-p-kpis b.down { color: #f85149; }
+  .ex-panel h4 { font-size: 12px; font-weight: 600; color: #e8eaed; margin: 14px 0 6px; }
+  .ex-p-top { margin: 0; padding: 0; list-style: none; counter-reset: t; }
+  .ex-p-top li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #1f242c; counter-increment: t; }
+  .ex-p-top li span:first-child::before { content: counter(t) ". "; color: #8b949e; }
+  .ex-p-top em { font-style: normal; color: #8b949e; margin-left: 4px; }
+  .ex-p-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; background: #161b22; }
+  .ex-p-bar i { display: block; height: 100%; }
+  .ex-p-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: #8b949e; }
+  .ex-p-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+  .ex-p-links { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .ex-p-links a { color: #4f8cff; text-decoration: none; }
+  .ex-p-links a:hover { text-decoration: underline; }
+  @media (max-width: 800px) { .ex-mapwrap { grid-template-columns: minmax(0, 1fr); } }
   .ex-chips-label { font-size: 12px; color: #8b949e; margin: 8px 0 4px; }
   .cv-table.ex-rank td:first-child { color: #8b949e; }
   .ex-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
@@ -94,6 +120,8 @@ def main():
         on = ' class="on"'
         segbtn = "".join(f'<button role="tab" data-seg="{k}"{on if k == segs[0] else ""}>{lbl}</button>'
                          for k, lbl in (("new", "New cars"), ("used", "Used imports")) if k in segs)
+        chartbox = ('<div class="ex-mapwrap"><div class="cv-chart" id="ex-chart" style="height:560px"></div><aside class="ex-panel" id="ex-panel"></aside></div>'
+                    if v["view"] == "map" else '<div class="cv-chart" id="ex-chart" style="height:380px"></div>')
         chips = "Years to compare" if v["view"] in ("monthly", "cumulative") else "Years included"
         body = f"""<div class="cv-wrap" id="dashboard">
     <div class="cv-bar">
@@ -105,7 +133,7 @@ def main():
     <div class="cv-grid">
       <div class="cv-card wide"><h2 id="ex-title">{v['h1']}</h2><p class="sub"><span id="ex-period"></span>. {v['sub']}</p>
         <p class="ex-chips-label">{chips}</p><div class="cv-years" id="ex-years" aria-label="{chips}"></div>
-        <div class="cv-mini-legend" id="ex-legend"></div><div class="cv-chart" id="ex-chart" style="height:380px"></div></div>
+        <div class="cv-mini-legend" id="ex-legend"></div>{chartbox}</div>
       <div class="cv-card wide"><h2>Numbers</h2><p class="sub">For the filters above</p><div id="ex-table"></div><div style="height:6px"></div></div>
       <div class="cv-card wide"><h2>More dashboards</h2><div class="mk-others">__OTHERS__</div><div style="height:10px"></div></div>
     </div>
