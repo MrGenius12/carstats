@@ -242,22 +242,28 @@ const VIEWS = {
     table(['#', 'Model', 'Registrations', 'Share', 'Electric'], rows.map((r, i) => [i + 1, esc(nice(r[0])), fmt(r[2]), pct(r[2], all), pct(r[1].Electric || 0, r[2])]), 'ex-rank');
   },
 
-  map() {
+  async map() {
+    if (!echarts.getMap('ireland')) {
+      echarts.registerMap('ireland', await (await fetch('/site-assets/data/explore/ireland.geojson?v=1')).json());
+    }
     const c = {}; let all = 0;
     each(i => { const k = val('county', i); c[k] = (c[k] || 0) + D.n[i]; all += D.n[i]; }, 'county');
     const max = Math.max(1, ...Object.values(c));
     const w = document.getElementById('ex-chart').clientWidth;
-    setHeight(Math.min(560, Math.max(330, Math.round(w * 0.75))));
+    setHeight(Math.min(680, Math.max(420, Math.round(w * 1.15))));
+    const data = Object.keys(TILES).map(k => ({ name: k, value: Math.sqrt(c[k] || 0), n: c[k] || 0, label: { color: Math.sqrt(c[k] || 0) > 0.7 * Math.sqrt(max) ? '#0d1117' : '#e8eaed' } }));
+    data.push({ name: 'Northern Ireland', value: null, itemStyle: { areaColor: '#1f242c' }, emphasis: { disabled: true }, label: { show: false }, tooltip: { show: false } });
     chart.setOption(base({
-      grid: { left: 4, right: 4, top: 4, bottom: 4 },
-      tooltip: tip({ formatter: p => `<b>${p.name}</b>: ${fmt(p.value[2])} (${pct(p.value[2], all)})` }),
-      xAxis: { type: 'category', data: [0, 1, 2, 3, 4, 5], show: false },
-      yAxis: { type: 'category', data: [0, 1, 2, 3, 4, 5], show: false, inverse: true },
-      visualMap: { show: false, min: 0, max: Math.sqrt(max), dimension: 3, inRange: { color: ['#132238', '#1c4a85', '#338ced', '#a9d1ff'] } },
-      series: [{ type: 'heatmap', data: Object.entries(TILES).map(([k, [x, y]]) => ({ name: k, value: [x, y, c[k] || 0, Math.sqrt(c[k] || 0)], label: { color: Math.sqrt(c[k] || 0) > 0.6 * Math.sqrt(max) ? '#0d1117' : '#fff' } })),
-        itemStyle: { borderColor: '#161b22', borderWidth: 4, borderRadius: 6 },
-        label: { show: true, color: '#fff', fontSize: w < 500 ? 10 : 12, lineHeight: w < 500 ? 13 : 16,
-          formatter: p => `${p.name}\n${w < 500 ? pct(p.value[2], all) : fmt(p.value[2])}` } }]
+      tooltip: tip({ trigger: 'item', formatter: p => !p.data || p.data.n == null ? '' : `<b>${p.name}</b>: ${fmt(p.data.n)} (${pct(p.data.n, all)})` }),
+      visualMap: { show: true, type: 'continuous', min: 0, max: Math.sqrt(max), calculable: false, left: 8, bottom: 8, itemHeight: 120, itemWidth: 10,
+        text: [fmt(max), '0'], textStyle: { color: C.muted, fontSize: 11 }, seriesIndex: 0,
+        inRange: { color: ['#16263d', '#1d4f8f', '#338ced', '#a9d1ff'] } },
+      series: [{ type: 'map', map: 'ireland', roam: false, showLegendSymbol: false, nameProperty: 'name', layoutCenter: ['50%', '50%'], layoutSize: '96%',
+        itemStyle: { borderColor: '#0d1117', borderWidth: 1, areaColor: '#16263d' },
+        emphasis: { label: { show: true, color: '#fff' }, itemStyle: { areaColor: '#e76624' } },
+        select: { disabled: true },
+        label: { show: w >= 700, fontSize: 10, formatter: p => p.data && p.data.n ? p.name : '' },
+        data }]
     }), true);
     legend([]);
     table(['#', 'County', 'Registrations', 'Share'], Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v], i) => [i + 1, k, fmt(v), pct(v, all)]), 'ex-rank');
@@ -311,8 +317,7 @@ function render() {
   document.getElementById('ex-title').textContent = describe();
   document.getElementById('ex-period').textContent = F.years.size ? yearsLabel() : '';
   if (!F.years.size) { chart.clear(); document.getElementById('ex-table').innerHTML = '<p class="mk-empty">Pick at least one year.</p>'; return; }
-  VIEWS[VIEW](col);
-  writeUrl();
+  Promise.resolve(VIEWS[VIEW](col)).then(writeUrl);
 }
 
 async function setSeg(seg) {

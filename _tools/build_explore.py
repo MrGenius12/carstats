@@ -47,7 +47,7 @@ VIEWS = {
         title="Top 50 Car Models in Ireland by Year, Make and County | CarStats.ie"),
     "map-view": dict(
         view="map", h1="Map of Ireland by county", years=1,
-        sub="Registrations by county for the chosen years and filters. Brighter means more registrations.",
+        sub="Registrations by county for the chosen years and filters. Brighter means more registrations; hover a county for its numbers.",
         lead=f"Where cars are registered across the 26 counties, for any make, model, engine type or transmission.",
         title="Car Registrations Map of Ireland by County | CarStats.ie"),
     "by-transmission": dict(
