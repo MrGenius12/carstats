@@ -37,7 +37,14 @@ const cmpLabel = k => nice(k.replace('|', ' '));
 const cache = {};
 let D, F, meta, chart, onClick = null;
 const mmName = k => F.make ? nice(k.split('|')[1]) : nice(k.replace('|', ' '));
-function setFilters(o) { Object.assign(F, o); if ('make' in o && !('model' in o)) F.model = ''; chart.dispatchAction({ type: 'hideTip' }); setTimeout(render, 0); }
+function setFilters(o) {
+  // a second click on the same bar takes the filter off again
+  const same = Object.entries(o).every(([k, v]) => F[k] === v);
+  if (same) Object.keys(o).forEach(k => { F[k] = ''; if (k === 'make') F.model = ''; });
+  else { Object.assign(F, o); if ('make' in o && !('model' in o)) F.model = ''; }
+  chart.dispatchAction({ type: 'hideTip' });
+  setTimeout(render, 0);
+}
 
 async function load(seg) {
   if (cache[seg]) return cache[seg];
@@ -677,7 +684,7 @@ function renderActive() {
     .map(d => `<span class="ex-af"><em>${d.label}</em> ${esc(d.key === 'make' || d.key === 'model' ? nice(F[d.key]) : F[d.key])}<button type="button" data-clear="${d.key}" aria-label="Remove ${d.label} filter">×</button></span>`);
   box.innerHTML = items.length
     ? '<span class="ex-af-label">Filters:</span>' + items.join('') + '<button type="button" class="ex-link" data-clear="*">Clear all</button>'
-    : (VIEW === 'map' || CMP() || VIEW === 'monthly' || VIEW === 'cumulative' ? '' : '<span class="ex-af-hint">Tip: click a bar or a coloured part of it to filter by it.</span>');
+    : (VIEW === 'map' || CMP() || VIEW === 'monthly' || VIEW === 'cumulative' ? '' : '<span class="ex-af-hint">Tip: click a bar or a coloured part of it to filter by it, click again to undo.</span>');
   box.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => {
     if (b.dataset.clear === '*') DIMS.forEach(d => { F[d.key] = ''; }); else { F[b.dataset.clear] = ''; if (b.dataset.clear === 'make') F.model = ''; }
     render();
