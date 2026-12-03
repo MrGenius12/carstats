@@ -67,6 +67,8 @@ async function load(seg) {
 function readUrl() {
   const p = new URLSearchParams(location.search);
   const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month', cmp: p.get('cmp') === '-' ? [] : p.get('cmp') ? [...new Set(p.get('cmp').split(',').filter(Boolean))] : null,
+    cmpModels: p.get('models') === '-' ? [] : p.get('models') ? [...new Set(p.get('models').split(',').filter(Boolean))] : null,
+    xModels: p.get('xmodels') ? p.get('xmodels').split(',').filter(Boolean) : null,
     cmpMakes: p.get('makes') === '-' ? [] : p.get('makes') ? [...new Set(p.get('makes').split(',').filter(Boolean))] : null };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
@@ -84,6 +86,13 @@ function writeUrl() {
   if (VIEW === 'over_time' && F.by !== 'month') u.searchParams.set('by', F.by);
   if (CMP() === 'mm' && F.cmpMakes) u.searchParams.set('makes', F.cmpMakes.length ? F.cmpMakes.join(',') : '-');
   if (CMP() && F.cmp) u.searchParams.set('cmp', F.cmp.length ? F.cmp.join(',') : '-');
+  if (CMP() === 'make' && F.cmpModels) {
+    const mk = new Set(cmpSelected('make')), all = ranking('mm').map(r => r[0]).filter(k => mk.has(k.split('|')[0]));
+    const on = new Set(F.cmpModels), off = all.filter(k => !on.has(k));
+    if (!F.cmpModels.length) u.searchParams.set('models', '-');
+    else if (off.length <= F.cmpModels.length) u.searchParams.set('xmodels', off.join(','));
+    else u.searchParams.set('models', F.cmpModels.join(','));
+  }
   history.replaceState(null, '', u);
 }
 const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
@@ -216,6 +225,14 @@ function compareControls() {
     handlers.make = {
       toggle: k => { const cur = cmpOrder('make'); F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
       act: a => { F.cmp = a === 'top' ? null : a === 'all' ? cmpOrder('make').concat(all.filter(k => !cmpOrder('make').includes(k))) : []; render(); } };
+    const mk = new Set(cmpSelected('make')), cmm = cnt('mm');
+    const models = ranking('mm').map(r => r[0]).filter(k => mk.has(k.split('|')[0]));
+    if (F.xModels) { const x = new Set(F.xModels); F.cmpModels = models.filter(k => !x.has(k)); F.xModels = null; }
+    const msel = F.cmpModels ? F.cmpModels.filter(k => mk.has(k.split('|')[0])) : models;
+    html += multiSelect({ id: 'mmodels', label: 'Models', all: models, sel: msel, name: cmpLabel, count: cmm });
+    handlers.mmodels = {
+      toggle: k => { const cur = F.cmpModels ? F.cmpModels.slice() : models.slice(); F.cmpModels = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
+      act: a => { F.cmpModels = a === 'all' ? null : []; render(); } };
   } else {
     const allMakes = ranking('make').map(r => r[0]), cm = cnt('make');
     html = multiSelect({ id: 'makes', label: 'Makes', all: allMakes, sel: makesPicked(), name: cmpLabel, count: cm });
@@ -466,7 +483,10 @@ const VIEWS = {
   },
 
   // top 10 makes or models: one line each across the chosen years
-  top_makes_year() { linesByYear(i => val('make', i), null, 'make', cmpSelected('make')); },
+  top_makes_year() {
+    const ok = F.cmpModels ? new Set(F.cmpModels.map(k => D.cols.mm.idx.get(k)).filter(c => c !== undefined)) : null;
+    linesByYear(i => val('make', i), null, 'make', cmpSelected('make'), ok ? i => ok.has(D.cols.mm.codes[i]) : null);
+  },
   top_models_year() { linesByYear(i => D.cols.mm.dict[D.cols.mm.codes[i]], null, 'model', cmpSelected('mm')); },
 
   transmission() {
@@ -554,10 +574,11 @@ function shareBars(keyOf, keys, label, head, except) {
 const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff',
   '#f85149', '#3fb950', '#ffd33d', '#56d4dd', '#ff9bce', '#b083f0', '#e8eaed', '#c69026', '#8ddb8c', '#ffa198'];
 const lineColour = j => j < LINE_COLORS.length ? LINE_COLORS[j] : '#6e7681';
-function linesByYear(keyOf, except, kind, pick) {
+function linesByYear(keyOf, except, kind, pick, rowOk) {
   const colr = CMP() ? colourOf(CMP()) : null, cOf = (k, j) => colr ? colr(k) : lineColour(j);
   const ys = [...F.years].sort(), per = {}, sum = {}, want = pick ? new Set(pick) : null;
   each(i => {
+    if (rowOk && !rowOk(i)) return;
     const k = keyOf(i); if (/UNIDENT/.test(k) || (want && !want.has(k))) return;
     const y = (D.ym[i] / 100) | 0;
     (per[k] ||= {})[y] = (per[k][y] || 0) + D.n[i]; sum[k] = (sum[k] || 0) + D.n[i];
@@ -681,7 +702,7 @@ async function init() {
   document.getElementById('ex-filters').addEventListener('click', e => {
     if (e.target.id !== 'ex-reset') return;
     for (const d of DIMS) F[d.key] = '';
-    if (CMP()) { F.cmp = null; F.cmpMakes = null; }
+    if (CMP()) { F.cmp = null; F.cmpMakes = null; F.cmpModels = null; }
     render();
   });
   document.getElementById('ex-years').addEventListener('click', e => {

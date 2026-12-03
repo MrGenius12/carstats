@@ -72,7 +72,7 @@ VIEWS = {
         title="Car Registrations by Make in Ireland, by Year and County | CarStats.ie"),
     "top-10-makes-by-year": dict(
         view="top_makes_year", h1="Top 10 makes by year", years=10,
-        sub="One line per make: the top 10 to start with. Tick any makes in the Makes filter.",
+        sub="One line per make: the top 10 to start with. Tick any makes, and untick models to leave them out of the totals.",
         lead=f"How the leading makes rise and fall year by year, for any engine type, transmission or county.",
         title="Top 10 Car Makes by Year in Ireland | CarStats.ie"),
     "top-10-models-by-year": dict(
