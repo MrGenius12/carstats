@@ -678,6 +678,75 @@ function panel(c, all) {
     series: [{ type: 'bar', barMaxWidth: 18, name: k, data: years.map(y => ({ value: byYear[y], itemStyle: { color: ys.has(+y) ? '#e76624' : '#2f4a6e', borderRadius: [3, 3, 0, 0] } })) }] });
 }
 
+
+/* details card for the make, model or county in the filters (all views but the map and the comparisons) */
+let dchart;
+function detail() {
+  const box = document.getElementById('ex-detail'); if (!box) return;
+  const kind = VIEW === 'map' || CMP() ? null : F.model && F.make ? 'model' : F.make ? 'make' : F.county ? 'county' : null;
+  if (!kind) { box.innerHTML = ''; box.hidden = true; if (dchart) { dchart.dispose(); dchart = null; } return; }
+  const cfg = {
+    model: { dim: 'mm', key: F.make + '|' + F.model, except: ['make', 'model'], name: nice(F.make + ' ' + F.model), of: 'models', top: 'county', topTitle: 'Top counties' },
+    make: { dim: 'make', key: F.make, except: ['make', 'model'], name: nice(F.make), of: 'makes', top: 'model', topTitle: 'Top models' },
+    county: { dim: 'county', key: F.county, except: ['county'], name: 'County ' + F.county, of: 'counties', top: 'make', topTitle: 'Top makes' },
+  }[kind];
+  const col = D.cols[cfg.dim], code = col.idx.get(cfg.key), m = matcher(cfg.except), ys = new Set([...F.years].map(Number));
+  const lastY = Math.max(...ys), months = lastY === ty() ? tm() : 12;
+  const per = new Float64Array(col.dict.length), byYear = {}, top = {}, eng = {};
+  let prev = 0, last = 0;
+  for (let i = 0; i < D.len; i++) {
+    if (!m(i)) continue;
+    const yr = (D.ym[i] / 100) | 0, c = col.codes[i];
+    if (ys.has(yr)) per[c] += D.n[i];
+    if (c !== code) continue;
+    byYear[yr] = (byYear[yr] || 0) + D.n[i];
+    if (yr === lastY) last += D.n[i];
+    if (yr === lastY - 1 && D.ym[i] % 100 <= months) prev += D.n[i];
+    if (!ys.has(yr)) continue;
+    const t = val(cfg.top, i); if (!/^UNIDENT/.test(t)) top[t] = (top[t] || 0) + D.n[i];
+    const e = val('engine', i); eng[e] = (eng[e] || 0) + D.n[i];
+  }
+  const n = code === undefined ? 0 : per[code], all = per.reduce((a, b) => a + b, 0);
+  const rank = n ? Array.from(per).filter(v => v > n).length + 1 : 0, of = Array.from(per).filter(v => v > 0).length;
+  const ch = prev ? (last - prev) / prev * 100 : null;
+  const t5 = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const etot = Object.values(eng).reduce((a, b) => a + b, 0);
+  const ctx = [F.engine && F.engine.toLowerCase(), F.transmission && F.transmission.toLowerCase(), kind !== 'county' && F.county && 'in ' + F.county].filter(Boolean).join(', ');
+  const q = new URLSearchParams(location.search); ['years', 'top', 'month', 'by', 'sel', 'cmp', 'makes', 'models', 'xmodels'].forEach(k => q.delete(k));
+  const slug = x => x.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const links = [`<a href="/explore/monthly-trends-by-year/?${q}">Monthly trend →</a>`];
+  if (kind === 'make' || kind === 'model') links.push(`<a href="/make/${slug(nice(F.make))}/">${esc(nice(F.make))} page →</a>`);
+  if (kind === 'county' || F.county) links.push(`<a href="/county/${slug(F.county)}/">County ${esc(F.county)} page →</a>`);
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="ex-d-main">
+      <div class="ex-p-head"><h3>${esc(cfg.name)}</h3></div>
+      <div class="ex-p-sub">${esc(SEGS[F.seg].label)}${ctx ? ', ' + esc(ctx) : ''}, ${esc(yearsLabel())}</div>
+      <div class="ex-p-kpis">
+        <div><span>Registrations</span><b>${fmt(n)}</b></div>
+        <div><span>Share of all ${cfg.of}</span><b>${pct(n, all)}</b></div>
+        <div><span>Rank</span><b>${rank ? rank + ' of ' + of : '–'}</b></div>
+        <div><span>${lastY} vs ${lastY - 1}${months !== 12 ? ', Jan to ' + MONTHS[months - 1] : ''}</span><b class="${ch === null ? '' : ch >= 0 ? 'up' : 'down'}">${ch === null ? '–' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%'}</b></div>
+      </div>
+      <div class="ex-p-links">${links.join('')}</div>
+    </div>
+    <div><h4>${cfg.topTitle}</h4>
+      <ol class="ex-p-top">${t5.map(([t, v]) => `<li><span>${esc(cfg.top === 'county' ? t : nice(t))}</span><span>${fmt(v)} <em>${pct(v, n)}</em></span></li>`).join('') || '<li>–</li>'}</ol>
+      <h4>Engine type</h4>
+      <div class="ex-p-bar">${ENGINES.filter(e => eng[e]).map(e => `<i style="width:${(eng[e] / etot * 100).toFixed(2)}%;background:${ENGINE_COLORS[e]}" title="${e}: ${pct(eng[e], etot)}"></i>`).join('')}</div>
+      <div class="ex-p-legend">${ENGINES.filter(e => eng[e]).map(e => `<span><i style="background:${ENGINE_COLORS[e]}"></i>${e} ${pct(eng[e], etot)}</span>`).join('')}</div>
+    </div>
+    <div><h4>By year</h4><div id="ex-dchart" style="height:170px"></div></div>`;
+  if (dchart) dchart.dispose();
+  dchart = echarts.init(document.getElementById('ex-dchart'), null, { renderer: 'svg' });
+  const years = Object.keys(byYear).sort();
+  dchart.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 200, grid: { left: 44, right: 6, top: 8, bottom: 22 },
+    tooltip: tip({ trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
+    xAxis: Object.assign({ type: 'category', data: years.map(y => +y === ty() && tm() !== 12 ? y + '*' : y) }, axis, { splitLine: { show: false } }),
+    yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis),
+    series: [{ type: 'bar', barMaxWidth: 18, data: years.map(y => ({ value: byYear[y], itemStyle: { color: ys.has(+y) ? '#e76624' : '#2f4a6e', borderRadius: [3, 3, 0, 0] } })) }] });
+}
+
 function renderActive() {
   const box = document.getElementById('ex-active'); if (!box) return;
   const items = DIMS.filter(d => D.cols[d.key] && F[d.key] && !(CMP() && (d.key === 'make' || d.key === 'model')))
@@ -700,7 +769,7 @@ function render() {
   document.getElementById('ex-title').textContent = describe();
   document.getElementById('ex-period').textContent = F.years.size ? yearsLabel() : '';
   if (!F.years.size) { chart.clear(); document.getElementById('ex-table').innerHTML = '<p class="mk-empty">Pick at least one year.</p>'; return; }
-  Promise.resolve(VIEWS[VIEW](col)).then(writeUrl);
+  Promise.resolve(VIEWS[VIEW](col)).then(() => { writeUrl(); detail(); });
 }
 
 async function setSeg(seg) {
@@ -724,7 +793,7 @@ async function init() {
   if (CMP()) { F.make = ''; F.model = ''; }   // makes and models are picked in the list above the chart
   chart = echarts.init(document.getElementById('ex-chart'), null, { renderer: 'svg' });
   chart.on('click', p => { if (onClick) onClick(p); });
-  window.addEventListener('resize', () => { chart.resize(); });
+  window.addEventListener('resize', () => { chart.resize(); if (dchart) dchart.resize(); });
   document.getElementById('ex-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.seg !== F.seg) setSeg(b.dataset.seg); });
   document.getElementById('ex-filters').addEventListener('change', e => {
     const k = e.target.dataset.k; if (!k) return;
