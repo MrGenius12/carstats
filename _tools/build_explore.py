@@ -41,10 +41,10 @@ VIEWS = {
         lead=f"Year-to-date totals compared across years, for any {FILTERS}.",
         title="Year to Date Car Registrations by Year in Ireland | CarStats.ie"),
     "top-30-models": dict(
-        view="top_models", h1="Top 30 models", years=1,
-        sub="Most registered models for the chosen years and filters, by engine type. Pick a make to rank its models.",
+        view="top_models", h1="Top models", years=1,
+        sub="Most registered models for the chosen years and filters, by engine type. Show the top 10, 30, 50 or 100, or pick a make to rank its models.",
         lead=f"The most registered car models in Ireland for any years, {FILTERS}.",
-        title="Top 30 Car Models in Ireland by Year, Make and County | CarStats.ie"),
+        title="Top 50 Car Models in Ireland by Year, Make and County | CarStats.ie"),
     "map-view": dict(
         view="map", h1="Map of Ireland by county", years=1,
         sub="Registrations by county for the chosen years and filters. Brighter means more registrations.",

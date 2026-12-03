@@ -54,7 +54,7 @@ async function load(seg) {
 /* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0 };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : 50 };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -66,6 +66,7 @@ function writeUrl() {
   for (const d of DIMS) if (F[d.key]) u.searchParams.set(d.key === 'transmission' ? 'tr' : d.key, F[d.key]);
   u.searchParams.set('years', [...F.years].sort().join(','));
   if (needsMonth()) u.searchParams.set('month', F.month);
+  if (VIEW === 'top_models' && F.top !== 50) u.searchParams.set('top', F.top);
   history.replaceState(null, '', u);
 }
 const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
@@ -104,6 +105,9 @@ function renderFilters() {
   }).join('');
   if (needsMonth()) {
     html = `<label class="ex-f"><span>Month</span><select data-k="month">${LONG.map((m, i) => `<option value="${i + 1}"${i + 1 === F.month ? ' selected' : ''}>${VIEW === 'ytd_month' ? 'January to ' + m : m}</option>`).join('')}</select></label>` + html;
+  }
+  if (VIEW === 'top_models') {
+    html = `<label class="ex-f"><span>Show</span><select data-k="top">${[10, 30, 50, 100].map(n => `<option value="${n}"${n === F.top ? ' selected' : ''}>Top ${n}</option>`).join('')}</select></label>` + html;
   }
   document.getElementById('ex-filters').innerHTML = html + '<button type="button" class="ex-reset" id="ex-reset">Reset filters</button>';
 }
@@ -221,14 +225,15 @@ const VIEWS = {
       (m[k] ||= {})[e] = (m[k][e] || 0) + D.n[i];
     }, 'model');
     const tot = r => ENGINES.reduce((a, k) => a + (r[k] || 0), 0);
-    const rows = Object.entries(m).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]).slice(0, 30);
+    const rows = Object.entries(m).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]).slice(0, F.top);
     const rev = rows.slice().reverse();
+    const lw = document.getElementById('ex-chart').clientWidth < 500 ? 120 : 190;
     setHeight(Math.max(240, rows.length * 26 + 20));
     chart.setOption(base({
-      grid: { left: 8, right: 110, top: 4, bottom: 4, containLabel: true },
+      grid: { left: lw + 14, right: 110, top: 4, bottom: 4 },
       tooltip: hbarTip(all),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-      yAxis: Object.assign({ type: 'category', data: rev.map(r => nice(r[0])) }, axis, { axisLabel: { color: C.text, width: 190, overflow: 'truncate' }, axisLine: { show: false } }),
+      yAxis: Object.assign({ type: 'category', data: rev.map(r => nice(r[0])) }, axis, { axisLabel: { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
       series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '64%', itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
         data: rev.map(r => r[1][k] || 0),
         label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
@@ -333,7 +338,7 @@ async function init() {
   document.getElementById('ex-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.seg !== F.seg) setSeg(b.dataset.seg); });
   document.getElementById('ex-filters').addEventListener('change', e => {
     const k = e.target.dataset.k; if (!k) return;
-    if (k === 'month') F.month = +e.target.value; else F[k] = e.target.value;
+    if (k === 'month' || k === 'top') F[k] = +e.target.value; else F[k] = e.target.value;
     if (k === 'make') F.model = '';
     render();
   });
