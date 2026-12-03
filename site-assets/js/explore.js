@@ -56,7 +56,7 @@ async function load(seg) {
 /* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '' };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month' };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -70,6 +70,7 @@ function writeUrl() {
   if (needsMonth()) u.searchParams.set('month', F.month);
   if (RANKED.includes(VIEW) && F.top !== TOPDEF()) u.searchParams.set('top', F.top);
   if (VIEW === 'map' && F.sel) u.searchParams.set('sel', F.sel);
+  if (VIEW === 'over_time' && F.by !== 'month') u.searchParams.set('by', F.by);
   history.replaceState(null, '', u);
 }
 const needsMonth = () => VIEW === 'same_month' || VIEW === 'ytd_month';
@@ -109,6 +110,9 @@ function renderFilters() {
   }).join('');
   if (needsMonth()) {
     html = `<label class="ex-f"><span>Month</span><select data-k="month">${LONG.map((m, i) => `<option value="${i + 1}"${i + 1 === F.month ? ' selected' : ''}>${VIEW === 'ytd_month' ? 'January to ' + m : m}</option>`).join('')}</select></label>` + html;
+  }
+  if (VIEW === 'over_time') {
+    html = `<label class="ex-f"><span>Group by</span><select data-k="by">${[['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']].map(([k, l]) => `<option value="${k}"${k === F.by ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` + html;
   }
   if (RANKED.includes(VIEW)) {
     html = `<label class="ex-f"><span>Show</span><select data-k="top">${[10, 30, 50, 100].map(n => `<option value="${n}"${n === F.top ? ' selected' : ''}>Top ${n}</option>`).join('')}</select></label>` + html;
@@ -286,24 +290,37 @@ const VIEWS = {
   // continuous monthly series over the chosen years, stacked by engine type
   over_time() {
     const ys = [...F.years].map(Number).sort((a, b) => a - b), e = {};
-    each(i => { const k = D.ym[i], g = val('engine', i); (e[k] ||= {})[g] = (e[k][g] || 0) + D.n[i]; });
-    const months = [];
-    for (const y of ys) for (let m = 1; m <= 12; m++) if (!(y === ty() && m > tm())) months.push(y * 100 + m);
-    const lab = months.map(k => MONTHS[k % 100 - 1] + ' ' + String((k / 100) | 0).slice(2));
+    const keyOf = ym => { const y = (ym / 100) | 0, m = ym % 100; return F.by === 'year' ? y : F.by === 'quarter' ? y * 10 + Math.ceil(m / 3) : ym; };
+    each(i => { const k = keyOf(D.ym[i]), g = val('engine', i); (e[k] ||= {})[g] = (e[k][g] || 0) + D.n[i]; });
+    const keys = [];
+    for (const y of ys) {
+      if (F.by === 'year') { keys.push(y); continue; }
+      if (F.by === 'quarter') { for (let q = 1; q <= 4; q++) if (!(y === ty() && (q - 1) * 3 + 1 > tm())) keys.push(y * 10 + q); continue; }
+      for (let m = 1; m <= 12; m++) if (!(y === ty() && m > tm())) keys.push(y * 100 + m);
+    }
+    const partial = k => (F.by === 'year' && k === ty() && tm() !== 12) || (F.by === 'quarter' && ((k / 10) | 0) === ty() && k % 10 === Math.ceil(tm() / 3) && tm() % 3 !== 0);
+    const lab = keys.map(k => F.by === 'year' ? String(k) + (partial(k) ? ' YTD' : '') : F.by === 'quarter' ? 'Q' + (k % 10) + ' ' + String((k / 10) | 0).slice(2) + (partial(k) ? '*' : '') : MONTHS[k % 100 - 1] + ' ' + String((k / 100) | 0).slice(2));
     const tot = k => ENGINES.reduce((a, g) => a + ((e[k] || {})[g] || 0), 0);
     setHeight(400);
     chart.setOption(base({
-      grid: { left: 60, right: 20, top: 16, bottom: 52 },
+      grid: { left: 60, right: 20, top: 24, bottom: keys.length > 48 ? 52 : 28 },
       tooltip: tip({ trigger: 'axis', axisPointer: shadow, formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0);
         return `<b>${ps[0].name}</b>: ${fmt(t)}<br>` + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + pct(p.value, t) + ')').join('<br>'); } }),
-      dataZoom: months.length > 48 ? [{ type: 'slider', height: 18, bottom: 6, borderColor: C.grid, textStyle: { color: C.muted }, start: 0, end: 100 }] : [],
+      dataZoom: keys.length > 48 ? [{ type: 'slider', height: 18, bottom: 6, borderColor: C.grid, textStyle: { color: C.muted }, start: 0, end: 100 }] : [],
       xAxis: Object.assign({ type: 'category', data: lab }, axis, { splitLine: { show: false } }),
       yAxis: Object.assign({ type: 'value' }, axis),
-      series: ENGINES.map(g => ({ name: g, type: 'bar', stack: 's', barCategoryGap: '20%', itemStyle: { color: ENGINE_COLORS[g] }, data: months.map(k => (e[k] || {})[g] || 0) }))
+      series: ENGINES.map((g, j) => ({ name: g, type: 'bar', stack: 's', barCategoryGap: '20%', barMaxWidth: 56, itemStyle: { color: ENGINE_COLORS[g], borderColor: C.surface, borderWidth: keys.length > 60 ? 0 : 1 },
+        data: keys.map(k => (e[k] || {})[g] || 0),
+        label: j === ENGINES.length - 1 ? { show: keys.length <= 20 && document.getElementById('ex-chart').clientWidth >= 600, position: 'top', color: C.muted, fontSize: 11, formatter: p => fmt(tot(keys[p.dataIndex])) } : undefined }))
     }), true);
     legend(ENGINES.map(g => [g, ENGINE_COLORS[g]]));
-    const yr = {}; months.forEach(k => { const y = (k / 100) | 0; yr[y] = (yr[y] || [0, 0]); yr[y][0] += tot(k); yr[y][1] += (e[k] || {}).Electric || 0; });
-    table(['Year', 'Registrations', 'Electric'], ys.slice().reverse().map(y => [y + (y === ty() && tm() !== 12 ? ' (to ' + MONTHS[tm() - 1] + ')' : ''), fmt((yr[y] || [0])[0]), pct((yr[y] || [0, 0])[1], (yr[y] || [0])[0])]));
+    const rows = keys.slice().reverse().map((k, i, arr) => {
+      const t = tot(k), back = F.by === 'year' ? 1 : F.by === 'quarter' ? 4 : 12;
+      const prevKey = keys[keys.length - 1 - i - back], prev = prevKey !== undefined ? tot(prevKey) : 0, ch = prev ? (t - prev) / prev * 100 : null;
+      return [lab[keys.length - 1 - i], fmt(t), ch === null ? '–' : (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%', pct((e[k] || {}).Electric || 0, t)];
+    });
+    table(['Period', 'Registrations', 'vs a year earlier', 'Electric'], rows);
+    if (F.by !== 'month' && tm() !== 12 && ys.includes(ty())) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">${ty()} runs to ${LONG[tm() - 1]}.</p>`);
   },
 
   // ranking of makes (or of counties / engine types) by engine type

@@ -62,7 +62,7 @@ VIEWS = {
         title="Automatic vs Manual New Car Share by Year in Ireland | CarStats.ie"),
     "registrations-over-time": dict(
         view="over_time", h1="Registrations over time", years=17,
-        sub="Every month in a row, by engine type. Drag the slider under the chart to zoom in.",
+        sub="Registrations by month, quarter or year, by engine type. With many months, drag the slider under the chart to zoom in.",
         lead=f"Month by month since 2010 for any {FILTERS}.",
         title="Car Registrations Over Time in Ireland, Month by Month | CarStats.ie"),
     "by-make": dict(
