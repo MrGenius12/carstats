@@ -231,7 +231,7 @@ const VIEWS = {
       const model = val('model', i); if (/^UNIDENT/.test(model)) return;
       const k = (F.make ? '' : val('make', i) + ' ') + model, e = val('engine', i);
       (m[k] ||= {})[e] = (m[k][e] || 0) + D.n[i];
-    }, 'model');
+    }, F.model ? null : 'model');
     const tot = r => ENGINES.reduce((a, k) => a + (r[k] || 0), 0);
     const rows = Object.entries(m).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]).slice(0, F.top);
     const rev = rows.slice().reverse();
@@ -242,7 +242,7 @@ const VIEWS = {
       tooltip: hbarTip(all),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
       yAxis: Object.assign({ type: 'category', data: rev.map(r => nice(r[0])) }, axis, { axisLabel: { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
-      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '64%', itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
+      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '64%', barMaxWidth: 34, itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
         data: rev.map(r => r[1][k] || 0),
         label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
     }), true);
@@ -251,6 +251,7 @@ const VIEWS = {
   },
 
   async map() {
+    if (F.county && !F.sel) F.sel = F.county;
     if (!echarts.getMap('ireland')) {
       echarts.registerMap('ireland', await (await fetch('/site-assets/data/explore/ireland.geojson?v=1')).json());
     }
@@ -328,7 +329,7 @@ const VIEWS = {
   county_rank() { rankBars(i => val('county', i), 'county', 'County', x => x, 26); },
   engine_rank() {
     const t = {}; let all = 0;
-    each(i => { const g = val('engine', i); t[g] = (t[g] || 0) + D.n[i]; all += D.n[i]; }, 'engine');
+    each(i => { const g = val('engine', i); t[g] = (t[g] || 0) + D.n[i]; all += D.n[i]; }, F.engine ? null : 'engine');
     const rows = ENGINES.filter(g => t[g]).map(g => [g, t[g]]);
     const rev = rows.slice().reverse();
     setHeight(Math.max(220, rows.length * 46 + 20));
@@ -337,7 +338,7 @@ const VIEWS = {
       tooltip: tip({ trigger: 'axis', axisPointer: shadow, formatter: ps => `<b>${ps[0].name}</b>: ${fmt(ps[0].value)} (${pct(ps[0].value, all)})` }),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
       yAxis: Object.assign({ type: 'category', data: rev.map(r => r[0]) }, axis, { axisLabel: { color: C.text, hideOverlap: false }, axisLine: { show: false } }),
-      series: [{ type: 'bar', barWidth: '58%', data: rev.map(r => ({ value: r[1], itemStyle: { color: ENGINE_COLORS[r[0]], borderRadius: [0, 4, 4, 0] } })),
+      series: [{ type: 'bar', barWidth: '58%', barMaxWidth: 34, data: rev.map(r => ({ value: r[1], itemStyle: { color: ENGINE_COLORS[r[0]], borderRadius: [0, 4, 4, 0] } })),
         label: { show: true, position: 'right', color: C.muted, formatter: p => fmt(p.value) + ' (' + pct(p.value, all) + ')' } }]
     }), true);
     legend([]);
@@ -348,17 +349,17 @@ const VIEWS = {
   engine_year() { shareBars(i => (D.ym[i] / 100) | 0, [...F.years].sort(), y => +y === ty() && tm() !== 12 ? y + ' YTD' : y, 'Year'); },
   engine_county() {
     const c = {}; each(i => { const k = val('county', i); c[k] = (c[k] || 0) + D.n[i]; }, 'county');
-    const keys = Object.keys(c).sort((a, b) => c[b] - c[a]);
+    const keys = F.county ? [F.county] : Object.keys(c).sort((a, b) => c[b] - c[a]);
     shareBars(i => val('county', i), keys, k => k, 'County', 'county');
   },
 
   // top 10 makes or models: one line each across the chosen years
-  top_makes_year() { linesByYear(i => val('make', i), 'make'); },
-  top_models_year() { linesByYear(i => F.make ? val('model', i) : val('make', i) + ' ' + val('model', i), 'model'); },
+  top_makes_year() { linesByYear(i => val('make', i), F.make ? null : 'make', 'make'); },
+  top_models_year() { linesByYear(i => F.make ? val('model', i) : val('make', i) + ' ' + val('model', i), F.model ? null : 'model', 'model'); },
 
   transmission() {
     const t = {}; let all = 0;
-    each(i => { const k = val('transmission', i), e = val('engine', i); (t[k] ||= {})[e] = (t[k][e] || 0) + D.n[i]; all += D.n[i]; }, 'transmission');
+    each(i => { const k = val('transmission', i), e = val('engine', i); (t[k] ||= {})[e] = (t[k][e] || 0) + D.n[i]; all += D.n[i]; }, F.transmission ? null : 'transmission');
     const tot = r => ENGINES.reduce((a, k) => a + (r[k] || 0), 0);
     const rows = Object.entries(t).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]);
     const rev = rows.slice().reverse();
@@ -368,7 +369,7 @@ const VIEWS = {
       tooltip: hbarTip(all),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
       yAxis: Object.assign({ type: 'category', data: rev.map(r => r[0]) }, axis, { axisLabel: { color: C.text }, axisLine: { show: false } }),
-      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '52%', itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
+      series: ENGINES.map((k, j) => ({ name: k, type: 'bar', stack: 't', barWidth: '52%', barMaxWidth: 34, itemStyle: { color: ENGINE_COLORS[k], borderColor: C.surface, borderWidth: 1 },
         data: rev.map(r => r[1][k] || 0),
         label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
     }), true);
@@ -378,7 +379,7 @@ const VIEWS = {
 
   transmission_year() {
     const t = {}, ys = [...F.years].sort();
-    each(i => { const yr = (D.ym[i] / 100) | 0, k = val('transmission', i); (t[yr] ||= {})[k] = (t[yr][k] || 0) + D.n[i]; }, 'transmission');
+    each(i => { const yr = (D.ym[i] / 100) | 0, k = val('transmission', i); (t[yr] ||= {})[k] = (t[yr][k] || 0) + D.n[i]; }, F.transmission ? null : 'transmission');
     const kinds = Object.keys(TR_COLORS);
     const tot = yr => kinds.reduce((a, k) => a + ((t[yr] || {})[k] || 0), 0);
     const labels = ys.map(y => +y === ty() && tm() !== 12 ? y + ' YTD' : y);
@@ -400,7 +401,7 @@ const VIEWS = {
 
 function rankBars(keyOf, except, head, show, n) {
   const m = {}; let all = 0;
-  each(i => { all += D.n[i]; const k = keyOf(i), g = val('engine', i); (m[k] ||= {})[g] = (m[k][g] || 0) + D.n[i]; }, except);
+  each(i => { all += D.n[i]; const k = keyOf(i), g = val('engine', i); (m[k] ||= {})[g] = (m[k][g] || 0) + D.n[i]; }, F[except] ? null : except);
   const tot = r => ENGINES.reduce((a, g) => a + (r[g] || 0), 0);
   const rows = Object.entries(m).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]).slice(0, n || F.top);
   const rev = rows.slice().reverse();
@@ -411,7 +412,7 @@ function rankBars(keyOf, except, head, show, n) {
     tooltip: hbarTip(all),
     xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
     yAxis: Object.assign({ type: 'category', data: rev.map(r => show(r[0])) }, axis, { axisLabel: { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
-    series: ENGINES.map((g, j) => ({ name: g, type: 'bar', stack: 't', barWidth: '64%', itemStyle: { color: ENGINE_COLORS[g], borderColor: C.surface, borderWidth: 1 },
+    series: ENGINES.map((g, j) => ({ name: g, type: 'bar', stack: 't', barWidth: '64%', barMaxWidth: 34, itemStyle: { color: ENGINE_COLORS[g], borderColor: C.surface, borderWidth: 1 },
       data: rev.map(r => r[1][g] || 0),
       label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
   }), true);
@@ -421,7 +422,7 @@ function rankBars(keyOf, except, head, show, n) {
 
 function shareBars(keyOf, keys, label, head, except) {
   const t = {};
-  each(i => { const k = keyOf(i), g = val('engine', i); (t[k] ||= {})[g] = (t[k][g] || 0) + D.n[i]; }, except ? [except, 'engine'] : 'engine');
+  each(i => { const k = keyOf(i), g = val('engine', i); (t[k] ||= {})[g] = (t[k][g] || 0) + D.n[i]; }, [except && !F[except] ? except : null, F.engine ? null : 'engine'].filter(Boolean));
   const tot = k => ENGINES.reduce((a, g) => a + ((t[k] || {})[g] || 0), 0);
   setHeight(Math.max(220, keys.length * 28 + 50));
   chart.setOption(base({
@@ -430,7 +431,7 @@ function shareBars(keyOf, keys, label, head, except) {
       return `<b>${ps[0].name}</b>: ${fmt(tot(k))}<br>` + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + p.value.toFixed(1) + '% (' + fmt((t[k] || {})[p.seriesName] || 0) + ')').join('<br>'); } }),
     xAxis: { type: 'value', max: 100, axisLabel: { color: C.muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: C.grid } } },
     yAxis: Object.assign({ type: 'category', data: keys.map(label), inverse: true }, axis, { axisLabel: { color: C.text, hideOverlap: false }, axisLine: { show: false } }),
-    series: ENGINES.map(g => ({ name: g, type: 'bar', stack: 's', barWidth: '64%', itemStyle: { color: ENGINE_COLORS[g], borderColor: C.surface, borderWidth: 1 },
+    series: ENGINES.map(g => ({ name: g, type: 'bar', stack: 's', barWidth: '64%', barMaxWidth: 34, itemStyle: { color: ENGINE_COLORS[g], borderColor: C.surface, borderWidth: 1 },
       data: keys.map(k => tot(k) ? +(((t[k] || {})[g] || 0) / tot(k) * 100).toFixed(2) : 0) }))
   }), true);
   legend(ENGINES.map(g => [g, ENGINE_COLORS[g]]));
@@ -439,7 +440,7 @@ function shareBars(keyOf, keys, label, head, except) {
 }
 
 const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff'];
-function linesByYear(keyOf, except) {
+function linesByYear(keyOf, except, kind) {
   const ys = [...F.years].sort(), per = {}, sum = {};
   each(i => {
     const k = keyOf(i); if (/UNIDENT/.test(k)) return;
@@ -458,7 +459,7 @@ function linesByYear(keyOf, except) {
       data: ys.map(y => (per[k] || {})[y] || 0) }))
   }), true);
   legend(top.map((k, j) => [nice(k), LINE_COLORS[j]]));
-  table(['#', except === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
+  table(['#', kind === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
     top.map((k, j) => [j + 1, dot(LINE_COLORS[j]) + esc(nice(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
   if (ys.includes(String(ty())) && tm() !== 12) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">* ${ty()} to ${LONG[tm() - 1]}.</p>`);
 }
