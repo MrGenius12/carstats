@@ -109,7 +109,7 @@ function options(d) {
 }
 
 function renderFilters() {
-  const dims = DIMS.filter(d => D.cols[d.key] && !(d.onlyIf && !SEGS[F.seg][d.onlyIf]));
+  const dims = DIMS.filter(d => D.cols[d.key] && !(d.onlyIf && !SEGS[F.seg][d.onlyIf]) && !(CMP() && (d.key === 'make' || d.key === 'model')));
   let html = dims.map(d => {
     if (d.needs && !F[d.needs]) return `<label class="ex-f"><span>${d.label}</span><select disabled><option>Pick a make first</option></select></label>`;
     const opts = options(d);
@@ -624,6 +624,7 @@ async function init() {
   const y0 = (meta[F.seg].through / 100) | 0;
   if (!F.years) { const n = cfg.defaultYears || 3; F.years = new Set(Array.from({ length: n }, (_, i) => String(y0 - n + 1 + i))); }
   if (needsMonth() && !F.month) F.month = meta[F.seg].through % 100;
+  if (CMP()) { F.make = ''; F.model = ''; }   // makes and models are picked in the list above the chart
   chart = echarts.init(document.getElementById('ex-chart'), null, { renderer: 'svg' });
   window.addEventListener('resize', () => { chart.resize(); });
   document.getElementById('ex-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.seg !== F.seg) setSeg(b.dataset.seg); });
