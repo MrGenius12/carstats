@@ -60,6 +60,46 @@ VIEWS = {
         sub="Share of manual and automatic new cars each year.",
         lead="How the share of automatic new cars has grown, for any make, model, engine type or county.",
         title="Automatic vs Manual New Car Share by Year in Ireland | CarStats.ie"),
+    "registrations-over-time": dict(
+        view="over_time", h1="Registrations over time", years=17,
+        sub="Every month in a row, by engine type. Drag the slider under the chart to zoom in.",
+        lead=f"Month by month since 2010 for any {FILTERS}.",
+        title="Car Registrations Over Time in Ireland, Month by Month | CarStats.ie"),
+    "by-make": dict(
+        view="top_makes", h1="Registrations by make", years=1,
+        sub="Makes ranked for the chosen years and filters, by engine type.",
+        lead=f"Every car make ranked for any years, model, engine type, transmission or county.",
+        title="Car Registrations by Make in Ireland, by Year and County | CarStats.ie"),
+    "top-10-makes-by-year": dict(
+        view="top_makes_year", h1="Top 10 makes by year", years=10,
+        sub="The 10 biggest makes over the chosen years, one line each.",
+        lead=f"How the leading makes rise and fall year by year, for any engine type, transmission or county.",
+        title="Top 10 Car Makes by Year in Ireland | CarStats.ie"),
+    "top-10-models-by-year": dict(
+        view="top_models_year", h1="Top 10 models by year", years=10,
+        sub="The 10 biggest models over the chosen years, one line each. Pick a make to compare its models.",
+        lead=f"How the best-selling models change year by year, for any make, engine type, transmission or county.",
+        title="Top 10 Car Models by Year in Ireland | CarStats.ie"),
+    "by-county": dict(
+        view="county_rank", h1="Registrations by county", years=1,
+        sub="All 26 counties ranked for the chosen years and filters, by engine type.",
+        lead=f"Counties ranked for any make, model, engine type or transmission.",
+        title="Car Registrations by County in Ireland | CarStats.ie"),
+    "engine-type-by-county": dict(
+        view="engine_county", h1="Engine type by county", years=1,
+        sub="Share of each engine type in every county, largest counties first.",
+        lead=f"Petrol, diesel, hybrid and electric shares in each county, for any make, model or transmission.",
+        title="Electric, Hybrid, Petrol and Diesel Cars by County in Ireland | CarStats.ie"),
+    "by-engine-type": dict(
+        view="engine_rank", h1="Registrations by engine type", years=1,
+        sub="Petrol, diesel, hybrid, plug-in hybrid and electric for the chosen years and filters.",
+        lead=f"The engine mix for any years, make, model, transmission or county.",
+        title="Car Registrations by Engine Type in Ireland | CarStats.ie"),
+    "engine-type-by-year": dict(
+        view="engine_year", h1="Engine type by year", years=17,
+        sub="Share of each engine type every year.",
+        lead=f"How the engine mix has shifted from diesel to hybrid and electric, for any {FILTERS}.",
+        title="Engine Type Share by Year in Ireland: Electric, Hybrid, Diesel | CarStats.ie"),
 }
 for v in VIEWS.values():
     v["desc"] = v["lead"] + " SIMI data from 2010 to September 2026."

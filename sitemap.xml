@@ -216,6 +216,21 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/explore/by-county/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/by-engine-type/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/by-make/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/explore/by-transmission/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -231,6 +246,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/explore/engine-type-by-county/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/engine-type-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/explore/map-view/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -241,7 +266,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/explore/registrations-over-time/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/explore/same-month-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/top-10-makes-by-year/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://carstats.ie/explore/top-10-models-by-year/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
