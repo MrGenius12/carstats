@@ -28,7 +28,7 @@ from build_commercial import ENGINES, group_engine, PAGE_CSS  # noqa: E402
 import static_figures as sf  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
+TEMPLATE = os.path.join(BASE, "_tools", "page_template.html")
 OUT_DIR = os.path.join(BASE, "make")
 DATA_DIR = os.path.join(BASE, "site-assets", "data", "makes")
 SITE = "https://carstats.ie"

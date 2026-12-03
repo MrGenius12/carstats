@@ -299,6 +299,7 @@ def header_html(active="insights"):
         <a href="/commercial/">Commercial Vehicles</a>
         <a href="/make/">By Make</a>
         <a href="/county/">By County</a>
+        <a href="/explore/">Explore</a>
       </div>
     </div>
     <a href="/insights/"{cls('insights')}>Insights</a>

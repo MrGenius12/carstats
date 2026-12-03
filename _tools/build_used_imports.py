@@ -79,6 +79,7 @@ DASH_DD = """<div class="nav-dd">
         <a href="/commercial/">Commercial Vehicles</a>
         <a href="/make/">By Make</a>
         <a href="/county/">By County</a>
+        <a href="/explore/">Explore</a>
       </div>
     </div>"""
 
@@ -89,6 +90,9 @@ def read(p):
 
 
 def write(p, s):
+    from build_redirects import is_redirect
+    if is_redirect(p):
+        return
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8", newline="\n") as f:
         f.write(s)

@@ -125,12 +125,22 @@ def render_404():
     )
 
 
+def _is_redirect(path):
+    import sys as _sys
+    _sys.path.insert(0, os.path.join(BASE_DIR, '_tools'))
+    from build_redirects import is_redirect
+    return is_redirect(path)
+
+
 def main():
     pages = load_pages()
     print(f"Loaded {len(pages)} page(s)")
     for p in pages:
         out_dir = os.path.join(BASE_DIR, p['slug'])
         os.makedirs(out_dir, exist_ok=True)
+        if _is_redirect(os.path.join(out_dir, 'index.html')):
+            print(f"  - Skipped {p['slug']}/ (moved to Explore)")
+            continue
         with open(os.path.join(out_dir, 'index.html'), 'w', encoding='utf-8') as f:
             f.write(render_page(p))
         print(f"  + Wrote {p['slug']}/index.html")

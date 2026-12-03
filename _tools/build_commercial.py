@@ -18,7 +18,7 @@ from collections import defaultdict
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTION = "commercial"
-TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
+TEMPLATE = os.path.join(BASE, "_tools", "page_template.html")
 SEGMENTS = [("lcv", "Vans (LCV)"), ("hcv", "Trucks (HCV)"), ("bus", "Buses")]
 ENGINE_GROUP = {
     "Diesel": "Diesel", "Petrol": "Petrol", "Electric": "Electric",

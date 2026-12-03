@@ -40,6 +40,9 @@ def find_pages():
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith('.'))
         if 'index.html' not in files:
             continue
+        with open(os.path.join(root, 'index.html'), encoding='utf-8') as fh:
+            if 'content="noindex"' in fh.read(3000):
+                continue
         rel = os.path.relpath(root, BASE_DIR).replace(os.sep, '/')
         path = '/' if rel == '.' else f'/{rel}/'
         pages.append(path)

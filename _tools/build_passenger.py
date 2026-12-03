@@ -23,7 +23,7 @@ from build_commercial import ENGINES, group_engine, PAGE_CSS  # noqa: E402
 import static_figures as sf  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE = os.path.join(BASE, "used-imports", "by-make", "index.html")
+TEMPLATE = os.path.join(BASE, "_tools", "page_template.html")
 
 SECTIONS = {
     "new": dict(
@@ -120,8 +120,8 @@ BODY = """
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
       __FIGURES__
-      <div class="cv-card wide"><h2>Detailed dashboards <span class="cv-badge">data to September 2026</span></h2>
-        <p class="sub">Models, transmission and filters across several dimensions at once. SIMI stopped publishing these details after September 2026.</p>
+      <div class="cv-card wide"><h2>Explore with filters <span class="cv-badge">data to September 2026</span></h2>
+        <p class="sub">Dashboards with filters by make, model, engine type, transmission and county at once. SIMI stopped publishing these details after September 2026. <a href="/explore/" style="color:#4f8cff">All Explore dashboards</a></p>
         <div class="cv-links">__LINKS__</div><div style="height:10px"></div></div>
     </div>
   </div>
@@ -344,7 +344,10 @@ def build_page(seg, cfg, data):
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', "", s)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
                lambda m: m.group(1) + cfg["h1"] + m.group(2) + cfg["lead"] + m.group(3) + "\n    " + switch, s, count=1, flags=re.S)
-    links = "".join(f'<a href="{h}">{t}</a>' for t, h in cfg["detailed"])
+    def explore(h):
+        slug = h.strip("/").split("/")[-1]
+        return f"/explore/{slug}/" + ("?type=used" if h.startswith("/used-imports/") else "")
+    links = "".join(f'<a href="{explore(h)}">{t}</a>' for t, h in cfg["detailed"])
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
     s = s[:start] + BODY.strip().replace("__LINKS__", links).replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>') + "\n\n  " + s[end:]
