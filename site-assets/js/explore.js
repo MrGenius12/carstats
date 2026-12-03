@@ -133,30 +133,46 @@ function renderFilters() {
 }
 
 
+function ranking(dim) {
+  // top keys for the current filters (make or make|model), largest first
+  const col = D.cols[dim], cnt = new Float64Array(col.dict.length);
+  each(i => { cnt[col.codes[i]] += D.n[i]; });
+  return col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0])).sort((a, b) => b[1] - a[1]);
+}
+function cmpSelected(dim) { return F.cmp.length ? F.cmp : ranking(dim).slice(0, 10).map(r => r[0]); }
+
 function renderCompare() {
   const box = document.getElementById('ex-compare');
   if (!box) return;
   const dim = CMP();
   if (!dim || !D.cols[dim]) { box.innerHTML = ''; return; }
-  const col = D.cols[dim], cnt = new Float64Array(col.dict.length);
-  each(i => { cnt[col.codes[i]] += D.n[i]; }, ['make', 'model']);
-  const opts = col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0]) && !F.cmp.includes(r[0])).sort((a, b) => b[1] - a[1]);
+  const rank = ranking(dim), sel = cmpSelected(dim);
+  const list = rank.slice(0, 20).map(r => r[0]);
+  sel.forEach(k => { if (!list.includes(k)) list.push(k); });
   const what = dim === 'make' ? 'makes' : 'models';
-  box.innerHTML = `<label class="ex-f ex-cmp"><span>Compare ${what} (pick up to 10)</span>
-    <input id="ex-cmp-in" list="ex-cmp-list" placeholder="Start typing a ${dim === 'make' ? 'make, for example Kia' : 'model, for example Tucson'}" autocomplete="off"${F.cmp.length >= 10 ? ' disabled' : ''}>
-    <datalist id="ex-cmp-list">${opts.slice(0, 600).map(([k, v]) => `<option value="${esc(cmpLabel(k))}">${fmt(v)}</option>`).join('')}</datalist></label>
-    <div class="ex-chips">${F.cmp.map((k, j) => `<span class="ex-chip" style="border-color:${LINE_COLORS[j]}"><i style="background:${LINE_COLORS[j]}"></i>${esc(cmpLabel(k))}<button type="button" data-rm="${esc(k)}" aria-label="Remove">×</button></span>`).join('')}
-    ${F.cmp.length ? '<button type="button" class="ex-reset" id="ex-cmp-clear">Clear comparison</button>' : `<span class="ex-cmp-hint">Leave empty to see the top 10.</span>`}</div>`;
+  const others = (() => { const col = D.cols[dim], cnt = new Float64Array(col.dict.length); each(i => { cnt[col.codes[i]] += D.n[i]; }, ['make', 'model']);
+    return col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0]) && !list.includes(r[0])).sort((a, b) => b[1] - a[1]); })();
+  box.innerHTML = `<div class="ex-pick-head"><span>Click ${what} to show or hide them (up to 10)</span>
+      ${F.cmp.length ? '<button type="button" class="ex-link" id="ex-cmp-clear">Back to top 10</button>' : ''}</div>
+    <div class="ex-pick">${list.map(k => { const j = sel.indexOf(k), on = j >= 0;
+      return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${LINE_COLORS[j]}"` : ''}><i style="background:${on ? LINE_COLORS[j] : '#3a414b'}"></i>${esc(cmpLabel(k))}</button>`; }).join('')}
+      <input id="ex-cmp-in" class="ex-pk-in" list="ex-cmp-list" placeholder="Other ${dim === 'make' ? 'make' : 'model'}…" autocomplete="off">
+      <datalist id="ex-cmp-list">${others.slice(0, 600).map(([k, v]) => `<option value="${esc(cmpLabel(k))}">${fmt(v)}</option>`).join('')}</datalist></div>`;
+  box.querySelectorAll('.ex-pk').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, cur = cmpSelected(dim).slice();
+    if (cur.includes(k)) { if (cur.length > 1) cur.splice(cur.indexOf(k), 1); } else if (cur.length < 10) cur.push(k); else return;
+    F.cmp = cur; render();
+  });
+  const cl = document.getElementById('ex-cmp-clear'); if (cl) cl.onclick = () => { F.cmp = []; render(); };
   const inp = document.getElementById('ex-cmp-in');
   const add = () => {
     const v = inp.value.trim().toLowerCase(); if (!v) return;
-    const hit = opts.find(([k]) => cmpLabel(k).toLowerCase() === v) || opts.find(([k]) => cmpLabel(k).toLowerCase().includes(v));
-    if (hit && F.cmp.length < 10 && !F.cmp.includes(hit[0])) { F.cmp.push(hit[0]); render(); }
+    const hit = others.find(([k]) => cmpLabel(k).toLowerCase() === v) || others.find(([k]) => cmpLabel(k).toLowerCase().includes(v));
+    const cur = cmpSelected(dim).slice();
+    if (hit && cur.length < 10 && !cur.includes(hit[0])) { cur.push(hit[0]); F.cmp = cur; render(); }
   };
   inp.addEventListener('change', add);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { F.cmp = F.cmp.filter(k => k !== b.dataset.rm); render(); });
-  const cl = document.getElementById('ex-cmp-clear'); if (cl) cl.onclick = () => { F.cmp = []; render(); };
 }
 
 function yearColour() {
@@ -393,8 +409,8 @@ const VIEWS = {
   },
 
   // top 10 makes or models: one line each across the chosen years
-  top_makes_year() { F.cmp.length ? linesByYear(i => val('make', i), ['make', 'model'], 'make', F.cmp) : linesByYear(i => val('make', i), F.make ? null : 'make', 'make'); },
-  top_models_year() { F.cmp.length ? linesByYear(i => D.cols.mm.dict[D.cols.mm.codes[i]], ['make', 'model'], 'model', F.cmp) : linesByYear(i => F.make ? val('model', i) : val('make', i) + ' ' + val('model', i), F.model ? null : 'model', 'model'); },
+  top_makes_year() { linesByYear(i => val('make', i), F.cmp.length ? ['make', 'model'] : null, 'make', cmpSelected('make')); },
+  top_models_year() { linesByYear(i => D.cols.mm.dict[D.cols.mm.codes[i]], F.cmp.length ? ['make', 'model'] : null, 'model', cmpSelected('mm')); },
 
   transmission() {
     const t = {}; let all = 0;
@@ -487,7 +503,7 @@ function linesByYear(keyOf, except, kind, pick) {
     (per[k] ||= {})[y] = (per[k][y] || 0) + D.n[i]; sum[k] = (sum[k] || 0) + D.n[i];
   }, except);
   const top = pick ? pick.slice() : Object.keys(sum).sort((a, b) => sum[b] - sum[a]).slice(0, 10);
-  const lbl = k => k.includes('|') ? cmpLabel(k) : nice(k);
+  const lbl = k => k.includes('|') ? (F.make && !F.cmp.length ? nice(k.split('|')[1]) : cmpLabel(k)) : nice(k);
   const labels = ys.map(y => +y === ty() && tm() !== 12 ? y + '*' : y);
   setHeight(400);
   chart.setOption(base({
@@ -498,7 +514,7 @@ function linesByYear(keyOf, except, kind, pick) {
     series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: 2 }, itemStyle: { color: LINE_COLORS[j] },
       data: ys.map(y => (per[k] || {})[y] || 0) }))
   }), true);
-  legend(top.map((k, j) => [lbl(k), LINE_COLORS[j]]));
+  legend([]);
   table(['#', kind === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
     top.map((k, j) => [j + 1, dot(LINE_COLORS[j]) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
   if (ys.includes(String(ty())) && tm() !== 12) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">* ${ty()} to ${LONG[tm() - 1]}.</p>`);

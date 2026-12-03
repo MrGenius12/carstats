@@ -72,12 +72,12 @@ VIEWS = {
         title="Car Registrations by Make in Ireland, by Year and County | CarStats.ie"),
     "top-10-makes-by-year": dict(
         view="top_makes_year", h1="Top 10 makes by year", years=10,
-        sub="The 10 biggest makes over the chosen years, one line each, or the makes you pick to compare.",
+        sub="The 10 biggest makes over the chosen years, one line each. Click makes below to change which are shown.",
         lead=f"How the leading makes rise and fall year by year, for any engine type, transmission or county.",
         title="Top 10 Car Makes by Year in Ireland | CarStats.ie"),
     "top-10-models-by-year": dict(
         view="top_models_year", h1="Top 10 models by year", years=10,
-        sub="The 10 biggest models over the chosen years, one line each, or the models you pick to compare.",
+        sub="The 10 biggest models over the chosen years, one line each. Click models below to change which are shown.",
         lead=f"How the best-selling models change year by year, for any make, engine type, transmission or county.",
         title="Top 10 Car Models by Year in Ireland | CarStats.ie"),
     "by-county": dict(
@@ -189,7 +189,16 @@ CSS = """
   .ex-menu a { font-size: 13px; padding: 8px 10px; border-radius: 6px; color: #c9d1d9; text-decoration: none; white-space: nowrap; }
   .ex-menu a:hover { background: #0f1419; color: #fff; }
   .ex-menu a.on { color: #4f8cff; font-weight: 600; }
-  .ex-compare { margin: -2px 0 12px; }
+  .ex-compare { margin: 8px 0 10px; }
+  .ex-pick-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b949e; margin-bottom: 6px; }
+  .ex-link { font: inherit; font-size: 12px; background: none; border: 0; color: #4f8cff; cursor: pointer; padding: 0; }
+  .ex-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ex-pk { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid #2a2f38; border-radius: 999px; background: transparent; color: #8b949e; cursor: pointer; }
+  .ex-pk i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .ex-pk.on { color: #e8eaed; background: #0f1419; }
+  .ex-pk:hover { color: #fff; border-color: #444c56; }
+  .ex-pk-in { font: inherit; font-size: 12px; height: 28px; padding: 0 10px; border: 1px dashed #2a2f38; border-radius: 999px; background: transparent; color: #e8eaed; width: 150px; }
+  .ex-pk-in:focus { outline: none; border-color: #2F6FED; border-style: solid; }
   .ex-compare:empty { display: none; }
   .ex-cmp input { font: inherit; font-size: 13px; height: 34px; padding: 0 10px; border: 1px solid #2a2f38; border-radius: 8px; background: #0f1419; color: #e8eaed; max-width: 420px; }
   .ex-cmp input:focus { outline: none; border-color: #2F6FED; }
@@ -235,11 +244,10 @@ def main():
       <div class="cv-note">Detailed data to September 2026 <span class="mk-badge">archive</span></div>
     </div>
     <div class="ex-filters" id="ex-filters"></div>
-    <div class="ex-compare" id="ex-compare"></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2 id="ex-title">{v['h1']}</h2><p class="sub"><span id="ex-period"></span>. {v['sub']}</p>
         <p class="ex-chips-label">{chips}</p><div class="cv-years" id="ex-years" aria-label="{chips}"></div>
-        <div class="cv-mini-legend" id="ex-legend"></div>{chartbox}</div>
+        <div class="ex-compare" id="ex-compare"></div><div class="cv-mini-legend" id="ex-legend"></div>{chartbox}</div>
       <div class="cv-card wide"><h2>Numbers</h2><p class="sub">For the filters above</p><div id="ex-table"></div><div style="height:6px"></div></div>
       <div class="cv-card wide"><h2>More dashboards</h2><div class="mk-others">__OTHERS__</div><div style="height:10px"></div></div>
     </div>
