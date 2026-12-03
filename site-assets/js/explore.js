@@ -140,7 +140,21 @@ function ranking(dim) {
   return col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0])).sort((a, b) => b[1] - a[1]);
 }
 const byName = (a, b) => cmpLabel(a).localeCompare(cmpLabel(b));
-function cmpSelected(dim) { return (F.cmp ? F.cmp.slice() : ranking(dim).slice(0, 10).map(r => r[0])).sort(byName); }
+function cmpOrder(dim) { return F.cmp ? F.cmp.slice() : ranking(dim).slice(0, 10).map(r => r[0]); }   // order picked
+function cmpSelected(dim) { return cmpOrder(dim).sort(byName); }                                              // order shown
+// each picked make or model keeps its colour while it stays picked; a new pick takes the first free colour
+const colourMap = new Map();
+function colourOf(dim) {
+  const order = cmpOrder(dim), keep = new Set(order);
+  for (const k of [...colourMap.keys()]) if (!keep.has(k)) colourMap.delete(k);
+  const used = new Set(colourMap.values());
+  for (const k of order) {
+    if (colourMap.has(k)) continue;
+    let j = 0; while (used.has(j)) j++;
+    colourMap.set(k, j); used.add(j);
+  }
+  return k => lineColour(colourMap.has(k) ? colourMap.get(k) : 99);
+}
 
 let pickQuery = '';
 function renderCompare() {
@@ -151,7 +165,8 @@ function renderCompare() {
   const all = ranking(dim).map(r => r[0]), sel = cmpSelected(dim), selSet = new Set(sel);
   const rest = all.filter(k => !selSet.has(k)).sort(byName);
   const what = dim === 'make' ? 'makes' : 'models';
-  const chip = (k, j) => { const on = j >= 0, c = on ? lineColour(j) : '#3a414b';
+  const col = colourOf(dim);
+  const chip = (k, j) => { const on = j >= 0, c = on ? col(k) : '#3a414b';
     return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${c}"` : ''}><i style="background:${c}"></i>${esc(cmpLabel(k))}</button>`; };
   box.innerHTML = `<div class="ex-pick-head"><span>Shown (${sel.length})${F.cmp ? '' : ': top 10'}</span>
       <span class="ex-pick-act"><button type="button" class="ex-link" data-act="top">Top 10</button><button type="button" class="ex-link" data-act="all">Select all</button><button type="button" class="ex-link" data-act="none">Clear all</button></span></div>
@@ -160,12 +175,12 @@ function renderCompare() {
       <input type="search" class="ex-pk-in" id="ex-pk-q" placeholder="Find a ${dim === 'make' ? 'make' : 'model'}…" value="${esc(pickQuery)}"></div>
     <div class="ex-pick ex-rest">${rest.map(k => chip(k, -1)).join('')}</div>`;
   box.querySelectorAll('.ex-pk').forEach(b => b.onclick = () => {
-    const k = b.dataset.k, cur = cmpSelected(dim);
+    const k = b.dataset.k, cur = cmpOrder(dim);
     F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
     render();
   });
   box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
-    F.cmp = b.dataset.act === 'top' ? null : b.dataset.act === 'all' ? all.slice() : [];
+    F.cmp = b.dataset.act === 'top' ? null : b.dataset.act === 'all' ? cmpOrder(dim).concat(all.filter(k => !cmpOrder(dim).includes(k))) : [];
     render();
   });
   const q = document.getElementById('ex-pk-q');
@@ -496,6 +511,7 @@ const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d
   '#1f6fd1', '#c4541a', '#078a6e', '#b83a6e', '#a87204', '#7a5cc9', '#9fd0ff', '#ffc999', '#9ae6c4', '#e2ccff'];
 const lineColour = j => j < LINE_COLORS.length ? LINE_COLORS[j] : '#6e7681';
 function linesByYear(keyOf, except, kind, pick) {
+  const colr = CMP() ? colourOf(CMP()) : null, cOf = (k, j) => colr ? colr(k) : lineColour(j);
   const ys = [...F.years].sort(), per = {}, sum = {}, want = pick ? new Set(pick) : null;
   each(i => {
     const k = keyOf(i); if (/UNIDENT/.test(k) || (want && !want.has(k))) return;
@@ -511,12 +527,12 @@ function linesByYear(keyOf, except, kind, pick) {
     tooltip: tip({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, order: 'valueDesc', valueFormatter: v => v == null ? '–' : fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: labels, boundaryGap: false }, axis, { splitLine: { show: false } }),
     yAxis: Object.assign({ type: 'value' }, axis),
-    series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: j < LINE_COLORS.length ? 2 : 1 }, itemStyle: { color: lineColour(j) },
+    series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: cOf(k, j) === '#6e7681' ? 1 : 2 }, itemStyle: { color: cOf(k, j) },
       data: ys.map(y => (per[k] || {})[y] || 0) }))
   }), true);
   legend([]);
   table(['#', kind === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
-    top.map((k, j) => [j + 1, dot(lineColour(j)) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
+    top.map((k, j) => [j + 1, dot(cOf(k, j)) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
   if (ys.includes(String(ty())) && tm() !== 12) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">* ${ty()} to ${LONG[tm() - 1]}.</p>`);
 }
 
