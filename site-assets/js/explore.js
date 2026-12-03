@@ -674,10 +674,12 @@ function panel(c, all) {
   pchart.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 200, grid: { left: 40, right: 6, top: 8, bottom: 22 },
     tooltip: tip({ trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: years.map(y => +y === ty() && tm() !== 12 ? y + '*' : y) }, axis, { splitLine: { show: false } }),
-    yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis),
+    yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis, { axisLabel: Object.assign({}, axis.axisLabel, { formatter: kfmt }) }),
     series: [{ type: 'bar', barMaxWidth: 18, name: k, data: years.map(y => ({ value: byYear[y], itemStyle: { color: ys.has(+y) ? '#e76624' : '#2f4a6e', borderRadius: [3, 3, 0, 0] } })) }] });
 }
 
+
+const kfmt = v => v >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? +(v / 1e3).toFixed(1) + 'k' : v;
 
 /* details card for the make, model or county in the filters (all views but the map and the comparisons) */
 let dchart;
@@ -743,7 +745,7 @@ function detail() {
   dchart.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 200, grid: { left: 44, right: 6, top: 8, bottom: 22 },
     tooltip: tip({ trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: years.map(y => +y === ty() && tm() !== 12 ? y + '*' : y) }, axis, { splitLine: { show: false } }),
-    yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis),
+    yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis, { axisLabel: Object.assign({}, axis.axisLabel, { formatter: kfmt }) }),
     series: [{ type: 'bar', barMaxWidth: 18, data: years.map(y => ({ value: byYear[y], itemStyle: { color: ys.has(+y) ? '#e76624' : '#2f4a6e', borderRadius: [3, 3, 0, 0] } })) }] });
 }
 
