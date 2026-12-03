@@ -77,7 +77,7 @@ VIEWS = {
         title="Top 10 Car Makes by Year in Ireland | CarStats.ie"),
     "top-10-models-by-year": dict(
         view="top_models_year", h1="Top 10 models by year", years=10,
-        sub="One line per model: the top 10 to start with. Add or remove models below, as many as you like.",
+        sub="Pick makes, then the models of those makes to show, as many as you like. To start with: the top 10 models.",
         lead=f"How the best-selling models change year by year, for any make, engine type, transmission or county.",
         title="Top 10 Car Models by Year in Ireland | CarStats.ie"),
     "by-county": dict(
@@ -193,6 +193,8 @@ CSS = """
   .ex-pick-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #8b949e; margin-bottom: 6px; }
   .ex-link { font: inherit; font-size: 12px; background: none; border: 0; color: #4f8cff; cursor: pointer; padding: 0; }
   .ex-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ex-pick-group + .ex-pick-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid #232a33; }
+  .ex-pick-head b { color: #e8eaed; font-weight: 600; }
   .ex-rest { max-height: 168px; overflow-y: auto; padding: 2px 2px 4px 0; }
   .ex-pick-act { display: inline-flex; gap: 14px; }
   .ex-pk { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid #2a2f38; border-radius: 999px; background: transparent; color: #8b949e; cursor: pointer; }

@@ -66,7 +66,8 @@ async function load(seg) {
 /* ---------- filters and URL ---------- */
 function readUrl() {
   const p = new URLSearchParams(location.search);
-  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month', cmp: p.get('cmp') === '-' ? [] : p.get('cmp') ? [...new Set(p.get('cmp').split(',').filter(Boolean))] : null };
+  const f = { seg: SEGS[p.get('type')] ? p.get('type') : 'new', years: null, month: +p.get('month') || 0, top: [10, 30, 50, 100].includes(+p.get('top')) ? +p.get('top') : TOPDEF(), sel: TILES[p.get('sel')] ? p.get('sel') : '', by: ['month', 'quarter', 'year'].includes(p.get('by')) ? p.get('by') : 'month', cmp: p.get('cmp') === '-' ? [] : p.get('cmp') ? [...new Set(p.get('cmp').split(',').filter(Boolean))] : null,
+    cmpMakes: p.get('makes') === '-' ? [] : p.get('makes') ? [...new Set(p.get('makes').split(',').filter(Boolean))] : null };
   for (const d of DIMS) f[d.key] = p.get(d.key === 'transmission' ? 'tr' : d.key) || '';
   if (p.get('years')) f.years = new Set(p.get('years').split(',').filter(Boolean));
   return f;
@@ -81,6 +82,7 @@ function writeUrl() {
   if (RANKED.includes(VIEW) && F.top !== TOPDEF()) u.searchParams.set('top', F.top);
   if (VIEW === 'map' && F.sel) u.searchParams.set('sel', F.sel);
   if (VIEW === 'over_time' && F.by !== 'month') u.searchParams.set('by', F.by);
+  if (CMP() === 'mm' && F.cmpMakes) u.searchParams.set('makes', F.cmpMakes.length ? F.cmpMakes.join(',') : '-');
   if (CMP() && F.cmp) u.searchParams.set('cmp', F.cmp.length ? F.cmp.join(',') : '-');
   history.replaceState(null, '', u);
 }
@@ -140,7 +142,19 @@ function ranking(dim) {
   return col.dict.map((k, c) => [k, cnt[c]]).filter(r => r[1] > 0 && !/UNIDENT/.test(r[0])).sort((a, b) => b[1] - a[1]);
 }
 const byName = (a, b) => cmpLabel(a).localeCompare(cmpLabel(b));
-function cmpOrder(dim) { return F.cmp ? F.cmp.slice() : ranking(dim).slice(0, 10).map(r => r[0]); }   // order picked
+function makesPicked() {
+  return F.cmpMakes ? F.cmpMakes.slice() : [...new Set(ranking('mm').slice(0, 10).map(r => r[0].split('|')[0]))];
+}
+function rankIn(dim) {   // for models, only those of the picked makes
+  const r = ranking(dim);
+  if (dim !== 'mm') return r;
+  const mk = new Set(makesPicked());
+  return r.filter(x => mk.has(x[0].split('|')[0]));
+}
+function cmpOrder(dim) {
+  if (dim === 'mm') { const mk = new Set(makesPicked()); if (F.cmp) return F.cmp.filter(k => mk.has(k.split('|')[0])); }
+  return F.cmp ? F.cmp.slice() : rankIn(dim).slice(0, 10).map(r => r[0]);
+}
 function cmpSelected(dim) { return cmpOrder(dim).sort(byName); }                                              // order shown
 // each picked make or model keeps its colour while it stays picked; a new pick takes the first free colour
 const colourMap = new Map();
@@ -156,36 +170,50 @@ function colourOf(dim) {
   return k => lineColour(colourMap.has(k) ? colourMap.get(k) : 99);
 }
 
-let pickQuery = '';
+const pickQuery = {};
+function picker(box, o) {
+  // o: { id, what, all, sel (sorted), colour(k) or null, toggle(k), act(name), label(k), hint }
+  const selSet = new Set(o.sel), rest = o.all.filter(k => !selSet.has(k)).sort(byName);
+  const chip = (k, on) => { const c = on ? (o.colour ? o.colour(k) : '#2F6FED') : '#3a414b';
+    return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${c}"` : ''}><i style="background:${c}"></i>${esc(o.label(k))}</button>`; };
+  const q = pickQuery[o.id] || '';
+  const div = document.createElement('div');
+  div.className = 'ex-pick-group';
+  div.innerHTML = `<div class="ex-pick-head"><span><b>${o.title}</b> · shown (${o.sel.length})${o.hint ? ': ' + o.hint : ''}</span>
+      <span class="ex-pick-act">${o.top ? '<button type="button" class="ex-link" data-act="top">Top 10</button>' : ''}<button type="button" class="ex-link" data-act="all">Select all</button><button type="button" class="ex-link" data-act="none">Clear all</button></span></div>
+    <div class="ex-pick">${o.sel.map(k => chip(k, true)).join('') || `<span class="ex-cmp-hint">Nothing selected. Pick ${o.what} below.</span>`}</div>
+    <div class="ex-pick-head" style="margin-top:8px"><span>Other ${o.what} (${rest.length}), click to add</span>
+      <input type="search" class="ex-pk-in" placeholder="Find…" value="${esc(q)}"></div>
+    <div class="ex-pick ex-rest">${rest.map(k => chip(k, false)).join('') || `<span class="ex-cmp-hint">${o.empty || 'None left.'}</span>`}</div>`;
+  box.appendChild(div);
+  div.querySelectorAll('.ex-pk').forEach(b => b.onclick = () => o.toggle(b.dataset.k));
+  div.querySelectorAll('[data-act]').forEach(b => b.onclick = () => o.act(b.dataset.act));
+  const inp = div.querySelector('.ex-pk-in');
+  const filter = () => { pickQuery[o.id] = inp.value.trim().toLowerCase(); div.querySelectorAll('.ex-rest .ex-pk').forEach(b => { b.style.display = !pickQuery[o.id] || b.textContent.toLowerCase().includes(pickQuery[o.id]) ? '' : 'none'; }); };
+  inp.addEventListener('input', filter); filter();
+}
+
 function renderCompare() {
   const box = document.getElementById('ex-compare');
   if (!box) return;
   const dim = CMP();
-  if (!dim || !D.cols[dim]) { box.innerHTML = ''; return; }
-  const all = ranking(dim).map(r => r[0]), sel = cmpSelected(dim), selSet = new Set(sel);
-  const rest = all.filter(k => !selSet.has(k)).sort(byName);
-  const what = dim === 'make' ? 'makes' : 'models';
-  const col = colourOf(dim);
-  const chip = (k, j) => { const on = j >= 0, c = on ? col(k) : '#3a414b';
-    return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${c}"` : ''}><i style="background:${c}"></i>${esc(cmpLabel(k))}</button>`; };
-  box.innerHTML = `<div class="ex-pick-head"><span>Shown (${sel.length})${F.cmp ? '' : ': top 10'}</span>
-      <span class="ex-pick-act"><button type="button" class="ex-link" data-act="top">Top 10</button><button type="button" class="ex-link" data-act="all">Select all</button><button type="button" class="ex-link" data-act="none">Clear all</button></span></div>
-    <div class="ex-pick">${sel.map((k, j) => chip(k, j)).join('') || `<span class="ex-cmp-hint">Nothing selected. Pick ${what} below.</span>`}</div>
-    <div class="ex-pick-head" style="margin-top:10px"><span>Other ${what} (${rest.length}), click to add</span>
-      <input type="search" class="ex-pk-in" id="ex-pk-q" placeholder="Find a ${dim === 'make' ? 'make' : 'model'}…" value="${esc(pickQuery)}"></div>
-    <div class="ex-pick ex-rest">${rest.map(k => chip(k, -1)).join('')}</div>`;
-  box.querySelectorAll('.ex-pk').forEach(b => b.onclick = () => {
-    const k = b.dataset.k, cur = cmpOrder(dim);
-    F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
-    render();
-  });
-  box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
-    F.cmp = b.dataset.act === 'top' ? null : b.dataset.act === 'all' ? cmpOrder(dim).concat(all.filter(k => !cmpOrder(dim).includes(k))) : [];
-    render();
-  });
-  const q = document.getElementById('ex-pk-q');
-  const filter = () => { pickQuery = q.value.trim().toLowerCase(); box.querySelectorAll('.ex-rest .ex-pk').forEach(b => { b.style.display = !pickQuery || b.textContent.toLowerCase().includes(pickQuery) ? '' : 'none'; }); };
-  q.addEventListener('input', filter); filter();
+  box.innerHTML = '';
+  if (!dim || !D.cols[dim]) return;
+  if (dim === 'mm') {
+    const allMakes = ranking('make').map(r => r[0]);
+    const mk = makesPicked().sort(byName);
+    picker(box, { id: 'makes', title: 'Makes', what: 'makes', all: allMakes, sel: mk, colour: null, label: cmpLabel,
+      toggle: k => { const cur = makesPicked(); F.cmpMakes = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
+      act: a => { F.cmpMakes = a === 'all' ? allMakes.slice() : []; if (a === 'none') F.cmp = []; render(); } });
+    if (!mk.length) return;
+  }
+  const all = rankIn(dim).map(r => r[0]), sel = cmpSelected(dim), col = colourOf(dim);
+  const showMake = dim === 'mm' && makesPicked().length > 1;
+  picker(box, { id: dim, title: dim === 'make' ? 'Makes' : 'Models', what: dim === 'make' ? 'makes' : 'models', all, sel, colour: col, top: true,
+    hint: F.cmp ? '' : 'top 10', empty: dim === 'mm' ? 'All models of these makes are shown.' : '',
+    label: k => k.includes('|') && !showMake ? nice(k.split('|')[1]) : cmpLabel(k),
+    toggle: k => { const cur = cmpOrder(dim); F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
+    act: a => { F.cmp = a === 'top' ? null : a === 'all' ? cmpOrder(dim).concat(all.filter(k => !cmpOrder(dim).includes(k))) : []; render(); } });
 }
 
 function yearColour() {
@@ -508,7 +536,7 @@ function shareBars(keyOf, keys, label, head, except) {
 }
 
 const LINE_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea', '#6fb7ff', '#f2a65a', '#62d2a2', '#c9a0ff',
-  '#1f6fd1', '#c4541a', '#078a6e', '#b83a6e', '#a87204', '#7a5cc9', '#9fd0ff', '#ffc999', '#9ae6c4', '#e2ccff'];
+  '#f85149', '#3fb950', '#ffd33d', '#56d4dd', '#ff9bce', '#b083f0', '#e8eaed', '#c69026', '#8ddb8c', '#ffa198'];
 const lineColour = j => j < LINE_COLORS.length ? LINE_COLORS[j] : '#6e7681';
 function linesByYear(keyOf, except, kind, pick) {
   const colr = CMP() ? colourOf(CMP()) : null, cOf = (k, j) => colr ? colr(k) : lineColour(j);
