@@ -130,7 +130,9 @@ function renderFilters() {
   if (RANKED.includes(VIEW)) {
     html = `<label class="ex-f"><span>Show</span><select data-k="top">${[10, 30, 50, 100].map(n => `<option value="${n}"${n === F.top ? ' selected' : ''}>Top ${n}</option>`).join('')}</select></label>` + html;
   }
-  document.getElementById('ex-filters').innerHTML = html + '<button type="button" class="ex-reset" id="ex-reset">Reset filters</button>';
+  const cc = compareControls();
+  document.getElementById('ex-filters').innerHTML = cc.html + html + '<button type="button" class="ex-reset" id="ex-reset">Reset filters</button>';
+  wireMultiSelects(cc.handlers);
   renderCompare();
 }
 
@@ -170,51 +172,65 @@ function colourOf(dim) {
   return k => lineColour(colourMap.has(k) ? colourMap.get(k) : 99);
 }
 
-const pickQuery = {};
-function picker(box, o) {
-  // o: { id, what, all, sel (sorted), colour(k) or null, toggle(k), act(name), label(k), hint }
-  const selSet = new Set(o.sel), rest = o.all.filter(k => !selSet.has(k)).sort(byName);
-  const chip = (k, on) => { const c = on ? (o.colour ? o.colour(k) : '#2F6FED') : '#3a414b';
-    return `<button type="button" class="ex-pk${on ? ' on' : ''}" data-k="${esc(k)}" aria-pressed="${on}"${on ? ` style="border-color:${c}"` : ''}><i style="background:${c}"></i>${esc(o.label(k))}</button>`; };
-  const q = pickQuery[o.id] || '';
-  const div = document.createElement('div');
-  div.className = 'ex-pick-group';
-  div.innerHTML = `<div class="ex-pick-head"><span><b>${o.title}</b> · shown (${o.sel.length})${o.hint ? ': ' + o.hint : ''}</span>
-      <span class="ex-pick-act">${o.top ? '<button type="button" class="ex-link" data-act="top">Top 10</button>' : ''}<button type="button" class="ex-link" data-act="all">Select all</button><button type="button" class="ex-link" data-act="none">Clear all</button></span></div>
-    <div class="ex-pick">${o.sel.map(k => chip(k, true)).join('') || `<span class="ex-cmp-hint">Nothing selected. Pick ${o.what} below.</span>`}</div>
-    <div class="ex-pick-head" style="margin-top:8px"><span>Other ${o.what} (${rest.length}), click to add</span>
-      <input type="search" class="ex-pk-in" placeholder="Find…" value="${esc(q)}"></div>
-    <div class="ex-pick ex-rest">${rest.map(k => chip(k, false)).join('') || `<span class="ex-cmp-hint">${o.empty || 'None left.'}</span>`}</div>`;
-  box.appendChild(div);
-  div.querySelectorAll('.ex-pk').forEach(b => b.onclick = () => o.toggle(b.dataset.k));
-  div.querySelectorAll('[data-act]').forEach(b => b.onclick = () => o.act(b.dataset.act));
-  const inp = div.querySelector('.ex-pk-in');
-  const filter = () => { pickQuery[o.id] = inp.value.trim().toLowerCase(); div.querySelectorAll('.ex-rest .ex-pk').forEach(b => { b.style.display = !pickQuery[o.id] || b.textContent.toLowerCase().includes(pickQuery[o.id]) ? '' : 'none'; }); };
-  inp.addEventListener('input', filter); filter();
+// multi-select dropdowns with checkboxes (Make, Model) for the comparison dashboards
+let msOpen = null; const msQuery = {}; const msScroll = {};
+function multiSelect(o) {
+  // o: { id, label, all (keys), sel (keys), name(k), count(k), top (bool), toggle(k), act(a) }
+  const selSet = new Set(o.sel);
+  const sorted = o.sel.slice().sort(byName).concat(o.all.filter(k => !selSet.has(k)).sort(byName));
+  const summary = !o.sel.length ? 'None' : o.sel.length === o.all.length && o.all.length > 1 ? 'All' :
+    o.sel.slice().sort(byName).slice(0, 2).map(o.name).join(', ') + (o.sel.length > 2 ? ' +' + (o.sel.length - 2) : '');
+  return `<div class="ex-f ex-ms" data-ms="${o.id}"><span>${o.label} (${o.sel.length})</span>
+    <button type="button" class="ex-ms-btn" aria-expanded="${msOpen === o.id}">${esc(summary)}</button>
+    <div class="ex-ms-pop"${msOpen === o.id ? '' : ' hidden'}>
+      <input type="search" class="ex-ms-q" placeholder="Find…" value="${esc(msQuery[o.id] || '')}">
+      <div class="ex-ms-act">${o.top ? '<button type="button" data-act="top">Top 10</button>' : ''}<button type="button" data-act="all">All</button><button type="button" data-act="none">Clear</button></div>
+      <div class="ex-ms-list">${sorted.map(k => `<label${selSet.has(k) ? ' class="on"' : ''}><input type="checkbox" value="${esc(k)}"${selSet.has(k) ? ' checked' : ''}>${o.dot && selSet.has(k) ? `<i style="background:${o.dot(k)}"></i>` : ''}<span>${esc(o.name(k))}</span><em>${fmt(o.count(k))}</em></label>`).join('') || '<p>None</p>'}</div>
+    </div></div>`;
 }
+function wireMultiSelects(handlers) {
+  document.querySelectorAll('.ex-ms').forEach(el => {
+    const id = el.dataset.ms, h = handlers[id]; if (!h) return;
+    const pop = el.querySelector('.ex-ms-pop'), list = el.querySelector('.ex-ms-list'), q = el.querySelector('.ex-ms-q');
+    el.querySelector('.ex-ms-btn').onclick = e => { e.stopPropagation(); msOpen = msOpen === id ? null : id; document.querySelectorAll('.ex-ms-pop').forEach(p => p.hidden = true); pop.hidden = msOpen !== id; if (!pop.hidden) q.focus(); };
+    pop.onclick = e => e.stopPropagation();
+    if (msScroll[id]) list.scrollTop = msScroll[id];
+    list.onscroll = () => { msScroll[id] = list.scrollTop; };
+    list.querySelectorAll('input').forEach(c => c.onchange = () => h.toggle(c.value));
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { msScroll[id] = 0; h.act(b.dataset.act); });
+    const filter = () => { msQuery[id] = q.value.trim().toLowerCase(); list.querySelectorAll('label').forEach(l => { l.style.display = !msQuery[id] || l.textContent.toLowerCase().includes(msQuery[id]) ? '' : 'none'; }); };
+    q.oninput = filter; filter();
+    if (msOpen === id) { q.focus(); const v = q.value; q.value = ''; q.value = v; }
+  });
+}
+document.addEventListener('click', () => { if (msOpen) { msOpen = null; document.querySelectorAll('.ex-ms-pop').forEach(p => p.hidden = true); document.querySelectorAll('.ex-ms-btn').forEach(b => b.setAttribute('aria-expanded', 'false')); } });
 
-function renderCompare() {
-  const box = document.getElementById('ex-compare');
-  if (!box) return;
-  const dim = CMP();
-  box.innerHTML = '';
-  if (!dim || !D.cols[dim]) return;
-  if (dim === 'mm') {
-    const allMakes = ranking('make').map(r => r[0]);
-    const mk = makesPicked().sort(byName);
-    picker(box, { id: 'makes', title: 'Makes', what: 'makes', all: allMakes, sel: mk, colour: null, label: cmpLabel,
+function compareControls() {
+  const dim = CMP(); if (!dim || !D.cols[dim]) return { html: '', handlers: {} };
+  const cnt = d => { const m = new Map(); ranking(d).forEach(([k, v]) => m.set(k, v)); return k => m.get(k) || 0; };
+  const handlers = {};
+  let html = '';
+  if (dim === 'make') {
+    const all = ranking('make').map(r => r[0]), c = cnt('make'), col = colourOf('make');
+    html = multiSelect({ id: 'make', label: 'Makes', all, sel: cmpSelected('make'), name: cmpLabel, count: c, top: true, dot: col });
+    handlers.make = {
+      toggle: k => { const cur = cmpOrder('make'); F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
+      act: a => { F.cmp = a === 'top' ? null : a === 'all' ? cmpOrder('make').concat(all.filter(k => !cmpOrder('make').includes(k))) : []; render(); } };
+  } else {
+    const allMakes = ranking('make').map(r => r[0]), cm = cnt('make');
+    html = multiSelect({ id: 'makes', label: 'Makes', all: allMakes, sel: makesPicked(), name: cmpLabel, count: cm });
+    handlers.makes = {
       toggle: k => { const cur = makesPicked(); F.cmpMakes = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
-      act: a => { F.cmpMakes = a === 'all' ? allMakes.slice() : []; if (a === 'none') F.cmp = []; render(); } });
-    if (!mk.length) return;
+      act: a => { F.cmpMakes = a === 'all' ? allMakes.slice() : []; render(); } };
+    const all = rankIn('mm').map(r => r[0]), c = cnt('mm'), col = colourOf('mm'), many = makesPicked().length > 1;
+    html += multiSelect({ id: 'models', label: 'Models', all, sel: cmpSelected('mm'), name: k => many ? cmpLabel(k) : nice(k.split('|')[1]), count: c, top: true, dot: col });
+    handlers.models = {
+      toggle: k => { const cur = cmpOrder('mm'); F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
+      act: a => { F.cmp = a === 'top' ? null : a === 'all' ? cmpOrder('mm').concat(all.filter(k => !cmpOrder('mm').includes(k))) : []; render(); } };
   }
-  const all = rankIn(dim).map(r => r[0]), sel = cmpSelected(dim), col = colourOf(dim);
-  const showMake = dim === 'mm' && makesPicked().length > 1;
-  picker(box, { id: dim, title: dim === 'make' ? 'Makes' : 'Models', what: dim === 'make' ? 'makes' : 'models', all, sel, colour: col, top: true,
-    hint: F.cmp ? '' : 'top 10', empty: dim === 'mm' ? 'All models of these makes are shown.' : '',
-    label: k => k.includes('|') && !showMake ? nice(k.split('|')[1]) : cmpLabel(k),
-    toggle: k => { const cur = cmpOrder(dim); F.cmp = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); render(); },
-    act: a => { F.cmp = a === 'top' ? null : a === 'all' ? cmpOrder(dim).concat(all.filter(k => !cmpOrder(dim).includes(k))) : []; render(); } });
+  return { html, handlers };
 }
+function renderCompare() { const box = document.getElementById('ex-compare'); if (box) box.innerHTML = ''; }
 
 function yearColour() {
   const sel = [...F.years].sort().reverse();
@@ -558,7 +574,7 @@ function linesByYear(keyOf, except, kind, pick) {
     series: top.map((k, j) => ({ name: lbl(k), type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: cOf(k, j) === '#6e7681' ? 1 : 2 }, itemStyle: { color: cOf(k, j) },
       data: ys.map(y => (per[k] || {})[y] || 0) }))
   }), true);
-  legend([]);
+  legend(top.map((k, j) => [lbl(k), cOf(k, j)]));
   table(['#', kind === 'make' ? 'Make' : 'Model', ...ys.slice().reverse().slice(0, 6).map(y => +y === ty() && tm() !== 12 ? y + '*' : y), 'Total'],
     top.map((k, j) => [j + 1, dot(cOf(k, j)) + esc(lbl(k)), ...ys.slice().reverse().slice(0, 6).map(y => fmt((per[k] || {})[y] || 0)), fmt(sum[k])]), 'ex-rank');
   if (ys.includes(String(ty())) && tm() !== 12) document.getElementById('ex-table').insertAdjacentHTML('beforeend', `<p class="sub">* ${ty()} to ${LONG[tm() - 1]}.</p>`);
@@ -665,6 +681,7 @@ async function init() {
   document.getElementById('ex-filters').addEventListener('click', e => {
     if (e.target.id !== 'ex-reset') return;
     for (const d of DIMS) F[d.key] = '';
+    if (CMP()) { F.cmp = null; F.cmpMakes = null; }
     render();
   });
   document.getElementById('ex-years').addEventListener('click', e => {
