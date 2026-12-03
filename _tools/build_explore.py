@@ -105,6 +105,36 @@ for v in VIEWS.values():
     v["desc"] = v["lead"] + " SIMI data from 2010 to September 2026."
     v["lead"] += " Detailed data to September 2026."
 
+GROUPS = [
+    ("Trends over time", ["monthly-trends-by-year", "registrations-over-time", "cumulative-trends-by-year", "same-month-by-year", "cumulative-month-by-year"]),
+    ("Makes and models", ["by-make", "top-10-makes-by-year", "top-30-models", "top-10-models-by-year"]),
+    ("Engine and transmission", ["by-engine-type", "engine-type-by-year", "by-transmission", "transmission-type-by-year"]),
+    ("Geography", ["map-view", "by-county", "engine-type-by-county"]),
+]
+
+
+TABS_JS = """<script>
+document.querySelectorAll('.ex-tab').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.ex-tab').forEach(o => { if (o !== d) o.open = false; }); }));
+document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) document.querySelectorAll('.ex-tab[open]').forEach(d => d.open = false); });
+// carry the filters to the next dashboard (not the view-specific ones)
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="/explore/"]'); if (!a || a.classList.contains('ex-home')) return;
+  const p = new URLSearchParams(location.search); ['top', 'month', 'by', 'sel', 'years'].forEach(k => p.delete(k));
+  const q = p.toString(); if (q) { e.preventDefault(); location.href = a.getAttribute('href').split('?')[0] + '?' + q; }
+});
+</script>
+"""
+
+
+def tabs(current):
+    out = []
+    for title, slugs in GROUPS:
+        on = current in slugs
+        items = "".join(f'<a href="/explore/{sl}/"{" class=\"on\" aria-current=\"page\"" if sl == current else ""}>{VIEWS[sl]["h1"]}</a>' for sl in slugs)
+        out.append(f'<details class="ex-tab{" on" if on else ""}"><summary>{title}</summary><div class="ex-menu">{items}</div></details>')
+    return '<nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a>' + "".join(out) + "</nav>"
+
+
 CSS = """
   .ex-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; margin: 0 0 12px; }
   .ex-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #8b949e; }
@@ -139,6 +169,18 @@ CSS = """
   .ex-p-links a { color: #4f8cff; text-decoration: none; }
   .ex-p-links a:hover { text-decoration: underline; }
   @media (max-width: 800px) { .ex-mapwrap { grid-template-columns: minmax(0, 1fr); } }
+  .ex-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; align-items: center; }
+  .ex-tabs > a.ex-home, .ex-tab > summary { font-size: 13px; padding: 7px 12px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; cursor: pointer; list-style: none; text-decoration: none; user-select: none; }
+  .ex-tab > summary::-webkit-details-marker { display: none; }
+  .ex-tab > summary::after { content: " ▾"; color: #8b949e; }
+  .ex-tab.on > summary { background: #2F6FED; border-color: #2F6FED; color: #fff; }
+  .ex-tab.on > summary::after { color: #dbe6ff; }
+  .ex-tabs > a.ex-home:hover, .ex-tab > summary:hover { border-color: #2F6FED; color: #fff; }
+  .ex-tab { position: relative; }
+  .ex-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 230px; background: #161b22; border: 1px solid #2a2f38; border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: flex; flex-direction: column; }
+  .ex-menu a { font-size: 13px; padding: 8px 10px; border-radius: 6px; color: #c9d1d9; text-decoration: none; white-space: nowrap; }
+  .ex-menu a:hover { background: #0f1419; color: #fff; }
+  .ex-menu a.on { color: #4f8cff; font-weight: 600; }
   .ex-chips-label { font-size: 12px; color: #8b949e; margin: 8px 0 4px; }
   .cv-table.ex-rank td:first-child { color: #8b949e; }
   .ex-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
@@ -164,6 +206,7 @@ def main():
                     if v["view"] == "map" else '<div class="cv-chart" id="ex-chart" style="height:380px"></div>')
         chips = "Years to compare" if v["view"] in ("monthly", "cumulative") else "Years included"
         body = f"""<div class="cv-wrap" id="dashboard">
+    {tabs(slug)}
     <div class="cv-bar">
       <div class="cv-seg" id="ex-seg" role="tablist" aria-label="Data set">{segbtn}</div>
       <span id="ex-status"></span>
@@ -187,7 +230,8 @@ def main():
         s = set_body(s, body)
         s = s.replace("</body>", '<script src="/site-assets/js/echarts-5.5.1.min.js"></script>\n'
                                  f'<script>window.EXPLORE = {json.dumps({"view": v["view"], "segs": segs, "defaultYears": v["years"]})};</script>\n'
-                                 f'<script type="module" src="/site-assets/js/explore.js?v={jsv}"></script>\n</body>', 1)
+                                 f'<script type="module" src="/site-assets/js/explore.js?v={jsv}"></script>\n'
+                                 + TABS_JS + '</body>', 1)
         os.makedirs(os.path.join(BASE, "explore", slug), exist_ok=True)
         open(os.path.join(BASE, "explore", slug, "index.html"), "w", encoding="utf-8", newline="\n").write(s)
         print("built /explore/" + slug + "/")
