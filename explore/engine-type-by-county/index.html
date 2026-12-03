@@ -846,6 +846,9 @@
   .ex-chip button:hover { color: #fff; }
   .ex-chips .ex-reset { height: 26px; font-size: 12px; }
   .ex-cmp-hint { font-size: 12px; color: #6e7681; }
+  .ex-keep { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #8b949e; margin-left: auto; cursor: pointer; user-select: none; }
+  .ex-keep input { accent-color: #2F6FED; width: 15px; height: 15px; cursor: pointer; }
+  @media (max-width: 700px) { .ex-keep { margin-left: 0; width: 100%; } }
   .ex-chips-label { font-size: 12px; color: #8b949e; margin: 8px 0 4px; }
   .cv-table.ex-rank td:first-child { color: #8b949e; }
   .ex-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
@@ -920,7 +923,7 @@
   </div>
 
   <div class="cv-wrap" id="dashboard">
-    <nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a><details class="ex-tab"><summary>Trends over time</summary><div class="ex-menu"><a href="/explore/monthly-trends-by-year/">Monthly trends by year</a><a href="/explore/registrations-over-time/">Registrations over time</a><a href="/explore/cumulative-trends-by-year/">Cumulative trends by year</a><a href="/explore/same-month-by-year/">Same month by year</a><a href="/explore/cumulative-month-by-year/">Year to date by year</a></div></details><details class="ex-tab"><summary>Makes and models</summary><div class="ex-menu"><a href="/explore/by-make/">Registrations by make</a><a href="/explore/top-10-makes-by-year/">Top 10 makes by year</a><a href="/explore/top-30-models/">Top models</a><a href="/explore/top-10-models-by-year/">Top 10 models by year</a></div></details><details class="ex-tab"><summary>Engine and transmission</summary><div class="ex-menu"><a href="/explore/by-engine-type/">Registrations by engine type</a><a href="/explore/engine-type-by-year/">Engine type by year</a><a href="/explore/by-transmission/">Manual or automatic</a><a href="/explore/transmission-type-by-year/">Transmission by year</a></div></details><details class="ex-tab on"><summary>Geography</summary><div class="ex-menu"><a href="/explore/map-view/">Map of Ireland by county</a><a href="/explore/by-county/">Registrations by county</a><a href="/explore/engine-type-by-county/" class="on" aria-current="page">Engine type by county</a></div></details></nav>
+    <nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a><details class="ex-tab"><summary>Trends over time</summary><div class="ex-menu"><a href="/explore/monthly-trends-by-year/">Monthly trends by year</a><a href="/explore/registrations-over-time/">Registrations over time</a><a href="/explore/cumulative-trends-by-year/">Cumulative trends by year</a><a href="/explore/same-month-by-year/">Same month by year</a><a href="/explore/cumulative-month-by-year/">Year to date by year</a></div></details><details class="ex-tab"><summary>Makes and models</summary><div class="ex-menu"><a href="/explore/by-make/">Registrations by make</a><a href="/explore/top-10-makes-by-year/">Top 10 makes by year</a><a href="/explore/top-30-models/">Top models</a><a href="/explore/top-10-models-by-year/">Top 10 models by year</a></div></details><details class="ex-tab"><summary>Engine and transmission</summary><div class="ex-menu"><a href="/explore/by-engine-type/">Registrations by engine type</a><a href="/explore/engine-type-by-year/">Engine type by year</a><a href="/explore/by-transmission/">Manual or automatic</a><a href="/explore/transmission-type-by-year/">Transmission by year</a></div></details><details class="ex-tab on"><summary>Geography</summary><div class="ex-menu"><a href="/explore/map-view/">Map of Ireland by county</a><a href="/explore/by-county/">Registrations by county</a><a href="/explore/engine-type-by-county/" class="on" aria-current="page">Engine type by county</a></div></details><label class="ex-keep" title="Carry make, model, engine type, transmission, county and data set to the next dashboard"><input type="checkbox" id="ex-keep"> Keep filters when switching</label></nav>
     <div class="cv-bar">
       <div class="cv-seg" id="ex-seg" role="tablist" aria-label="Data set"><button role="tab" data-seg="new" class="on">New cars</button><button role="tab" data-seg="used">Used imports</button></div>
       <span id="ex-status"></span>
@@ -1143,9 +1146,15 @@
 <script>
 document.querySelectorAll('.ex-tab').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.ex-tab').forEach(o => { if (o !== d) o.open = false; }); }));
 document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) document.querySelectorAll('.ex-tab[open]').forEach(d => d.open = false); });
-// carry the filters to the next dashboard (not the view-specific ones)
+// keep filters when switching dashboards: only when the box is ticked (remembered in this browser)
+(function () {
+  const box = document.getElementById('ex-keep'); if (!box) return;
+  try { box.checked = localStorage.getItem('cs-keep-filters') === '1'; } catch (e) {}
+  box.addEventListener('change', () => { try { localStorage.setItem('cs-keep-filters', box.checked ? '1' : '0'); } catch (e) {} });
+})();
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="/explore/"]'); if (!a || a.classList.contains('ex-home')) return;
+  const keep = document.getElementById('ex-keep'); if (!keep || !keep.checked) return;
   const p = new URLSearchParams(location.search); ['top', 'month', 'by', 'sel', 'years'].forEach(k => p.delete(k));
   const q = p.toString(); if (q) { e.preventDefault(); location.href = a.getAttribute('href').split('?')[0] + '?' + q; }
 });

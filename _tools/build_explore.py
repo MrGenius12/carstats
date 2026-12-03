@@ -116,9 +116,15 @@ GROUPS = [
 TABS_JS = """<script>
 document.querySelectorAll('.ex-tab').forEach(d => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.ex-tab').forEach(o => { if (o !== d) o.open = false; }); }));
 document.addEventListener('click', e => { if (!e.target.closest('.ex-tab')) document.querySelectorAll('.ex-tab[open]').forEach(d => d.open = false); });
-// carry the filters to the next dashboard (not the view-specific ones)
+// keep filters when switching dashboards: only when the box is ticked (remembered in this browser)
+(function () {
+  const box = document.getElementById('ex-keep'); if (!box) return;
+  try { box.checked = localStorage.getItem('cs-keep-filters') === '1'; } catch (e) {}
+  box.addEventListener('change', () => { try { localStorage.setItem('cs-keep-filters', box.checked ? '1' : '0'); } catch (e) {} });
+})();
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="/explore/"]'); if (!a || a.classList.contains('ex-home')) return;
+  const keep = document.getElementById('ex-keep'); if (!keep || !keep.checked) return;
   const p = new URLSearchParams(location.search); ['top', 'month', 'by', 'sel', 'years'].forEach(k => p.delete(k));
   const q = p.toString(); if (q) { e.preventDefault(); location.href = a.getAttribute('href').split('?')[0] + '?' + q; }
 });
@@ -132,7 +138,9 @@ def tabs(current):
         on = current in slugs
         items = "".join(f'<a href="/explore/{sl}/"{" class=\"on\" aria-current=\"page\"" if sl == current else ""}>{VIEWS[sl]["h1"]}</a>' for sl in slugs)
         out.append(f'<details class="ex-tab{" on" if on else ""}"><summary>{title}</summary><div class="ex-menu">{items}</div></details>')
-    return '<nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a>' + "".join(out) + "</nav>"
+    return ('<nav class="ex-tabs" aria-label="Explore dashboards"><a class="ex-home" href="/explore/">All dashboards</a>' + "".join(out)
+            + '<label class="ex-keep" title="Carry make, model, engine type, transmission, county and data set to the next dashboard">'
+              '<input type="checkbox" id="ex-keep"> Keep filters when switching</label></nav>')
 
 
 CSS = """
@@ -192,6 +200,9 @@ CSS = """
   .ex-chip button:hover { color: #fff; }
   .ex-chips .ex-reset { height: 26px; font-size: 12px; }
   .ex-cmp-hint { font-size: 12px; color: #6e7681; }
+  .ex-keep { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #8b949e; margin-left: auto; cursor: pointer; user-select: none; }
+  .ex-keep input { accent-color: #2F6FED; width: 15px; height: 15px; cursor: pointer; }
+  @media (max-width: 700px) { .ex-keep { margin-left: 0; width: 100%; } }
   .ex-chips-label { font-size: 12px; color: #8b949e; margin: 8px 0 4px; }
   .cv-table.ex-rank td:first-child { color: #8b949e; }
   .ex-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
