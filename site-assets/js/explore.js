@@ -255,7 +255,7 @@ const VIEWS = {
     data.push({ name: 'Northern Ireland', value: null, itemStyle: { areaColor: '#1f242c' }, emphasis: { disabled: true }, label: { show: false }, tooltip: { show: false } });
     chart.setOption(base({
       tooltip: tip({ trigger: 'item', formatter: p => !p.data || p.data.n == null ? '' : `<b>${p.name}</b>: ${fmt(p.data.n)} (${pct(p.data.n, all)})` }),
-      visualMap: { show: true, type: 'continuous', min: 0, max: Math.sqrt(max), calculable: false, left: 8, bottom: 8, itemHeight: 120, itemWidth: 10,
+      visualMap: { show: true, type: 'continuous', min: 0, max: Math.sqrt(max), calculable: false, hoverLink: false, left: 8, bottom: 8, itemHeight: 120, itemWidth: 10,
         text: [fmt(max), '0'], textStyle: { color: C.muted, fontSize: 11 }, seriesIndex: 0,
         inRange: { color: ['#16263d', '#1d4f8f', '#338ced', '#a9d1ff'] } },
       series: [{ type: 'map', map: 'ireland', roam: false, showLegendSymbol: false, nameProperty: 'name', layoutCenter: ['50%', '50%'], layoutSize: '96%',
