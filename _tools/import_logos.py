@@ -1,7 +1,7 @@
 """
 CarStats.ie | Make logos
 
-Copies brand logos for every make in our data from the open car-logos-dataset
+Copies brand logos for every make in our data (cars, vans, trucks, buses) from the open car-logos-dataset
 (github.com/filippofilip95/car-logos-dataset, MIT; the logos stay trademarks of
 their owners and are used only to identify each make).
 
@@ -40,6 +40,12 @@ def main():
     makes = set()
     for f in ("new", "used"):
         makes |= set(pq.read_table(os.path.join(BASE, "site-assets/data/explore", f + ".parquet"), columns=["make"]).column("make").to_pylist())
+    # vans, trucks and buses (commercial.json from build_commercial.py)
+    cj = os.path.join(BASE, "site-assets/data/commercial.json")
+    if os.path.exists(cj):
+        for seg in json.load(open(cj))["segments"]:
+            for y in seg["years"].values():
+                makes |= {r[0] for r in y.get("Make", [])}
     os.makedirs(OUT, exist_ok=True)
     out, missing = {}, []
     for m in sorted(makes):

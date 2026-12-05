@@ -23,6 +23,8 @@
 "FIAT": "fiat",
 "FORD": "ford",
 "GREAT WALL": "great-wall",
+"HIGER": "higer",
+"HINO": "hino",
 "HOLDEN": "holden",
 "HONDA": "honda",
 "HUMMER": "hummer",
@@ -35,6 +37,7 @@
 "JEEP": "jeep",
 "KGM": "kgm",
 "KIA": "kia",
+"KING LONG": "king-long",
 "LADA": "lada",
 "LAMBORGHINI": "lamborghini",
 "LANCIA": "lancia",
@@ -44,6 +47,7 @@
 "LEXUS": "lexus",
 "LINCOLN": "lincoln",
 "LOTUS": "lotus",
+"MAN": "man",
 "MASERATI": "maserati",
 "MAXUS": "maxus",
 "MAZDA": "mazda",
@@ -64,7 +68,10 @@
 "ROLLS ROYCE": "rolls-royce",
 "ROVER": "rover",
 "SAAB": "saab",
+"SCANIA": "scania",
 "SEAT": "seat",
+"SETRA": "setra",
+"SINOTRUK": "sinotruk",
 "SKODA": "skoda",
 "SMART": "smart",
 "SSANGYONG": "ssangyong",
@@ -78,5 +85,6 @@
 "VAUXHALL": "vauxhall",
 "VOLKSWAGEN": "volkswagen",
 "VOLVO": "volvo",
-"XPENG": "xpeng"
+"XPENG": "xpeng",
+"YUTONG": "yutong"
 }
