@@ -1055,7 +1055,7 @@
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const fmt = n => n.toLocaleString('en-IE');
   const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
-  let DATA, seg, year;
+  let DATA, LOGOS = {}, seg, year;
   const charts = {};
   const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id), null, { renderer: 'svg' }));
   const base = () => ({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
@@ -1096,24 +1096,29 @@
     renderMonthly();
 
     // Horizontal stacked bars by engine type
-    function hbar(id, rows, n) {
+    function hbar(id, rows, n, logos) {
       const total = rows.reduce((a, r) => a + sumRow(r), 0);
       rows = rows.slice(0, n).reverse();
+      // brand logo chips before make names (site-assets/img/makes, see _tools/import_logos.py)
+      const rich = { t: { color: C.text, fontSize: 12, padding: [0, 0, 0, 8] } };
+      if (logos) rows.forEach((r, j) => { rich['l' + j] = LOGOS[r[0]] ? { width: 27, height: 18, backgroundColor: { image: '/site-assets/img/makes/' + LOGOS[r[0]] + '.webp' } } : { width: 27 }; });
+      const lab = logos ? { color: C.text, align: 'left', margin: 170, formatter: (v, j) => `{l${j}|}{t|${v.length > 16 ? v.slice(0, 15) + '…' : v}}`, rich }
+                        : { color: C.text, width: 120, overflow: 'truncate' };
       chart(id).setOption(Object.assign(base(), {
         legend: { show: false },
-        grid: { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
+        grid: logos ? { left: 176, right: 100, top: 4, bottom: 4 } : { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
         tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
           formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + ' (' + (t / total * 100).toFixed(1) + '% of all)<br>' +
             ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
         xAxis: Object.assign({ type: 'value', axisLabel: { show: false } }, { splitLine: { show: false }, axisLine: { show: false } }),
-        yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: { color: C.text, width: 120, overflow: 'truncate' }, axisLine: { show: false } }),
+        yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axisCommon, { axisLabel: lab, axisLine: { show: false } }),
         series: DATA.engines.map((e, i) => ({ name: e, type: 'bar', stack: 't', barWidth: '62%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
           emphasis: { focus: 'none' }, data: rows.map(r => r[i + 1]),
           label: i === DATA.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => { const v = sumRow(rows[p.dataIndex]); return fmt(v) + ' (' + (v / total * 100).toFixed(1) + '%)'; } } : undefined }))
       }), true);
     }
     // the label on the last (often zero) series sits at the end of the full bar
-    hbar('ch-make', makes, 10);
+    hbar('ch-make', makes, 10, true);
     document.getElementById('sub-make').textContent = period + ', by engine type';
     hbar('ch-county', Y.County || [], 12);
     document.getElementById('sub-county').textContent = period + ', by engine type';
@@ -1202,7 +1207,9 @@
     resetPicked(); renderChips();
     render();
   }
-  fetch('/site-assets/data/commercial.json?v=620aeaa5').then(r => r.json()).then(d => { DATA = d; setup(); });
+  Promise.all([fetch('/site-assets/data/commercial.json?v=620aeaa5').then(r => r.json()),
+    fetch('/site-assets/data/make_logos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))])
+    .then(([d, l]) => { DATA = d; LOGOS = l; setup(); });
 })();
 </script>
 
