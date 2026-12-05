@@ -769,8 +769,11 @@
   .cv-table a:hover { color: #fff; border-bottom-color: #4f8cff; }
 
   .mk-intro { font-size: 15px; line-height: 1.6; color: #c9d1d9; max-width: 900px; margin: 0 0 16px; }
+  .mk-chip { width: 27px; height: 18px; border-radius: 4px; vertical-align: middle; margin-right: 8px; flex: none; }
+  .mk-name { display: inline-flex; align-items: center; }
+  .page-heading h1 .mk-logo { width: 54px; height: 36px; border-radius: 8px; vertical-align: middle; margin: -4px 14px 0 0; }
   .mk-others { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .mk-others a { font-size: 13px; padding: 5px 11px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
+  .mk-others a { display: inline-flex; align-items: center; font-size: 13px; padding: 5px 11px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
   .mk-others a:hover { border-color: #2F6FED; color: #fff; }
   .mk-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; background: rgba(210,153,34,.15); color: #d29922; margin-left: 6px; vertical-align: 1px; }
   .mk-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; margin: 2px 0 14px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; text-decoration: none; }
@@ -805,7 +808,8 @@
   .ex-panel { background: #0f1419; border: 1px solid #2a2f38; border-radius: 10px; padding: 14px 16px; font-size: 13px; color: #c9d1d9; }
   .ex-p-hint { color: #8b949e; line-height: 1.6; padding: 24px 4px; text-align: center; }
   .ex-p-head { display: flex; justify-content: space-between; align-items: center; }
-  .ex-p-head h3 { margin: 0; font-size: 18px; color: #e8eaed; }
+  .ex-p-head h3 { margin: 0; font-size: 18px; color: #e8eaed; flex: 1; }
+  .ex-p-head .ex-logo { flex: none; margin-right: 12px; border-radius: 6px; }
   .ex-p-x { font: inherit; font-size: 20px; line-height: 1; background: none; border: 0; color: #8b949e; cursor: pointer; padding: 2px 6px; }
   .ex-p-x:hover { color: #fff; }
   .ex-p-sub { color: #8b949e; font-size: 12px; margin: 2px 0 10px; }
@@ -1193,7 +1197,7 @@
 </script>
 <script src="/site-assets/js/echarts-5.5.1.min.js"></script>
 <script>window.EXPLORE = {"view": "transmission_year", "segs": ["new"], "defaultYears": 10};</script>
-<script type="module" src="/site-assets/js/explore.js?v=40d71ffd"></script>
+<script type="module" src="/site-assets/js/explore.js?v=22cf9364"></script>
 <script>
 // keep filters when switching dashboards: only when the box is ticked (remembered in this browser)
 (function () {

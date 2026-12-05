@@ -40,8 +40,11 @@ EV = ENGINES.index("Electric") + 1
 
 MAKE_CSS = """
   .mk-intro { font-size: 15px; line-height: 1.6; color: #c9d1d9; max-width: 900px; margin: 0 0 16px; }
+  .mk-chip { width: 27px; height: 18px; border-radius: 4px; vertical-align: middle; margin-right: 8px; flex: none; }
+  .mk-name { display: inline-flex; align-items: center; }
+  .page-heading h1 .mk-logo { width: 54px; height: 36px; border-radius: 8px; vertical-align: middle; margin: -4px 14px 0 0; }
   .mk-others { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .mk-others a { font-size: 13px; padding: 5px 11px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
+  .mk-others a { display: inline-flex; align-items: center; font-size: 13px; padding: 5px 11px; border: 1px solid #2a2f38; border-radius: 8px; color: #c9d1d9; text-decoration: none; background: #0f1419; }
   .mk-others a:hover { border-color: #2F6FED; color: #fff; }
   .mk-badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; background: rgba(210,153,34,.15); color: #d29922; margin-left: 6px; vertical-align: 1px; }
   .mk-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; margin: 2px 0 14px; border: 1px solid #2a2f38; border-radius: 8px; background: #161b22; color: #c9d1d9; text-decoration: none; }
@@ -150,9 +153,19 @@ def page_head(s, title, desc, url, crumbs):
     return s
 
 
-def set_heading(s, h1, lead):
+def set_heading(s, h1, lead, logo=""):
     return re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-                  lambda m: m.group(1) + escape(h1) + m.group(2) + lead + m.group(3), s, count=1, flags=re.S)
+                  lambda m: m.group(1) + logo + escape(h1) + m.group(2) + lead + m.group(3), s, count=1, flags=re.S)
+
+
+LOGO_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site-assets", "img", "makes")
+
+
+def logo(slug, cls, w, h):
+    """Brand logo chip from site-assets/img/makes (see _tools/import_logos.py), or "" when there is none."""
+    if not os.path.exists(os.path.join(LOGO_DIR, slug + ".webp")):
+        return ""
+    return f'<img class="{cls}" src="/site-assets/img/makes/{slug}.webp" width="{w}" height="{h}" alt="" loading="lazy">'
 
 
 def set_body(s, body):
@@ -185,7 +198,7 @@ def main():
                 f'<select aria-label="Switch make" onchange="location.href=this.value">{opts}</select></nav>')
 
     def others(me):
-        return "".join(f'<a href="/make/{slugs[k]}/">{escape(sf.nice(names[k]))}</a>' for k in keep if k != me)
+        return "".join(f'<a href="/make/{slugs[k]}/">{logo(slugs[k], "mk-chip", 27, 18)}{escape(sf.nice(names[k]))}</a>' for k in keep if k != me)
     index_rows = []
 
     for k in keep:
@@ -309,7 +322,8 @@ def main():
         url = f"{SITE}/make/{slug}/"
         s = page_head(tpl, title, desc, url, [("CarStats.ie", "/"), ("Makes", "/make/"), (name, f"/make/{slug}/")])
         s = set_heading(s, f"{name} registrations in Ireland",
-                        f"New {escape(name)} cars registered and used {escape(name)} cars imported into Ireland, updated every month.")
+                        f"New {escape(name)} cars registered and used {escape(name)} cars imported into Ireland, updated every month.",
+                        logo(slug, "mk-logo", 54, 36))
         s = set_body(s, body)
         s = s.replace("</body>", f'<script src="/site-assets/js/echarts-5.5.1.min.js"></script>\n'
                                  f'<script>window.MAKE_DATA = "/site-assets/data/makes/{slug}.json?v={ver}"; window.MAKE_DEFAULT = "{default}";</script>\n'
@@ -326,7 +340,7 @@ def main():
     for i, (k, name, slug, fn, fu) in enumerate(index_rows, 1):
         rn = stats["new"].get(k)
         ch = (f'{fn["change"]:+.1f}%' if fn and fn["change"] is not None and fn["prev"] >= 20 else "–")
-        trs.append(f'<tr><td>{i}</td><td><a href="/make/{slug}/">{escape(name)}</a></td>'
+        trs.append(f'<tr><td>{i}</td><td><a class="mk-name" href="/make/{slug}/">{logo(slug, "mk-chip", 27, 18)}{escape(name)}</a></td>'
                    f'<td>{sf.fmt(fn["cur"]) if fn else "0"}</td><td>{ch}</td><td>{f"{rn[1]:.1f}%" if rn else "–"}</td>'
                    f'<td>{f"{fn["ev_share"]:.1f}%" if fn and fn["cur"] else "–"}</td><td>{sf.fmt(fu["cur"]) if fu else "0"}</td></tr>')
     table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>Make</th><th>New cars</th>'
@@ -334,7 +348,7 @@ def main():
     lead_txt = (f"{len(index_rows)} car makes registered in Ireland {words}: new cars, change on the same months of "
                 f"{year - 1}, market share, electric share and used imports. Pick a make for its models, counties and monthly trend.")
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="cv-card wide"><h2>All makes, {period}</h2><p class="sub">Sorted by new car registrations. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}<div style="height:8px"></div></div>
+    <div class="cv-card wide"><h2>All makes, {period}</h2><p class="sub">Sorted by new car registrations. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}<p class="sub" style="margin-top:10px">Brand logos from the open <a href="https://github.com/filippofilip95/car-logos-dataset" rel="nofollow noopener" style="color:#4f8cff">car-logos-dataset</a>. They are trademarks of their owners and are shown only to identify each make.</p><div style="height:8px"></div></div>
   </div>"""
     s = page_head(tpl, "Car Registrations by Make in Ireland | CarStats.ie",
                   f"New car registrations and used imports in Ireland by make, {words}: market share, change on {year - 1} and electric share.",

@@ -171,7 +171,8 @@ CSS = """
   .ex-panel { background: #0f1419; border: 1px solid #2a2f38; border-radius: 10px; padding: 14px 16px; font-size: 13px; color: #c9d1d9; }
   .ex-p-hint { color: #8b949e; line-height: 1.6; padding: 24px 4px; text-align: center; }
   .ex-p-head { display: flex; justify-content: space-between; align-items: center; }
-  .ex-p-head h3 { margin: 0; font-size: 18px; color: #e8eaed; }
+  .ex-p-head h3 { margin: 0; font-size: 18px; color: #e8eaed; flex: 1; }
+  .ex-p-head .ex-logo { flex: none; margin-right: 12px; border-radius: 6px; }
   .ex-p-x { font: inherit; font-size: 20px; line-height: 1; background: none; border: 0; color: #8b949e; cursor: pointer; padding: 2px 6px; }
   .ex-p-x:hover { color: #fff; }
   .ex-p-sub { color: #8b949e; font-size: 12px; margin: 2px 0 10px; }

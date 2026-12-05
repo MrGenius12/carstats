@@ -35,7 +35,9 @@ const TOPDEF = () => VIEW === 'top_makes' ? 30 : 50;
 const CMP = () => VIEW === 'top_models_year' ? 'mm' : VIEW === 'top_makes_year' ? 'make' : null;
 const cmpLabel = k => nice(k.replace('|', ' '));
 const cache = {};
-let D, F, meta, chart, onClick = null;
+let D, F, meta, chart, onClick = null, LOGOS = {};
+// brand logos (white chips, 96 x 64) from site-assets/img/makes, see _tools/import_logos.py
+const logoOf = make => LOGOS[make] ? `/site-assets/img/makes/${LOGOS[make]}.webp` : null;
 const mmName = k => F.make ? nice(k.split('|')[1]) : nice(k.replace('|', ' '));
 function setFilters(o) {
   // a second click on the same bar takes the filter off again
@@ -552,13 +554,16 @@ function rankBars(keyOf, except, head, show, n) {
   const tot = r => ENGINES.reduce((a, g) => a + (r[g] || 0), 0);
   const rows = Object.entries(m).map(([k, r]) => [k, r, tot(r)]).sort((a, b) => b[2] - a[2]).slice(0, n || F.top);
   const rev = rows.slice().reverse();
-  const lw = document.getElementById('ex-chart').clientWidth < 500 ? 110 : 150;
-  setHeight(Math.max(240, rows.length * 26 + 20));
+  const logos = except === 'make' && rows.length <= 50, lw = (document.getElementById('ex-chart').clientWidth < 500 ? 110 : 150) + (logos ? 34 : 0);
+  const rich = {};
+  if (logos) rev.forEach((r, j) => { const u = logoOf(r[0]); rich['l' + j] = u ? { width: 27, height: 18, backgroundColor: { image: u } } : { width: 27 }; });
+  if (logos) rich.t = { color: C.text, fontSize: 12, padding: [0, 0, 0, 8] };
+  setHeight(Math.max(240, rows.length * (logos ? 28 : 26) + 20));
   chart.setOption(base({
     grid: { left: lw + 14, right: 110, top: 4, bottom: 4 },
     tooltip: hbarTip(all),
     xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-    yAxis: Object.assign({ type: 'category', data: rev.map(r => show(r[0])) }, axis, { axisLabel: { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
+    yAxis: Object.assign({ type: 'category', data: rev.map(r => show(r[0])) }, axis, { axisLabel: logos ? { color: C.text, hideOverlap: false, align: 'left', margin: lw + 8, formatter: (v, j) => `{l${j}|}{t|${v.length > 16 ? v.slice(0, 15) + '…' : v}}`, rich } : { color: C.text, width: lw, overflow: 'truncate', hideOverlap: false }, axisLine: { show: false } }),
     series: ENGINES.map((g, j) => ({ name: g, type: 'bar', stack: 't', barWidth: '64%', barMaxWidth: 34, itemStyle: { color: ENGINE_COLORS[g], borderColor: C.surface, borderWidth: 1 },
       data: rev.map(r => r[1][g] || 0),
       label: j === ENGINES.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => fmt(rev[p.dataIndex][2]) + ' (' + pct(rev[p.dataIndex][2], all) + ')' } : undefined }))
@@ -722,7 +727,7 @@ function detail() {
   box.hidden = false;
   box.innerHTML = `
     <div class="ex-d-main">
-      <div class="ex-p-head"><h3>${esc(cfg.name)}</h3></div>
+      <div class="ex-p-head">${kind !== 'county' && logoOf(F.make) ? `<img class="ex-logo" src="${logoOf(F.make)}" width="48" height="32" alt="">` : ''}<h3>${esc(cfg.name)}</h3></div>
       <div class="ex-p-sub">${esc(SEGS[F.seg].label)}${ctx ? ', ' + esc(ctx) : ''}, ${esc(yearsLabel())}</div>
       <div class="ex-p-kpis">
         <div><span>Registrations</span><b>${fmt(n)}</b></div>
@@ -785,7 +790,9 @@ async function setSeg(seg) {
 }
 
 async function init() {
-  meta = await (await fetch('/site-assets/data/explore/meta.json')).json();
+  [meta, LOGOS] = await Promise.all([
+    fetch('/site-assets/data/explore/meta.json').then(r => r.json()),
+    fetch('/site-assets/data/make_logos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]);
   F = readUrl();
   const cfg = window.EXPLORE || {};
   if (cfg.segs && !cfg.segs.includes(F.seg)) F.seg = cfg.segs[0];
