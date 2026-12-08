@@ -536,6 +536,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/guides/check-motor-tax-and-nct/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/guides/registration-plates-explained/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
