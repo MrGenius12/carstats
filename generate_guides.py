@@ -46,6 +46,8 @@ Plate tokens:
     frontmatter date and the start of the current plate period.
 """
 
+import html as html_lib
+import json
 import os
 import re
 from datetime import date, datetime
@@ -143,6 +145,34 @@ def fill_tokens(text, tokens):
     return TOKEN_RE.sub(sub, text)
 
 
+def extract_faq(body_html):
+    """Question/answer pairs from the guide's "FAQ" <h2> section (### question, paragraphs as answer)."""
+    m = re.search(r'<h2[^>]*>\s*FAQ\s*</h2>(.*?)(?=<h2|<hr|$)', body_html, flags=re.S | re.I)
+    if not m:
+        return []
+    faq = []
+    for q, a in re.findall(r'<h3[^>]*>(.*?)</h3>(.*?)(?=<h3|$)', m.group(1), flags=re.S):
+        q = html_lib.unescape(re.sub(r'<[^>]+>', '', q)).strip()
+        a = html_lib.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', a))).strip()
+        if q and a:
+            faq.append((q, a))
+    return faq
+
+
+def faq_jsonld(faq):
+    if not faq:
+        return ''
+    data = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faq
+        ],
+    }
+    return '<script type="application/ld+json">\n' + json.dumps(data, ensure_ascii=False) + '\n</script>'
+
+
 def load_guides():
     guides = []
     if not os.path.isdir(CONTENT_DIR):
@@ -158,14 +188,15 @@ def load_guides():
             print(f"  ! Skipping {fname}: missing {missing}")
             continue
         uses_tokens = any(TOKEN_RE.search(str(x or '')) for x in
-                          (post.content, meta.get('seo_title'), meta.get('description')))
-        for k in ('seo_title', 'description'):
+                          (post.content, meta.get('title'), meta.get('seo_title'), meta.get('description')))
+        for k in ('title', 'seo_title', 'description'):
             if meta.get(k):
                 meta[k] = fill_tokens(str(meta[k]), tokens)
         html = md.markdown(fill_tokens(post.content, tokens), extensions=['extra'])
         # Wrap tables so they scroll horizontally on narrow screens
         html = html.replace('<table>', '<div class="table-scroll"><table>').replace('</table>', '</table></div>')
         meta['body_html'] = html
+        meta['faq'] = extract_faq(html)
         meta['date_obj'] = datetime.strptime(str(meta['date']), '%Y-%m-%d')
         if uses_tokens:
             meta['date_obj'] = max(meta['date_obj'], datetime.combine(period_start, datetime.min.time()))
@@ -209,7 +240,7 @@ def render_guide_page(meta):
         canonical=canonical,
         og_image=meta.get('og_image') or '/site-assets/og_image.png',
         body=body,
-        breadcrumb_jsonld=bc_json + '\n' + article_json,
+        breadcrumb_jsonld='\n'.join(x for x in (bc_json, article_json, faq_jsonld(meta.get('faq'))) if x),
         extra_head=GUIDES_CSS,
     )
 

@@ -1,8 +1,8 @@
 ---
-title: How Irish Registration Plates Work
+title: "Irish Reg Plates: When {{CURRENT_PLATE}} and {{NEXT_PLATE}} Start, and What County Codes Mean"
 seo_title: "Irish Reg Plates Explained: {{CURRENT_PLATE}}, {{NEXT_PLATE}} & County Codes"
 slug: registration-plates-explained
-date: 2026-11-17
+date: 2026-12-08
 description: "When does the {{NEXT_PLATE}} reg start, and what do TS, TN, OY or WH mean on an Irish plate? Plate format, county codes and imports explained."
 tags:
   - registration plates
@@ -10,6 +10,8 @@ tags:
   - county codes
 og_image: /site-assets/og_image.png
 ---
+
+**Quick answer:** the **{{NEXT_PLATE}}** reg starts on **{{NEXT_START}}** and runs to {{NEXT_END}}. The current **{{CURRENT_PLATE}}** plate covers cars first registered from {{CURRENT_START}} to {{CURRENT_END}}. The letters in the middle of the plate are the county code: **TS** and **TN** are the old South and North Tipperary codes, **OY** is Offaly, **WH** is Westmeath, **LM** is Leitrim and **MH** is Meath.
 
 Every car registered in Ireland carries a plate built from three parts: a year identifier, a county code, and a sequence number. The format looks simple, but one detail catches out almost every buyer of an imported car. The plate is **not** based on the year the car arrived in Ireland, or even the year it was built. It is based on the date the car was **first registered anywhere in the world**.
 
@@ -77,6 +79,22 @@ The letter (or letters) in the middle of the plate identifies the local authorit
 
 Most two-letter codes are simply the first and last letters of the county's English-language name: Sligo becomes **SO** and Clare becomes **CE**, for instance.
 
+Some codes are less obvious than others, because they do not start with the county's first letter or have since been retired:
+
+| Code | Meaning | Still issued? |
+|---|---|---|
+| **TS** | Tipperary South Riding | No, replaced by **T** from 1 January 2014 |
+| **TN** | Tipperary North Riding | No, replaced by **T** from 1 January 2014 |
+| **LK** | Limerick County | No, merged into **L** from 1 January 2014 |
+| **WD** | Waterford County | No, merged into **W** from 1 January 2014 |
+| **OY** | Offaly | Yes |
+| **WH** | Westmeath | Yes |
+| **LM** | Leitrim | Yes |
+| **LD** | Longford | Yes |
+| **LH** | Louth | Yes |
+| **MH** | Meath | Yes |
+| **KE** | Kildare | Yes |
+
 Limerick, Tipperary and Waterford each used two separate codes until the end of 2013: **L** and **LK** for Limerick City and County, **TN** and **TS** for the North and South Ridings of Tipperary, and **W** and **WD** for Waterford City and County. From 1 January 2014 each county has a single code (**L**, **T** and **W**). Older plates with the previous codes remain valid and are not reissued.
 
 ## FAQ
@@ -100,6 +118,14 @@ The year it was first registered in its country of origin, not the year it was i
 ### Can I choose or reserve a specific registration number for an imported car?
 
 Not since 2015. Plate reservation via form VRT15A remains available for new vehicle registrations, but the option was withdrawn for used imports.
+
+### What county is TS or TN on an Irish plate?
+
+Tipperary. **TS** stood for the South Riding and **TN** for the North Riding of Tipperary. Both were replaced by a single code, **T**, from 1 January 2014, so a TS or TN plate shows a car first registered in Tipperary in 2013 or earlier. Those plates remain valid.
+
+### What do OY, WH, LM and MH stand for?
+
+**OY** is Offaly, **WH** is Westmeath, **LM** is Leitrim and **MH** is Meath. Each is formed from the first and last letters of the county name, a pattern followed by most two-letter codes.
 
 ### Does the county code have to match where I live now?
 
