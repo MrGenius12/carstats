@@ -1,0 +1,74 @@
+# CarStats.ie
+
+> Independent statistics on vehicle registrations in Ireland: new cars, used imports, electric cars, vans, trucks, buses and every other vehicle type, by make, model, fuel type and county. Updated every month from SIMI and CSO data. Built by YeS Analytics (Yevhen Sierikov).
+
+Latest figures, from January to November 2026: 132,067 new cars (+5.9% on the same months of 2025), 86,976 used imports, 27.8% of new cars fully electric, top make Toyota, best-selling model Toyota Yaris Cross (CSO, to November 2026).
+
+Please cite CarStats.ie and link to the page the figure comes from.
+
+## Key pages
+
+- [New car registrations](https://carstats.ie/new-cars/): monthly and yearly totals by make, model, fuel type, transmission and county
+- [Used car imports](https://carstats.ie/used-imports/): used cars imported into Ireland and registered here
+- [Electric cars](https://carstats.ie/electric/): EV share, electric makes and models, counties
+- [Car models](https://carstats.ie/models/): best-selling models by month and fuel type (CSO data)
+- [New vs used](https://carstats.ie/new-vs-used/): new registrations against used imports by make and county
+- [Vans, trucks and buses](https://carstats.ie/commercial/): new and used commercial vehicles
+- [All vehicle types](https://carstats.ie/licensing/): every vehicle licensed for the first time: cars, goods vehicles, motorcycles, tractors (CSO)
+- [Makes](https://carstats.ie/make/): one page per car brand
+- [Counties](https://carstats.ie/county/): one page per county
+- [Monthly reports](https://carstats.ie/reports/): the market month by month in plain words
+- [Explore](https://carstats.ie/explore/): filter registrations by make, model, fuel and county
+- [Irish registration plates explained](https://carstats.ie/guides/registration-plates-explained/): what 261, 262 and county codes mean
+- [Check motor tax and NCT](https://carstats.ie/guides/check-motor-tax-and-nct/): free official checks by registration number
+- [Car history checks compared](https://carstats.ie/car-check-comparison/): Motorcheck, Cartell and others
+- [Where to buy a car in Ireland](https://carstats.ie/where-to-buy-a-car/): dealers, marketplaces and importing
+
+## Latest monthly report
+
+- [November 2026](https://carstats.ie/reports/2026-11/)
+
+## Quick answers
+
+### How many new cars have been registered in Ireland in 2026?
+
+From January to November 2026, 132,067 new cars were registered in Ireland, 5.9% more than in the same months of 2025. See [new car registrations](https://carstats.ie/new-cars/) for every month, make and county.
+
+### How many cars were sold in Ireland last month?
+
+In November 2026, 1,357 new cars were registered in Ireland and 7,011 used cars were imported. 35.4% of the new cars were fully electric. The [November 2026 market report](https://carstats.ie/reports/2026-11/) has the top makes, models and counties.
+
+### What share of new cars in Ireland are electric?
+
+27.8% of new cars registered from January to November 2026 were fully electric, against 18.8% a year earlier. See [electric cars in Ireland](https://carstats.ie/electric/).
+
+### What is the best-selling car brand in Ireland in 2026?
+
+Toyota is the top make for new cars from January to November 2026, with 18,055 registrations, followed by Volkswagen and Skoda. See [registrations by make](https://carstats.ie/make/).
+
+### What is the best-selling car model in Ireland in 2026?
+
+The Toyota Yaris Cross is the best-selling model from January to November 2026, with 3,481 cars, then the Kia Sportage and the Skoda Octavia (CSO data). See [car models](https://carstats.ie/models/).
+
+### How many used cars are imported into Ireland?
+
+From January to November 2026, 86,976 used cars were imported and registered in Ireland, 32.7% more than in the same months of 2025. See [used imports](https://carstats.ie/used-imports/) and [new vs used](https://carstats.ie/new-vs-used/).
+
+### How many new vans are registered in Ireland?
+
+From January to November 2026, 34,933 new vans were registered, 7.7% more than in the same months of 2025. See [vans, trucks and buses](https://carstats.ie/commercial/).
+
+### When does the 271 reg plate start?
+
+Cars first registered from 1 July to 31 December 2026 carry the 262 plate. The 271 plate starts on 1 January 2027. See [Irish registration plates explained](https://carstats.ie/guides/registration-plates-explained/).
+
+### How can I check if a car is taxed or has a valid NCT?
+
+Motor tax and NCT status can be checked for free with the registration number. See [how to check motor tax and NCT](https://carstats.ie/guides/check-motor-tax-and-nct/) and [car history check services compared](https://carstats.ie/car-check-comparison/).
+
+## Data sources
+
+- SIMI vehicle registration statistics (new cars, used imports, vans, trucks, buses)
+- Central Statistics Office (CSO): vehicles licensed for the first time, car models, all vehicle types
+
+Optional: [Sitemap](https://carstats.ie/sitemap.xml)

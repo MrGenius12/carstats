@@ -20,6 +20,7 @@ from html import escape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_commercial import PAGE_CSS  # noqa: E402
 import static_figures as sf  # noqa: E402
+import build_answers  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(BASE, "site-assets", "data")
@@ -50,6 +51,16 @@ HOME_CSS = """
   .hm-link b { font-size: 13px; color: #e8eaed; font-weight: 600; }
   .hm-link span { font-size: 12px; color: #8b949e; line-height: 1.4; }
   @media (max-width: 1100px) { .hm-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hm-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+  .hm-ask > span { font-size: 13px; color: #8b949e; margin-right: 2px; }
+  .hm-ask a { font-size: 13px; color: #c9d1d9; text-decoration: none; padding: 6px 12px; border: 1px solid #2a2f38; border-radius: 999px; background: #0f1419; }
+  @media (max-width: 560px) { .hm-ask { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .hm-ask a, .hm-ask > span { white-space: nowrap; flex: none; } }
+  .hm-ask a:hover { border-color: #2F6FED; color: #e8eaed; }
+  .hm-faq details { border-top: 1px solid #2a2f38; padding: 10px 0; }
+  .hm-faq details:first-of-type { border-top: 0; }
+  .hm-faq summary { cursor: pointer; font-size: 15px; color: #e8eaed; font-weight: 600; }
+  .hm-faq p { margin: 8px 0 2px; font-size: 14px; line-height: 1.6; color: #c9d1d9; }
+  .hm-faq a { color: #4f8cff; }
   @media (max-width: 560px) { .hm-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .mv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 8px 0 10px; }
   .mv-col h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0; }
@@ -202,6 +213,21 @@ MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand?
               '<a href="/county/" style="color:#4f8cff">Registrations by county</a>.</p>')
 
 
+ASK = [("/car-check-comparison/", "Check a car's history"), ("/guides/check-motor-tax-and-nct/", "Check tax and NCT"),
+       ("/guides/registration-plates-explained/", "Read a reg plate"), ("/where-to-buy-a-car/", "Buy a car"),
+       ("/make/", "Look up a brand"), ("/county/", "See my county"), ("/electric/", "Electric cars")]
+
+
+def ask_row():
+    return '<nav class="hm-ask" aria-label="What brings you here"><span>I want to:</span>' + "".join(
+        f'<a href="{h}">{t}</a>' for h, t in ASK) + "</nav>"
+
+
+def faq_card(items):
+    return ('<div class="cv-card wide hm-faq" id="quick-answers"><h2>Quick answers</h2>'
+            + "".join(f"<details><summary>{escape(q)}</summary><p>{a}</p></details>" for q, a in items) + "</div>")
+
+
 def build():
     new, used, com = load("new_cars.json"), load("used_cars.json"), load("commercial.json")
     engines = new["engines"]
@@ -244,11 +270,13 @@ def build():
         tot, share = series(rows)
         chart_data["series"].append({"name": label, "color": COLOURS[key], "total": tot, "ev": share})
 
+    faq = build_answers.answers()
     latest = sf.SHORT[int(new["latest_month"][5:7]) - 1] + " " + new["latest_month"][:4]
     legend = "".join(f'<span><i style="background:{s["color"]}"></i>{s["name"]}</span>' for s in chart_data["series"])
     body = f"""{START}
   <div class="cv-wrap" id="dashboard">
     <p class="hm-note">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}. Data current through {latest}</p>
+    {ask_row()}
     <div class="hm-cards">{cards}</div>
     <div class="hm-links">{section_links()}</div>
     <div class="cv-grid">
@@ -256,6 +284,7 @@ def build():
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month&#39;s registrations. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
       {summary}
+      {faq_card(faq)}
     </div>
   </div>
 {END}"""
@@ -320,6 +349,9 @@ def build():
             f"{sf.period_words(fn['year'], fn['last_m'])}. Monthly statistics by make, model, fuel type and county.")
     for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
         s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + desc + m.group(2), s, count=1)
+    s = re.sub(r'<script type="application/ld\+json" id="faq-ld">.*?</script>\n', "", s, flags=re.S)
+    s = s.replace("</head>", '<script type="application/ld+json" id="faq-ld">' + json.dumps(build_answers.faq_ld(faq))
+                  + "</script>\n</head>", 1)
     open(HOME, "w", encoding="utf-8", newline="\n").write(s)
     print("built", HOME, "|", desc)
 
