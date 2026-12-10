@@ -24,7 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_commercial import ENGINES, group_engine  # noqa: E402
 from build_makes import (TEMPLATE, SITE, SEGS, SEG_LABEL, EV, slugify, rows, ordinal,  # noqa: E402
                          kpi_html, page_head, set_heading, set_body)
-import static_figures as sf  # noqa: E402
+import static_figures as sf
+import page_extras as px  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(BASE, "county")
@@ -66,6 +67,7 @@ def year_rank(counties, seg, year, last_m):
 
 def main():
     src = sys.argv[1]
+    market_ev, com_for = px.market_ev(src), px.commercial_lookup()
     counties, through = load(src)
     # keep the 26 counties: those with registrations in the latest year
     latest = max(ym for d in counties.values() for seg in SEGS for ym in d[seg]["monthly"])
@@ -112,6 +114,8 @@ def main():
                    "labels": {"share": "Share of Ireland", "rank_of": f"of {len(keep)} counties"},
                    "lists": [{"key": "makes", "sub": "share of the county", "share_label": "of the county"},
                              {"key": "models", "sub": "share of the county", "share_label": "of the county"}]}
+        payload["market"] = market_ev
+        payload["commercial"] = com_for("County", c)
         blob = json.dumps(payload, separators=(",", ":"))
         open(os.path.join(DATA_DIR, f"{slug}.json"), "w", encoding="utf-8").write(blob)
         ver = hashlib.md5(blob.encode()).hexdigest()[:8]
@@ -200,6 +204,7 @@ def main():
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-mini-legend" id="lg-month"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card" id="card-l1"><h2>Top 10 makes <span class="mk-badge" id="badge-l1" hidden></span></h2><p class="sub" id="sub-l1"></p><div class="cv-chart" id="ch-l1"></div></div>
       <div class="cv-card" id="card-l2"><h2>Top 10 models <span class="mk-badge" id="badge-l2" hidden></span></h2><p class="sub" id="sub-l2"></p><div class="cv-chart" id="ch-l2"></div></div>
+      {px.CARDS.strip()}
       {figures}
       <div class="cv-card wide"><h2>Other counties</h2><p class="sub"><a href="/county/" style="color:#4f8cff">← Back to all counties</a></p><div class="mk-others">{others}</div><div style="height:10px"></div></div>
     </div>

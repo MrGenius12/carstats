@@ -121,7 +121,105 @@
     }), true);
   }
 
-  function render() { kpis(); years(); monthly(); (D.lists || []).forEach((c, i) => list('l' + (i + 1), c)); }
+  const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; return on; };
+  const ysOf = s => [...new Set(D.segs[s].monthly.map(r => r[0].slice(0, 4)))].sort();
+  const ylab = y => y === latestY() && lastM() !== 12 ? y + ' YTD' : y;
+  const legendTop = { top: 0, textStyle: { color: C.text }, icon: 'roundRect', itemWidth: 12, itemHeight: 8, itemGap: 18 };
+
+  // share of each engine type per year, 100% stacked
+  function mix() {
+    if (!show('card-mix', !!document.getElementById('ch-mix'))) return;
+    const ys = ysOf(seg).slice(-12);
+    const rows = ys.map(y => { const t = D.engines.map((e, i) => rowsOf(y, 12).reduce((a, r) => a + r[i + 1], 0)); const s = t.reduce((a, b) => a + b, 0) || 1; return t.map(v => v / s * 100); });
+    document.getElementById('sub-mix').textContent = SEG[seg] + ', share of each engine type';
+    chart('ch-mix').setOption(Object.assign(base(), {
+      grid: { left: 8, right: 16, top: 4, bottom: 4, containLabel: true },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, formatter: ps => '<b>' + ps[0].name + '</b><br>' + ps.filter(p => p.value > 0).map(p => p.marker + p.seriesName + ': ' + p.value.toFixed(1) + '%').join('<br>') }),
+      xAxis: { type: 'value', max: 100, axisLabel: { color: C.muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: C.grid } } },
+      yAxis: Object.assign({ type: 'category', data: ys.map(ylab), inverse: true }, axis, { axisLabel: { color: C.text }, axisLine: { show: false } }),
+      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'm', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 }, data: rows.map(r => +r[i].toFixed(2)) }))
+    }), true);
+  }
+
+  // place among all makes / counties per year
+  function rank() {
+    const R = (D.ranks || {})[seg] || {}, ys = Object.keys(R).sort();
+    if (!show('card-rank', ys.length > 1)) return;
+    const of = ((D.labels || {}).rank_of || '');
+    document.getElementById('sub-rank').textContent = SEG[seg] + ', place ' + of + ' each year. Hover for the share';
+    const mx = Math.max(...ys.map(y => R[y][0]));
+    chart('ch-rank').setOption(Object.assign(base(), {
+      grid: { left: 36, right: 36, top: 16, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', formatter: ps => '<b>' + ps[0].name + '</b>: ' + ord(ps[0].value) + ' ' + of + '<br>' + ((D.labels || {}).share || 'Share') + ': ' + R[ys[ps[0].dataIndex]][1].toFixed(1) + '%' }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(ylab), boundaryGap: false }, axis, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
+      yAxis: Object.assign({ type: 'value', inverse: true, min: 1, max: Math.max(5, mx + 1), minInterval: 1 }, axis),
+      series: [{ type: 'line', data: ys.map(y => R[y][0]), symbol: 'circle', symbolSize: 8, lineStyle: { width: 2 }, itemStyle: { color: '#338ced' },
+        label: { show: ys.length <= 18, position: 'top', color: C.muted, fontSize: 11 } }]
+    }), true);
+  }
+
+  // new cars and used imports side by side
+  function newUsed() {
+    if (!show('card-nu', !!(D.segs.new && D.segs.used))) return;
+    const ys = [...new Set(ysOf('new').concat(ysOf('used')))].sort();
+    const t = (s, y) => D.segs[s].monthly.filter(r => r[0].slice(0, 4) === y).reduce((a, r) => a + sum(r), 0);
+    const nv = ys.map(y => t('new', y)), uv = ys.map(y => t('used', y));
+    const i = ys.indexOf(String(year)), sh = i >= 0 && nv[i] + uv[i] ? uv[i] / (nv[i] + uv[i]) * 100 : null;
+    document.getElementById('sub-nu').textContent = 'Registrations each year' + (sh !== null ? '. Used imports were ' + sh.toFixed(1) + '% in ' + year : '');
+    chart('ch-nu').setOption(Object.assign(base(), {
+      legend: Object.assign({ data: ['New cars', 'Used imports'] }, legendTop),
+      grid: { left: 52, right: 12, top: 36, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, formatter: ps => { const a = ps.reduce((s, p) => s + p.value, 0);
+        return '<b>' + ps[0].name + '</b>: ' + fmt(a) + '<br>' + ps.map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (a ? (p.value / a * 100).toFixed(1) : 0) + '%)').join('<br>'); } }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(ylab) }, axis, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
+      yAxis: Object.assign({ type: 'value' }, axis),
+      series: [['New cars', nv, '#338ced'], ['Used imports', uv, '#d28e05']].map(([n, v, col]) => ({ name: n, type: 'bar', stack: 'n', barWidth: '60%', itemStyle: { color: col, borderColor: C.surface, borderWidth: 1 }, data: v }))
+    }), true);
+  }
+
+  // electric share of this make / county against the whole market
+  function evCompare() {
+    const M = (D.market || {})[seg] || {};
+    const ys = ysOf(seg).filter(y => +y >= 2015 && M[y]);
+    if (!show('card-ev', ys.length > 1)) return;
+    const ei = D.engines.indexOf('Electric') + 1;
+    const own = ys.map(y => { const rs = rowsOf(y, 12), t = rs.reduce((a, r) => a + sum(r), 0); return t ? +(rs.reduce((a, r) => a + r[ei], 0) / t * 100).toFixed(2) : null; });
+    const all = ys.map(y => M[y][1] ? +(M[y][0] / M[y][1] * 100).toFixed(2) : null);
+    document.getElementById('sub-ev').textContent = SEG[seg] + ', fully electric share each year';
+    chart('ch-ev').setOption(Object.assign(base(), {
+      legend: Object.assign({ data: [D.name, 'All of Ireland'] }, legendTop),
+      grid: { left: 44, right: 36, top: 36, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', valueFormatter: v => v == null ? '–' : v.toFixed(1) + '%' }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(ylab), boundaryGap: false }, axis, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
+      yAxis: Object.assign({ type: 'value' }, axis, { axisLabel: { color: C.muted, formatter: '{value}%' } }),
+      series: [{ name: D.name, type: 'line', data: own, symbol: 'circle', symbolSize: 7, lineStyle: { width: 3 }, itemStyle: { color: '#00a888' } },
+               { name: 'All of Ireland', type: 'line', data: all, symbol: 'none', lineStyle: { width: 2, type: 'dashed' }, itemStyle: { color: '#8b949e' } }]
+    }), true);
+  }
+
+  // new vans, trucks and buses of the same make / county
+  function commercial() {
+    const K = D.commercial || {}, keys = ['lcv', 'hcv', 'bus'].filter(k => K[k]);
+    const comTot = keys.reduce((a, k) => a + Object.values(K[k]).reduce((x, y) => x + y, 0), 0);
+    if (!show('card-com', comTot >= 100)) return;   // skip a few stray vans
+    const ys = [...new Set(keys.flatMap(k => Object.keys(K[k])))].sort();
+    const lab = { lcv: 'Vans', hcv: 'Trucks', bus: 'Buses' }, col = { lcv: '#d28e05', hcv: '#e76624', bus: '#338ced' };
+    const th = K.through || {};
+    const yl = y => th[y] && th[y].slice(5) !== '12' ? y + ' YTD' : y;
+    const last = ys[ys.length - 1], tl = keys.map(k => lab[k].toLowerCase() + ' ' + fmt(K[k][last] || 0)).join(', ');
+    document.getElementById('sub-com').textContent = 'New commercial vehicles registered each year' + (D.lists && D.lists[0].key === 'models' ? ' under this make' : ' in this county') + '. ' + yl(last) + ': ' + tl + '. More on the commercial vehicles page';
+    chart('ch-com').setOption(Object.assign(base(), {
+      legend: Object.assign({ data: keys.map(k => lab[k]) }, legendTop),
+      grid: { left: 52, right: 12, top: 36, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v || 0) }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(yl) }, axis, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
+      yAxis: Object.assign({ type: 'value' }, axis),
+      series: keys.map(k => ({ name: lab[k], type: 'bar', stack: 'c', barWidth: '60%', itemStyle: { color: col[k], borderColor: C.surface, borderWidth: 1 }, data: ys.map(y => K[k][y] || 0) }))
+    }), true);
+    chart('ch-com').off('click'); chart('ch-com').on('click', () => { location.href = '/commercial/'; });
+  }
+
+  function render() { kpis(); years(); monthly(); (D.lists || []).forEach((c, i) => list('l' + (i + 1), c)); mix(); rank(); newUsed(); evCompare(); commercial(); }
 
   function sync() {
     document.querySelectorAll('#cv-seg button').forEach(b => { b.classList.toggle('on', b.dataset.seg === seg); b.setAttribute('aria-selected', b.dataset.seg === seg); });

@@ -25,7 +25,8 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_commercial import ENGINES, group_engine, PAGE_CSS  # noqa: E402
-import static_figures as sf  # noqa: E402
+import static_figures as sf
+import page_extras as px  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(BASE, "_tools", "page_template.html")
@@ -176,6 +177,7 @@ def set_body(s, body):
 
 def main():
     src = sys.argv[1]
+    market_ev, com_for = px.market_ev(src), px.commercial_lookup()
     makes, names, market, through = load(src)
     latest = max(ym for seg in SEGS for ym in market[seg])
     year, last_m = int(latest[:4]), int(latest[5:])
@@ -217,6 +219,8 @@ def main():
                 st = year_stats({kk: makes[kk] for kk in keep}, market, seg, int(y), lm)
                 if k in st:
                     payload["ranks"][seg][y] = [st[k][0], round(st[k][1], 2)]
+        payload["market"] = market_ev
+        payload["commercial"] = com_for("Make", names[k])
         blob = json.dumps(payload, separators=(",", ":"))
         with open(os.path.join(DATA_DIR, f"{slug}.json"), "w", encoding="utf-8") as f:
             f.write(blob)
@@ -312,6 +316,7 @@ def main():
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-mini-legend" id="lg-month"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card" id="card-l1"><h2>Top 10 models <span class="mk-badge" id="badge-l1" hidden></span></h2><p class="sub" id="sub-l1"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-l1"></div></div>
       <div class="cv-card" id="card-l2"><h2>Top 12 counties <span class="mk-badge" id="badge-l2" hidden></span></h2><p class="sub" id="sub-l2"></p><div class="cv-chart" id="ch-l2"></div></div>
+      {px.CARDS.strip()}
       {figures}
       <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">← Back to all makes</a></p><div class="mk-others">{others(k)}</div><div style="height:10px"></div></div>
     </div>
