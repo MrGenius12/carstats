@@ -256,6 +256,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/licensing/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/make/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
