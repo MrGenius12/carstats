@@ -119,6 +119,8 @@ BODY = """
       <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card wide"><h2>When in the year cars are registered</h2><p class="sub" id="sub-season"></p><div class="cv-chart" id="ch-season"></div>
+        <p class="cv-summary" id="season-note" style="margin:4px 0 10px">Irish number plates change twice a year: cars registered from January to June carry a "1" plate (for example 261), from July to December a "2" plate (262). Many buyers wait for a new plate, so new car sales peak in January and July and drop in December and June. Used imports are spread more evenly through the year.</p></div>
       __FIGURES__
       <div class="cv-card wide"><h2>Explore with filters <span class="cv-badge">data to September 2026</span></h2>
         <p class="sub">Dashboards with filters by make, model, engine type, transmission and county at once. SIMI stopped publishing these details after September 2026. <a href="/explore/" style="color:#4f8cff">All Explore dashboards</a></p>
@@ -270,6 +272,26 @@ SCRIPT = """
     }), true);
   }
 
+  // average share of a full year registered in each month, against the last full year and this year
+  function season() {
+    const full = Object.keys(D.years).filter(y => D.years[y].through.slice(5) === '12' && +y >= 2015 && y !== '2020').sort();
+    if (!full.length) return;
+    const share = y => { const t = yearTotal(y, 12) || 1; return MONTHS.map((m, i) => { const r = D.monthly.find(r => r[0] === y + '-' + String(i + 1).padStart(2, '0')); return r ? sumRow(r) / t * 100 : 0; }); };
+    const avg = MONTHS.map((m, i) => full.reduce((a, y) => a + share(y)[i], 0) / full.length);
+    const last = full[full.length - 1];
+    document.getElementById('sub-season').textContent = 'Share of a full year registered in each month: average of ' + full[0] + ' to ' + last + ' (2020 left out, COVID), and ' + last + ' alone';
+    chart('ch-season').setOption(Object.assign(base(), {
+      legend: { top: 0, textStyle: { color: C.text }, icon: 'roundRect', itemWidth: 12, itemHeight: 8, itemGap: 20 },
+      grid: { left: 44, right: 16, top: 36, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, valueFormatter: v => v == null ? '–' : v.toFixed(1) + '% of the year' }),
+      xAxis: Object.assign({ type: 'category', data: MONTHS }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon, { axisLabel: { color: C.muted, formatter: '{value}%' } }),
+      series: [{ name: 'Average ' + full[0] + ' to ' + last, type: 'bar', barWidth: '55%', data: avg.map(v => +v.toFixed(2)),
+                 itemStyle: { color: '#338ced', borderRadius: [3, 3, 0, 0] } },
+               { name: last, type: 'line', data: share(last).map(v => +v.toFixed(2)), symbol: 'circle', symbolSize: 7, lineStyle: { width: 2 }, itemStyle: { color: '#e76624' } }]
+    }), true);
+  }
+
   function setup() {
     const lg = D.engines.map(e => '<span><i style="background:' + ENGINE_COLORS[e] + '"></i>' + e + '</span>').join('');
     document.querySelectorAll('.cv-mini-legend').forEach(el => el.innerHTML = lg);
@@ -283,7 +305,7 @@ SCRIPT = """
     renderChips();
     document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.act || b.dataset.y); });
     sel.addEventListener('change', e => { year = e.target.value; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
-    render();
+    render(); season();
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
   }
   fetch('__DATA__').then(r => r.json()).then(d => { D = d; setup(); });

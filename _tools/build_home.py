@@ -42,6 +42,17 @@ HOME_CSS = """
   .hm-go { font-size: 13px; color: #4f8cff; margin-top: auto; padding-top: 8px; }
   .hm-note { font-size: 13px; color: #8b949e; margin: 0 0 12px; }
   .hm-month { font-size: 12px; color: #8b949e; margin-top: 2px; }
+  .mv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 8px 0 10px; }
+  .mv-col h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0; }
+  .mv-note { font-size: 12px; color: #8b949e; margin: 2px 0 8px; }
+  .mv-col ul { list-style: none; margin: 0; padding: 0; }
+  .mv-col li { display: grid; grid-template-columns: 1fr auto 82px; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #1f242c; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .mv-n a { color: #c9d1d9; text-decoration: none; border-bottom: 1px dotted #444c56; }
+  .mv-n a:hover { color: #fff; }
+  .mv-v { color: #8b949e; }
+  .mv-col .hm-d { text-align: right; }
+  @media (max-width: 900px) { .mv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .mv-grid { grid-template-columns: minmax(0, 1fr); } }
   .hm-month b { color: #c9d1d9; font-weight: 600; }
   .hm-img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid #232a33; margin: 6px 0 2px; }
   @media (max-width: 900px) { .hm-cards { grid-template-columns: minmax(0, 1fr); } }
@@ -132,6 +143,55 @@ def extra_cards():
     return "".join(out)
 
 
+def movers():
+    """Who grew and who fell this year: makes, counties and engine types, same months as last year.
+    Reads the per-make and per-county JSON files (full lists, unlike the top 10 in new_cars.json)."""
+    import glob
+    new = load("new_cars.json")
+    lm, year = int(new["latest_month"][5:]), int(new["latest_month"][:4])
+    eng = new["engines"]
+
+    def ytd(monthly, y):
+        return sum(sum(r[1:]) for r in monthly if r[0][:4] == str(y) and int(r[0][5:]) <= lm)
+
+    def ranked(folder, min_prev, link):
+        out = []
+        for f in glob.glob(os.path.join(DATA, folder, "*.json")):
+            d = json.load(open(f, encoding="utf-8"))
+            mon = d["segs"].get("new", {}).get("monthly", [])
+            cur, prev = ytd(mon, year), ytd(mon, year - 1)
+            if prev >= min_prev:
+                out.append((d["name"], cur, prev, (cur - prev) / prev * 100, link + os.path.basename(f)[:-5] + "/"))
+        return sorted(out, key=lambda r: -r[3])
+
+    mk = ranked("makes", 500, "/make/")
+    cc = ranked("counties", 300, "/county/")
+    en = []
+    for i, e in enumerate(eng):
+        cur = sum(r[i + 1] for r in new["monthly"] if r[0][:4] == str(year) and int(r[0][5:]) <= lm)
+        prev = sum(r[i + 1] for r in new["monthly"] if r[0][:4] == str(year - 1) and int(r[0][5:]) <= lm)
+        if prev >= 200:
+            en.append((e, cur, prev, (cur - prev) / prev * 100, None))
+    en.sort(key=lambda r: -r[3])
+
+    def li(r):
+        name = f'<a href="{r[4]}">{escape(r[0])}</a>' if r[4] else escape(r[0])
+        cls = "up" if r[3] >= 0 else "down"
+        return (f'<li><span class="mv-n">{name}</span><span class="mv-v">{sf.fmt(r[1])}</span>'
+                f'<span class="hm-d {cls}">{"▲" if r[3] >= 0 else "▼"} {abs(r[3]):.1f}%</span></li>')
+
+    def col(title, rows, note):
+        return f'<div class="mv-col"><h3>{title}</h3><p class="mv-note">{note}</p><ul>{"".join(li(r) for r in rows)}</ul></div>'
+
+    per = sf.period_short(year, lm)
+    cols = (col("Makes growing fastest", mk[:5], "At least 500 cars a year earlier")
+            + col("Makes falling most", mk[::-1][:5], "At least 500 cars a year earlier")
+            + col("Counties", cc[:3] + cc[-3:], "Top 3 and bottom 3")
+            + col("Engine types", en, "All new cars"))
+    return (f'<div class="cv-card wide"><h2>Movers in {year}</h2><p class="sub">New car registrations, {per} compared with the same months of {year - 1}</p>'
+            f'<div class="mv-grid">{cols}</div></div>')
+
+
 MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand? '
               '<a href="/make/" style="color:#4f8cff">Registrations by make</a>. Or one county? '
               '<a href="/county/" style="color:#4f8cff">Registrations by county</a>.</p>')
@@ -192,6 +252,7 @@ def build():
     <div class="hm-cards">{cards}</div>
     {MAKES_LINK}
     <div class="cv-grid">
+      {movers()}
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month&#39;s registrations. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
       {summary}
