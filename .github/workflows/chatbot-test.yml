@@ -1,0 +1,26 @@
+name: Chatbot test (prototype)
+
+# Asks the CarStats.ie chatbot prototype a set of test questions against the live site data
+# and prints the answers. Needs the repository secret ANTHROPIC_API_KEY.
+# Optional input: questions separated by |
+on:
+  workflow_dispatch:
+    inputs:
+      questions:
+        description: 'Questions separated by | (empty = the built-in test set)'
+        required: false
+        default: ''
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Ask the test questions
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          QUESTIONS: ${{ inputs.questions }}
+        run: node _chatbot/run-questions.mjs https://carstats.ie
