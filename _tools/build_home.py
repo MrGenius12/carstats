@@ -37,12 +37,20 @@ HOME_CSS = """
   .hm-card:hover { border-color: #444c56; border-top-color: var(--c); transform: translateY(-2px); }
   .hm-label { font-size: 13px; font-weight: 600; color: #e8eaed; }
   .hm-period { font-size: 12px; color: #8b949e; }
-  .hm-v { font-size: 30px; font-weight: 600; color: #e8eaed; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .hm-v { font-size: 28px; font-weight: 600; color: #e8eaed; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .hm-d { font-size: 13px; color: #8b949e; } .hm-d.up { color: #3fb950; } .hm-d.down { color: #f85149; }
   .hm-meta { font-size: 13px; color: #c9d1d9; margin-top: 6px; line-height: 1.5; }
   .hm-go { font-size: 13px; color: #4f8cff; margin-top: auto; padding-top: 8px; }
   .hm-note { font-size: 13px; color: #8b949e; margin: 0 0 12px; }
-  .hm-month { font-size: 12px; color: #8b949e; margin-top: 2px; }
+  .hm-arrow { float: right; color: #8b949e; transition: transform .15s; }
+  .hm-card:hover .hm-arrow { transform: translateX(3px); color: #e8eaed; }
+  .hm-links { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .hm-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid #2a2f38; border-radius: 10px; background: #0f1419; text-decoration: none; transition: border-color .15s; }
+  .hm-link:hover { border-color: #2F6FED; }
+  .hm-link b { font-size: 13px; color: #e8eaed; font-weight: 600; }
+  .hm-link span { font-size: 12px; color: #8b949e; line-height: 1.4; }
+  @media (max-width: 1100px) { .hm-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .hm-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .mv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 8px 0 10px; }
   .mv-col h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0; }
   .mv-note { font-size: 12px; color: #8b949e; margin: 2px 0 8px; }
@@ -56,7 +64,7 @@ HOME_CSS = """
   @media (max-width: 560px) { .mv-grid { grid-template-columns: minmax(0, 1fr); } }
   .hm-month b { color: #c9d1d9; font-weight: 600; }
   .hm-img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid #232a33; margin: 6px 0 2px; }
-  @media (max-width: 900px) { .hm-cards { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .hm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hm-card { padding: 12px 12px; } .hm-v { font-size: 22px; } .hm-label { font-size: 12px; } .hm-meta, .hm-d { font-size: 12px; } }
 """
 
 
@@ -91,75 +99,49 @@ def month_line(rows):
 
 
 def card(key, label, href, f, lines, rows=None):
+    """Compact KPI card: label, number, change on the same months last year, one fact."""
     d = ""
     if f["change"] is not None:
         up = f["change"] >= 0
-        d = (f'<span class="hm-d {"up" if up else "down"}">{"▲" if up else "▼"} {abs(f["change"]):.1f}% vs '
-             f'{"same months " if f["last_m"] != 12 else ""}{f["year"] - 1}</span>')
-    meta = "<br>".join(lines)
-    return (f'<a class="hm-card" href="{href}" style="--c:{COLOURS[key]}"><span class="hm-label">{label}</span>'
-            f'<span class="hm-period">{sf.period_short(f["year"], f["last_m"])}</span>'
-            f'<span class="hm-v">{sf.fmt(f["cur"])}</span>{d}{month_line(rows) if rows else ""}<span class="hm-meta">{meta}</span>'
-            f'<span class="hm-go">Open {label.lower()} →</span></a>')
+        d = f'<span class="hm-d {"up" if up else "down"}">{"▲" if up else "▼"} {abs(f["change"]):.1f}% vs {f["year"] - 1}</span>'
+    return (f'<a class="hm-card" href="{href}" style="--c:{COLOURS[key]}"><span class="hm-label">{label}<span class="hm-arrow">→</span></span>'
+            f'<span class="hm-v">{sf.fmt(f["cur"])}</span>{d}<span class="hm-meta">{lines[0]}</span></a>')
 
 
 def extra_cards():
-    """Electric, Vehicle licensing (CSO) and Explore cards."""
-    out = []
-    el = json.load(open(os.path.join(DATA, "electric.json"), encoding="utf-8")) if os.path.exists(os.path.join(DATA, "electric.json")) else None
-    if el:
-        y = el["years"][-1]
-        th = el["new"]["through"][y]
-        lm = int(th[5:])
-        rows = [r for r in el["new_m"] if r[0][:4] == y]
-        prev = [r for r in el["new_m"] if r[0][:4] == str(int(y) - 1) and int(r[0][5:]) <= lm]
-        e, t, ep = sum(r[2] for r in rows), sum(r[1] for r in rows), sum(r[2] for r in prev)
-        ch = (e - ep) / ep * 100 if ep else 0
-        ue = sum(r[2] for r in el["used_m"] if r[0][:4] == y)
-        top = el["new"]["makes"][y][0][0] if el["new"]["makes"].get(y) else "–"
-        out.append(f'<a class="hm-card" href="/electric/" style="--c:{COLOURS["electric"]}"><span class="hm-label">Electric cars</span>'
-                   f'<span class="hm-period">{sf.period_short(int(y), lm)}, new</span><span class="hm-v">{sf.fmt(e)}</span>'
-                   f'<span class="hm-d {"up" if ch >= 0 else "down"}">{"▲" if ch >= 0 else "▼"} {abs(ch):.1f}% vs same months {int(y) - 1}</span>'
-                   f'<span class="hm-meta">Electric share {e / t * 100:.1f}% of new cars<br>Used electric imports {sf.fmt(ue)}<br>Top electric make {escape(sf.nice(top))}</span>'
-                   f'<span class="hm-go">Open the electric cars dashboard →</span></a>')
-    lp = os.path.join(DATA, "licensing.json")
-    if os.path.exists(lp):
-        L = json.load(open(lp, encoding="utf-8"))
-        i = len(L["years"]) - 1
-        y = L["years"][i]
-        tot = sum(c["total"]["all"][i] for c in L["classes"])
-        prev = sum(c["total"]["all"][i - 1] for c in L["classes"])
-        ch = (tot - prev) / prev * 100
-        k = {c["id"]: c["total"]["all"][i] for c in L["classes"]}
-        out.append(f'<a class="hm-card" href="/licensing/" style="--c:{COLOURS["licensing"]}"><span class="hm-label">All vehicle types (CSO)</span>'
-                   f'<span class="hm-period">Full year {y}, licensed for the first time</span><span class="hm-v">{sf.fmt(tot)}</span>'
-                   f'<span class="hm-d {"up" if ch >= 0 else "down"}">{"▲" if ch >= 0 else "▼"} {abs(ch):.1f}% vs {int(y) - 1}</span>'
-                   f'<span class="hm-meta">Cars {sf.fmt(k["cars"])}, goods vehicles {sf.fmt(k["goods"])}<br>Motorcycles {sf.fmt(k["motorcycles"])}, tractors {sf.fmt(k["tractors"])}</span>'
-                   f'<span class="hm-go">Open the vehicle licensing dashboard →</span></a>')
+    """The electric KPI card (fourth in the row)."""
+    el = json.load(open(os.path.join(DATA, "electric.json"), encoding="utf-8"))
+    y = el["years"][-1]
+    lm = int(el["new"]["through"][y][5:])
+    rows = [r for r in el["new_m"] if r[0][:4] == y]
+    prev = [r for r in el["new_m"] if r[0][:4] == str(int(y) - 1) and int(r[0][5:]) <= lm]
+    e, t, ep = sum(r[2] for r in rows), sum(r[1] for r in rows), sum(r[2] for r in prev)
+    f = {"cur": e, "change": (e - ep) / ep * 100 if ep else None, "year": int(y), "last_m": lm}
+    return card("electric", "Electric cars", "/electric/", f, [f"{e / t * 100:.1f}% of new cars"])
+
+
+def section_links():
+    """One slim row of links to the other sections, one short line each."""
+    best = "every model, month by month"
     mp = os.path.join(DATA, "models.json")
     if os.path.exists(mp):
         M = json.load(open(mp, encoding="utf-8"))
-        last = M["months"][-1]
-        ids = [str(i) for i, m in enumerate(M["months"]) if m[:4] == last[:4]]
-        top = sorted(((md["n"], sum(md["m"].get(i, 0) for i in ids)) for md in M["models"]), key=lambda r: -r[1])[:3]
-        out.append(f'<a class="hm-card" href="/models/" style="--c:{COLOURS["models"]}"><span class="hm-label">Car models</span>'
-                   f'<span class="hm-period">{sf.period_short(int(last[:4]), int(last[5:]))}, new cars (CSO)</span>'
-                   f'<span class="hm-v" style="font-size:24px">{escape(top[0][0])}</span><span class="hm-d">best seller, {sf.fmt(top[0][1])} cars</span>'
-                   f'<span class="hm-meta">2. {escape(top[1][0])} ({sf.fmt(top[1][1])})<br>3. {escape(top[2][0])} ({sf.fmt(top[2][1])})</span>'
-                   f'<span class="hm-go">See every model →</span></a>')
-    out.append(f'<a class="hm-card" href="/explore/" style="--c:{COLOURS["explore"]}"><span class="hm-label">Explore</span>'
-               f'<span class="hm-period">8 interactive dashboards, cars since 2010</span>'
-               f'<img class="hm-img" src="/site-assets/img/explore/by-make.webp" width="640" height="360" loading="lazy" alt="Preview of the make ranking in Explore">'
-               f'<span class="hm-meta">Filter by make, model, fuel and county, compare models, click any chart to drill down</span>'
-               f'<span class="hm-go">Open Explore →</span></a>')
-    nm = len([f for f in os.listdir(os.path.join(DATA, "makes")) if f.endswith(".json")]) if os.path.isdir(os.path.join(DATA, "makes")) else 0
-    nc = len([f for f in os.listdir(os.path.join(DATA, "counties")) if f.endswith(".json")]) if os.path.isdir(os.path.join(DATA, "counties")) else 0
-    out.append(f'<div class="hm-card" style="--c:{COLOURS["places"]}"><span class="hm-label">Makes and counties</span>'
-               f'<span class="hm-period">A page for every brand and every county</span>'
-               f'<span class="hm-meta"><a href="/make/" style="color:#e8eaed">{nm} makes</a>: sales by year and month, models, engine mix, rank<br><br>'
-               f'<a href="/county/" style="color:#e8eaed">{nc} counties</a>: top makes and models, electric share, vans and imports</span>'
-               f'<span class="hm-go"><a href="/make/" style="color:#4f8cff">All makes →</a> &nbsp; <a href="/county/" style="color:#4f8cff">All counties →</a></span></div>')
-    return "".join(out)
+        ids = [str(i) for i, m in enumerate(M["months"]) if m[:4] == M["months"][-1][:4]]
+        top = max(M["models"], key=lambda md: sum(md["m"].get(i, 0) for i in ids))
+        best = f"No. 1 this year: {top['n']}"
+    nv = "new cars and used imports compared"
+    np_ = os.path.join(DATA, "new_vs_used.json")
+    if os.path.exists(np_):
+        N = json.load(open(np_, encoding="utf-8"))
+        rows = [r for r in N["monthly"] if r[0][:4] == N["years"][-1]]
+        n, u = sum(r[1] for r in rows), sum(r[2] for r in rows)
+        if n + u:
+            nv = f"{u / (n + u) * 100:.0f}% of cars added this year are imports"
+    items = [("/models/", "Car models", best), ("/new-vs-used/", "New vs used", nv),
+             ("/licensing/", "All vehicle types", "Motorcycles, tractors and more (CSO)"),
+             ("/explore/", "Explore", "Filter by make, model, fuel, county"),
+             ("/make/", "Makes", "A page for every brand"), ("/county/", "Counties", "A page for every county")]
+    return "".join(f'<a class="hm-link" href="{h}"><b>{t}</b><span>{escape(d)}</span></a>' for h, t, d in items)
 
 
 def movers():
@@ -229,14 +211,9 @@ def build():
     top = lambda Y: sf.nice(Y["Make"][0][0]) if Y.get("Make") else "–"  # noqa: E731
 
     cards = "".join([
-        card("new", "New cars", "/new-cars/", fn,
-             [f"Electric share {fn['ev_share']:.1f}%", f"Top make {escape(top(new['years'][year]))}"], new["monthly"]),
-        card("used", "Used imports", "/used-imports/", fu,
-             [f"Electric share {fu['ev_share']:.1f}%", f"Top make {escape(top(used['years'][year]))}"], used["monthly"]),
-        card("commercial", "Commercial vehicles", "/commercial/", fc,
-             [f"New vans {sf.fmt(seg_f['lcv']['cur'])}, trucks {sf.fmt(seg_f['hcv']['cur'])}, buses {sf.fmt(seg_f['bus']['cur'])}",
-              f"Used imports {sf.fmt(sum(seg_f[k]['cur'] for k in ('lcv_used', 'hcv_used', 'bus_used') if k in seg_f))}",
-              f"Top van make {escape(top(seg['lcv']['years'][year]))}"], com_monthly),
+        card("new", "New cars", "/new-cars/", fn, [f"Top make {escape(top(new['years'][year]))}"]),
+        card("used", "Used imports", "/used-imports/", fu, [f"Top make {escape(top(used['years'][year]))}"]),
+        card("commercial", "Vans, trucks and buses", "/commercial/", fc, [f"{sf.fmt(seg_f['lcv']['cur'])} of them vans"]),
     ]) + extra_cards()
 
     texts = [
@@ -267,8 +244,9 @@ def build():
     legend = "".join(f'<span><i style="background:{s["color"]}"></i>{s["name"]}</span>' for s in chart_data["series"])
     body = f"""{START}
   <div class="cv-wrap" id="dashboard">
-    <p class="hm-note">Data current through {latest}</p>
+    <p class="hm-note">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}. Data current through {latest}</p>
     <div class="hm-cards">{cards}</div>
+    <div class="hm-links">{section_links()}</div>
     <div class="cv-grid">
       {movers()}
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
