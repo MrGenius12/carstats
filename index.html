@@ -1089,7 +1089,7 @@
   const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
   const init = id => echarts.init(document.getElementById(id), null, { renderer: 'svg' });
   const a = init('ch-market'), b = init('ch-ev');
-  a.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+  a.setOption({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300,
     grid: { left: 56, right: 28, top: 12, bottom: 28 },
     tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
       formatter: ps => { const t = ps.reduce((s, p) => s + (p.value || 0), 0);
@@ -1098,7 +1098,7 @@
     yAxis: Object.assign({ type: 'value' }, axis),
     series: D.series.map(s => ({ name: s.name, type: 'bar', stack: 'm', barWidth: '62%', data: s.total,
       itemStyle: { color: s.color, borderColor: C.surface, borderWidth: 1 } })) });
-  b.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+  b.setOption({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300,
     grid: { left: 48, right: 28, top: 12, bottom: 28 },
     tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : v.toFixed(1) + '%' }, tip),
     xAxis: Object.assign({ type: 'category', data: lab, boundaryGap: false }, axis, { splitLine: { show: false } }),
@@ -1108,5 +1108,6 @@
   window.addEventListener('resize', () => { a.resize(); b.resize(); });
 })();
 </script>
+<script src="/site-assets/js/share-tools.js?v=b1238ca2" defer></script>
 </body>
 </html>
