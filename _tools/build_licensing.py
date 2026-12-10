@@ -99,6 +99,23 @@ def build_data(src):
         county[(r["status"], r["year"])][r["county"]] = int(r["cars"])
     out["county"] = {st: {y: county[(st, y)] for y in sorted({k[1] for k in county}, key=int) if (st, y) in county} for st in ("new", "used", "all")}
     out["logos"] = logos
+
+    # monthly first licensing by type (TEM21), when the export has it
+    MCLS = {"Private Cars": "cars", "Goods Vehicles": "goods", "Motor Cycles": "motorcycles", "Tractors": "tractors",
+            "Other Vehicles": "other", "Exempt Vehicles": "other",
+            "public service vehicles, heavy agricultural and plant machinery and vehicles (NEC)": "other"}
+    mp = os.path.join(src, "cso_class_month.csv")
+    if os.path.exists(mp):
+        mon = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+        for r in rd("cso_class_month.csv"):
+            st, _, rest = r["taxation_class"].partition(" ")
+            if st not in ("New", "Secondhand") or rest not in MCLS:
+                continue
+            k, ym, n = MCLS[rest], r["month"][:7], int(r["vehicles"])
+            mon[k][STATUS[st]][ym] += n
+            mon[k]["all"][ym] += n
+        out["monthly"] = {k: {st: dict(sorted(v.items())) for st, v in d.items()} for k, d in mon.items()}
+        out["monthly_latest"] = max(ym for d in mon.values() for v in d.values() for ym in v)
     return out
 
 
@@ -120,6 +137,7 @@ BODY = """
     <div class="cv-kpis" id="cv-kpis">__KPIS__</div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Vehicles licensed per year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>
+      <div class="cv-card wide" id="card-month"><h2>Vehicles licensed by month</h2><p class="sub" id="sub-month"></p><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card"><h2>Top makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
       <div class="cv-card"><h2>Fuel type by year</h2><p class="sub" id="sub-fuel"></p><div class="cv-mini-legend" id="fuel-legend"></div><div class="cv-chart" id="ch-fuel"></div></div>
       <div class="cv-card wide"><h2>Top makes over the years</h2><p class="sub" id="sub-trend"></p><div class="cv-chart" id="ch-trend"></div></div>
@@ -230,6 +248,9 @@ SCRIPT = """
         data: ys.map(y => { const r = (c.makes[st][y] || []).find(r => r[0] === m); return r ? r[1] : 0; }) }))
     }), true);
 
+    // month by month: the chosen year, the year before and the latest year (CSO monthly table)
+    renderMonthly();
+
     // cars only: county map and top models
     document.querySelectorAll('.lc-cars').forEach(el => el.classList.toggle('lc-hide', cls !== 'cars'));
     if (cls === 'cars') { renderMap(); renderModels(); }
@@ -244,6 +265,30 @@ SCRIPT = """
       xAxis: Object.assign({ type: 'category', data: ys }, axisCommon, { splitLine: { show: false } }),
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: D.classes.map(k => ({ name: k.label, type: 'bar', stack: 'a', barWidth: '60%', itemStyle: { color: CLASS_COLORS[k.id], borderColor: C.surface, borderWidth: 1 }, data: k.total[st] }))
+    }), true);
+  }
+
+  function renderMonthly() {
+    const card = document.getElementById('card-month');
+    const M = D.monthly && D.monthly[cls] && D.monthly[cls][st];
+    if (!M) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const latest = D.monthly_latest, ly = latest.slice(0, 4), lm = +latest.slice(5);
+    const ys = [...new Set([String(+year - 1), year, ly])].filter(y => Object.keys(M).some(k => k.startsWith(y + '-'))).sort();
+    const cols = ['#4b535e', '#338ced', '#e76624', '#00a888'];
+    const tot = (y, upto) => Object.entries(M).filter(([k]) => k.startsWith(y + '-') && +k.slice(5) <= upto).reduce((a, [, v]) => a + v, 0);
+    const cur = tot(ly, lm), prev = tot(String(+ly - 1), lm), ch = prev ? (cur - prev) / prev * 100 : 0;
+    document.getElementById('sub-month').textContent = K().label + ', ' + STL[st] + ', each month. ' + ly + ' so far (Jan to ' + MON[lm - 1] + '): ' + fmt(cur) + ', ' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(1) + '% on the same months of ' + (+ly - 1);
+    chart('ch-month').setOption(Object.assign(base(), {
+      legend: { data: ys, top: 0, textStyle: { color: C.text }, icon: 'roundRect', itemWidth: 12, itemHeight: 8, itemGap: 18 },
+      grid: { left: 52, right: 20, top: 36, bottom: 28 },
+      tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: MON, boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: ys.map((y, i) => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 7, showSymbol: y === ly,
+        lineStyle: { width: y === ly ? 3 : 2 }, itemStyle: { color: cols[cols.length - ys.length + i] },
+        data: MON.map((m, j) => { const v = M[y + '-' + String(j + 1).padStart(2, '0')]; return v == null ? null : v; }) }))
     }), true);
   }
 
