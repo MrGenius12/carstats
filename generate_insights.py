@@ -298,6 +298,7 @@ def header_html(active="insights"):
       <div class="nav-dd-menu">
         <a href="/new-cars/">New Cars</a>
         <a href="/used-imports/">Used Imports</a>
+        <a href="/electric/">Electric Cars</a>
         <a href="/commercial/">Commercial Vehicles</a>
         <a href="/licensing/">Vehicle Licensing</a>
         <a href="/make/">By Make</a>
