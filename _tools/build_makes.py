@@ -177,7 +177,7 @@ def set_body(s, body):
 
 def main():
     src = sys.argv[1]
-    market_ev, com_for = px.market_ev(src), px.commercial_lookup()
+    market_ev, com_for, cso_for = px.market_ev(src), px.commercial_lookup(), px.cso_models_lookup()
     makes, names, market, through = load(src)
     latest = max(ym for seg in SEGS for ym in market[seg])
     year, last_m = int(latest[:4]), int(latest[5:])
@@ -221,6 +221,7 @@ def main():
                     payload["ranks"][seg][y] = [st[k][0], round(st[k][1], 2)]
         payload["market"] = market_ev
         payload["commercial"] = com_for("Make", names[k])
+        payload["cso_models"] = cso_for(sf.nice(names[k]))
         blob = json.dumps(payload, separators=(",", ":"))
         with open(os.path.join(DATA_DIR, f"{slug}.json"), "w", encoding="utf-8") as f:
             f.write(blob)

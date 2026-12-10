@@ -219,7 +219,24 @@
     chart('ch-com').off('click'); chart('ch-com').on('click', () => { location.href = '/commercial/'; });
   }
 
-  function render() { kpis(); years(); monthly(); (D.lists || []).forEach((c, i) => list('l' + (i + 1), c)); mix(); rank(); newUsed(); evCompare(); commercial(); }
+  // models from the CSO monthly data (SIMI stopped publishing models in October 2026)
+  function csoModels() {
+    const K = D.cso_models || {}, Y = K.years || {}, ys = Object.keys(Y).sort();
+    if (!show('card-cso', ys.length > 0 && seg === 'new')) return;
+    const y = Y[year] ? String(year) : ys[ys.length - 1], rows = Y[y].slice().reverse();
+    const lm = +K.latest.slice(5), part = y === K.latest.slice(0, 4) && lm !== 12;
+    document.getElementById('sub-cso').innerHTML = 'New cars licensed, ' + (part ? 'January to ' + LONG[lm - 1] + ' ' : '') + y + ', CSO data. <a href="/models/?make=' + encodeURIComponent(D.name) + '" style="color:#4f8cff">All models →</a>';
+    chart('ch-cso').setOption(Object.assign(base(), {
+      grid: { left: 8, right: 60, top: 4, bottom: 4, containLabel: true },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
+      xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false } },
+      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0].replace(new RegExp('^' + D.name.replace(/[-]/g, '.') + ' ', 'i'), '')) }, axis, { axisLabel: { color: C.text, width: 150, overflow: 'truncate' }, axisLine: { show: false } }),
+      series: [{ type: 'bar', barWidth: '60%', data: rows.map(r => r[1]), itemStyle: { color: '#338ced', borderRadius: [0, 3, 3, 0] },
+        label: { show: true, position: 'right', color: C.muted, formatter: p => fmt(p.value) } }]
+    }), true);
+  }
+
+  function render() { kpis(); years(); monthly(); (D.lists || []).forEach((c, i) => list('l' + (i + 1), c)); mix(); rank(); newUsed(); evCompare(); commercial(); csoModels(); }
 
   function sync() {
     document.querySelectorAll('#cv-seg button').forEach(b => { b.classList.toggle('on', b.dataset.seg === seg); b.setAttribute('aria-selected', b.dataset.seg === seg); });

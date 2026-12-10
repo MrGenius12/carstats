@@ -93,6 +93,10 @@ QUERIES = {
         SELECT year, taxation_class, fuel, vehicles FROM `simi-dashboard-496509.cso_data.fuel_year` ORDER BY 1,2,3""",
     "cso_models_year": """
         SELECT year, make_model, cars, cso_rank FROM `simi-dashboard-496509.cso_data.models_year` ORDER BY 1,3 DESC""",
+    "cso_models_month": """
+        SELECT month, make_model, cars FROM `simi-dashboard-496509.cso_data.models_month` ORDER BY 1,3 DESC""",
+    "cso_models_fuel_month": """
+        SELECT month, fuel, make_model, cars FROM `simi-dashboard-496509.cso_data.models_fuel_month` ORDER BY 1,2,4 DESC""",
     "cso_county_year": """
         SELECT year, status, county, SUM(cars) AS cars FROM `simi-dashboard-496509.cso_data.make_county_year`
         GROUP BY 1,2,3 ORDER BY 1,2,3""",

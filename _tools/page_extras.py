@@ -21,6 +21,7 @@ CARDS = """
       <div class="cv-card" id="card-rank"><h2>Rank over the years</h2><p class="sub" id="sub-rank"></p><div class="cv-chart" id="ch-rank"></div></div>
       <div class="cv-card" id="card-nu"><h2>New cars and used imports</h2><p class="sub" id="sub-nu"></p><div class="cv-chart" id="ch-nu"></div></div>
       <div class="cv-card" id="card-ev"><h2>Electric share compared with Ireland</h2><p class="sub" id="sub-ev"></p><div class="cv-chart" id="ch-ev"></div></div>
+      <div class="cv-card" id="card-cso"><h2>Top models, latest CSO data</h2><p class="sub" id="sub-cso"></p><div class="cv-chart" id="ch-cso"></div></div>
       <div class="cv-card wide" id="card-com"><h2>Vans, trucks and buses</h2><p class="sub" id="sub-com"></p><div class="cv-chart" id="ch-com"></div></div>"""
 
 
@@ -63,4 +64,29 @@ def commercial_lookup():
         if res:
             res["through"] = {y: Y["through"] for y, Y in segs["lcv"]["years"].items()}
         return res
+    return f
+
+
+def cso_models_lookup():
+    """Returns f(make) -> {"latest": "YYYY-MM", "years": {year: [[model, cars], ...top 10]}} from models.json (build_models.py)."""
+    p = os.path.join(BASE, "site-assets", "data", "models.json")
+    if not os.path.exists(p):
+        return lambda make: {}
+    D = json.load(open(p, encoding="utf-8"))
+    months = D["months"]
+    years = sorted({m[:4] for m in months})
+
+    def f(make):
+        key = make.lower().replace("-", " ")
+        mine = [md for md in D["models"] if md["mk"].lower().replace("-", " ") == key]
+        if not mine:
+            return {}
+        out = {}
+        for y in years:
+            ids = [str(i) for i, m in enumerate(months) if m[:4] == y]
+            rows = sorted(([md["n"], sum(md["m"].get(i, 0) for i in ids)] for md in mine), key=lambda r: -r[1])
+            rows = [r for r in rows if r[1] > 0][:10]
+            if rows:
+                out[y] = rows
+        return {"latest": months[-1], "years": out}
     return f
