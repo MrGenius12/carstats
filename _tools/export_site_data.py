@@ -80,11 +80,11 @@ def passenger(seg, by_make, by_county, models_table, model_col):
 QUERIES = {
     "commercial_monthly": f"""
         SELECT date, segment, vehicle_type, engine_type, SUM(count) AS registrations
-        FROM `{P}.lk_monthly_totals` WHERE segment IN ('lcv','hcv','bus')
+        FROM `{P}.lk_monthly_totals` WHERE segment IN ('lcv','hcv','bus','lcv_used','hcv_used','bus_used')
         GROUP BY 1,2,3,4 ORDER BY 1,2,4""",
     "commercial_ytd": f"""
         SELECT segment, vehicle_type, year, data_through, breakdown, item, engine_type, SUM(count) AS registrations
-        FROM `{P}.lk_ytd_breakdown` WHERE segment IN ('lcv','hcv','bus')
+        FROM `{P}.lk_ytd_breakdown` WHERE segment IN ('lcv','hcv','bus','lcv_used','hcv_used','bus_used')
         GROUP BY 1,2,3,4,5,6,7 ORDER BY 1,3,5,6""",
     **passenger("new", f"{P}.monthly_by_make", f"{P}.monthly_by_county", f"{P}.registrations", "model"),
     **passenger("used", f"{P}.used_monthly_by_make", f"{P}.used_monthly_by_county", f"{U}.used_registrations", "model"),
