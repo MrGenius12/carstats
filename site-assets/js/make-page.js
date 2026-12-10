@@ -149,7 +149,7 @@
     document.getElementById('sub-rank').textContent = SEG[seg] + ', place ' + of + ' each year. Hover for the share';
     const mx = Math.max(...ys.map(y => R[y][0]));
     chart('ch-rank').setOption(Object.assign(base(), {
-      grid: { left: 36, right: 36, top: 16, bottom: 28 },
+      grid: { left: 36, right: 36, top: 30, bottom: 28 },
       tooltip: Object.assign(tip(), { trigger: 'axis', formatter: ps => '<b>' + ps[0].name + '</b>: ' + ord(ps[0].value) + ' ' + of + '<br>' + ((D.labels || {}).share || 'Share') + ': ' + R[ys[ps[0].dataIndex]][1].toFixed(1) + '%' }),
       xAxis: Object.assign({ type: 'category', data: ys.map(ylab), boundaryGap: false }, axis, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
       yAxis: Object.assign({ type: 'value', inverse: true, min: 1, max: Math.max(5, mx + 1), minInterval: 1 }, axis),

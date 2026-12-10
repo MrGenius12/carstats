@@ -1,7 +1,10 @@
-/* CarStats.ie | "Copy link" and "CSV" buttons for every native dashboard.
+/* CarStats.ie | "Copy link", "CSV" and "Embed" buttons for every native dashboard.
    Copy link: copies the page address with the current filters (they live in the URL).
    CSV: downloads the data behind a chart, read from its ECharts instance, so it always
-   matches what is on screen. Loaded on every page; does nothing where there are no charts. */
+   matches what is on screen.
+   Embed: gives an iframe code for one chart plus a plain "Source: CarStats.ie" link. The iframe opens
+   the same page with ?embed=<chart id>, which shows only that chart's card and a source line.
+   Loaded on every page; does nothing where there are no charts. */
 (function () {
   const css = `
     .st-btn { font: inherit; font-size: 12px; line-height: 1; padding: 5px 9px; border-radius: 999px; border: 1px solid #2a2f38;
@@ -14,8 +17,25 @@
     .cv-bar .cv-note + .st-link { margin-left: 8px; }
     .st-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #161b22; color: #e8eaed; border: 1px solid #2F6FED;
       border-radius: 8px; padding: 9px 14px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .2s; pointer-events: none; }
-    .st-toast.on { opacity: 1; }`;
+    .st-toast.on { opacity: 1; }
+    .st-modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
+    .st-box { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 18px; width: min(560px, 100%); color: #e8eaed; }
+    .st-box h3 { margin: 0 0 4px; font-size: 16px; }
+    .st-box p { margin: 0 0 10px; font-size: 13px; color: #8b949e; line-height: 1.5; }
+    .st-box textarea { width: 100%; height: 120px; box-sizing: border-box; background: #0f1419; color: #c9d1d9; border: 1px solid #2a2f38;
+      border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+    .st-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+    .st-row a, .st-row button { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 8px; border: 1px solid #2a2f38; background: #0f1419; color: #c9d1d9; cursor: pointer; text-decoration: none; }
+    .st-row .st-primary { background: #2F6FED; border-color: #2F6FED; color: #fff; }
+    html.st-embedded, html.st-embedded body { background: #0f1419; margin: 0; padding: 0; }
+    html.st-embedded body > *:not(.st-embed-wrap) { display: none !important; }
+    .st-embed-wrap { padding: 8px; }
+    .st-embed-wrap .cv-card { margin: 0; }
+    .st-embed-wrap .st-btn { display: none; }
+    .st-src { font-size: 12px; color: #8b949e; padding: 8px 4px 0; display: flex; justify-content: space-between; gap: 8px; }
+    .st-src a { color: #4f8cff; text-decoration: none; }`;
   const ICON_LINK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.6 2.6 0 013.6 3.6L10.6 8"/><path d="M9 11.5l-1.2 1.2a2.6 2.6 0 01-3.6-3.6L5.4 8"/></svg>';
+  const ICON_CODE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5L2 8l3.5 3.5"/><path d="M10.5 4.5L14 8l-3.5 3.5"/></svg>';
   const ICON_DL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5"/><path d="M4.8 7l3.2 3.2L11.2 7"/><path d="M3 13.5h10"/></svg>';
 
   function toast(msg) {
@@ -76,11 +96,73 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const cardTitle = card => { const h = card.querySelector('h2'); return h ? h.childNodes[0].textContent.trim() : 'Chart'; };
+  const subject = () => { const h = document.querySelector('.page-heading h1'); return h ? h.textContent.trim() : ''; };
+  const fullTitle = card => { const t = cardTitle(card), p = subject(); return p && p !== t ? p + ': ' + t : t; };
+  const chartKey = (el, i) => el.id || 'chart-' + (i + 1);
+  const pageUrl = () => 'https://carstats.ie' + location.pathname;
+
+  function embedCode(card, key) {
+    const q = new URLSearchParams(location.search); q.delete('embed'); q.set('embed', key);
+    const src = pageUrl() + '?' + q.toString();
+    const title = fullTitle(card) + ', CarStats.ie';
+    const height = Math.max(320, Math.min(900, Math.round(card.getBoundingClientRect().height) + 56));
+    return '<iframe src="' + esc(src) + '" title="' + esc(title) + '" width="100%" height="' + height + '" style="border:0;max-width:100%" loading="lazy"></iframe>\n'
+      + '<p style="font-size:13px;margin:4px 0 0">Source: <a href="' + esc(pageUrl()) + '">' + esc(fullTitle(card)) + ', CarStats.ie</a></p>';
+  }
+
+  function openEmbed(card, key) {
+    const code = embedCode(card, key);
+    const m = document.createElement('div'); m.className = 'st-modal';
+    m.innerHTML = '<div class="st-box" role="dialog" aria-label="Embed this chart"><h3>Embed this chart</h3>'
+      + '<p>Paste this code into your article or blog. The chart stays up to date every month. Please keep the source link.</p>'
+      + '<textarea readonly></textarea><div class="st-row"><a target="_blank" rel="noopener">Preview</a><button type="button" class="st-close">Close</button>'
+      + '<button type="button" class="st-primary">Copy code</button></div></div>';
+    m.querySelector('textarea').value = code;
+    m.querySelector('a').href = code.match(/src="([^"]+)"/)[1].replace(/&amp;/g, '&');
+    const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    m.querySelector('.st-close').addEventListener('click', close);
+    m.querySelector('.st-primary').addEventListener('click', async () => {
+      const ta = m.querySelector('textarea');
+      try { await navigator.clipboard.writeText(code); } catch (e) { ta.select(); document.execCommand('copy'); }
+      toast('Embed code copied'); close();
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(m);
+    m.querySelector('textarea').select();
+  }
+
+  function embedMode(charts) {
+    const key = new URLSearchParams(location.search).get('embed');
+    if (!key) return false;
+    const i = [].findIndex.call(charts, (el, j) => chartKey(el, j) === key);
+    const el = charts[i];
+    let card = el && (el.closest('.cv-card') || el.closest('.ex-card'));
+    if (!card && el) { card = el.parentElement; while (card && card !== document.body && !card.querySelector('h2')) card = card.parentElement; }
+    if (!card) return false;
+    const wrap = document.createElement('div'); wrap.className = 'st-embed-wrap';
+    document.body.appendChild(wrap); wrap.appendChild(card);
+    const h = card.querySelector('h2');
+    if (h && h.childNodes[0] && subject()) h.childNodes[0].textContent = fullTitle(card);
+    const src = document.createElement('div'); src.className = 'st-src';
+    src.innerHTML = '<span>Source: <a href="' + esc(pageUrl()) + '" target="_blank" rel="noopener">CarStats.ie</a>, Irish vehicle registration statistics</span>'
+      + '<a href="' + esc(pageUrl()) + '" target="_blank" rel="noopener">More charts →</a>';
+    wrap.appendChild(src);
+    document.documentElement.classList.add('st-embedded');
+    const fit = () => card.querySelectorAll('.cv-chart, #ex-chart').forEach(c => { const x = window.echarts && echarts.getInstanceByDom(c); if (x) x.resize(); });
+    fit(); setTimeout(fit, 300); setTimeout(fit, 1200);
+    return true;
+  }
+
   function init() {
     const charts = document.querySelectorAll('.cv-chart, #ex-chart');
     if (!charts.length) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    charts.forEach(el => {
+    if (embedMode(charts)) return;
+    charts.forEach((el, i) => {
       let card = el.closest('.cv-card');
       if (!card) { card = el.parentElement; while (card && card !== document.body && !card.querySelector('h2')) card = card.parentElement; }
       const h = card && card.querySelector('h2');
@@ -89,7 +171,11 @@
       b.type = 'button'; b.className = 'st-btn st-csv'; b.innerHTML = ICON_DL + 'CSV'; b.title = 'Download the data behind this chart';
       b.addEventListener('click', e => { e.preventDefault(); download(card, el); });
       // a heading the page rewrites (Explore's title has an id) would drop the button, so it goes next to it
-      if (h.id) { b.classList.add('st-side'); h.insertAdjacentElement('afterend', b); } else h.appendChild(b);
+      const e = document.createElement('button');
+      e.type = 'button'; e.className = 'st-btn st-csv'; e.innerHTML = ICON_CODE + 'Embed'; e.title = 'Put this chart on your website';
+      e.addEventListener('click', ev => { ev.preventDefault(); openEmbed(card, chartKey(el, i)); });
+      if (h.id) { b.classList.add('st-side'); e.classList.add('st-side'); h.insertAdjacentElement('afterend', b); b.insertAdjacentElement('afterend', e); }
+      else { h.appendChild(b); h.appendChild(e); }
     });
     const bar = document.querySelector('.cv-bar') || document.querySelector('.ex-card-head');
     if (bar && !bar.querySelector('.st-link')) {
