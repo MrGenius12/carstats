@@ -2,12 +2,14 @@ name: Rebuild native dashboards
 
 # Pulls fresh aggregates from BigQuery and rebuilds the native-chart pages
 # (home, /new-cars/, /used-imports/, /commercial/). The SIMI pipeline loads a new month during the first days
-# of the month, so this runs daily on days 1-10 and only commits on change.
+# of the month, so this runs daily on days 1-10 and only commits on change. The CSO monthly tables
+# (models) are loaded on the 12th and 20th, so two more runs pick them up the same day.
 # Needs the repository secret GOOGLE_CREDENTIALS (BigQuery service account JSON).
 
 on:
   schedule:
     - cron: "40 18 1-10 * *"
+    - cron: "40 18 12,20 * *"
   workflow_dispatch: {}
 
 permissions:
