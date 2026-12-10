@@ -752,6 +752,11 @@
   .cv-years button.on { color: #e8eaed; background: #0f1419; }
   .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   .cv-years-sep { width: 1px; height: 18px; background: #2a2f38; margin: 0 4px; }
+  .cv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cv-chips button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1px solid #2F6FED; background: rgba(47,111,237,.15); color: #e8eaed; cursor: pointer; }
+  .cv-chips button b { margin-left: 6px; color: #8b949e; font-weight: 400; }
+  .cv-hint { font-size: 12px; color: #8b949e; margin: -6px 2px 12px; }
+  .cv-card.map .cv-chart { height: 460px; }
   @media (max-width: 900px) {
     .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cv-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1200,9 +1205,10 @@
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') setOpen(false); });
 })();
 </script>
+<script src="/site-assets/js/share-tools.js?v=b1238ca2" defer></script>
 <script src="/site-assets/js/echarts-5.5.1.min.js"></script>
 <script>window.EXPLORE = {"view": "top_makes_year", "segs": ["new", "used"], "defaultYears": 10};</script>
-<script type="module" src="/site-assets/js/explore.js?v=6e506a9b"></script>
+<script type="module" src="/site-assets/js/explore.js?v=3a876eca"></script>
 <script>
 // keep filters when switching dashboards: only when the box is ticked (remembered in this browser)
 (function () {

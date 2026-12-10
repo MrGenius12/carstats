@@ -212,7 +212,7 @@ def build():
   const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
   const init = id => echarts.init(document.getElementById(id), null, { renderer: 'svg' });
   const a = init('ch-market'), b = init('ch-ev');
-  a.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+  a.setOption({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300,
     grid: { left: 56, right: 28, top: 12, bottom: 28 },
     tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } },
       formatter: ps => { const t = ps.reduce((s, p) => s + (p.value || 0), 0);
@@ -221,7 +221,7 @@ def build():
     yAxis: Object.assign({ type: 'value' }, axis),
     series: D.series.map(s => ({ name: s.name, type: 'bar', stack: 'm', barWidth: '62%', data: s.total,
       itemStyle: { color: s.color, borderColor: C.surface, borderWidth: 1 } })) });
-  b.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+  b.setOption({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300,
     grid: { left: 48, right: 28, top: 12, bottom: 28 },
     tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: C.muted } }, valueFormatter: v => v == null ? '–' : v.toFixed(1) + '%' }, tip),
     xAxis: Object.assign({ type: 'category', data: lab, boundaryGap: false }, axis, { splitLine: { show: false } }),
@@ -250,6 +250,11 @@ def build():
     s = s.replace("</style>", "\n  /* home-native:start */" + css + "  /* home-native:end */</style>", 1)
     s = re.sub(r'\n<script src="/site-assets/js/echarts-5\.5\.1\.min\.js"></script>\n<script>\n\(function \(\) \{\n  const D = .*?</script>\n', "", s, flags=re.S)
     s = s.replace("</body>", script + "</body>", 1)
+    # Copy link / CSV buttons, same tag as in page_template.html
+    tpl_tag = re.search(r'<script src="/site-assets/js/share-tools\.js[^"]*" defer></script>\n', open(os.path.join(BASE, "_tools", "page_template.html"), encoding="utf-8").read())
+    s = re.sub(r'<script src="/site-assets/js/share-tools\.js[^"]*" defer></script>\n', "", s)
+    if tpl_tag:
+        s = s.replace("</body>", tpl_tag.group(0) + "</body>", 1)
     desc = (f"{sf.fmt(fn['cur'])} new cars and {sf.fmt(fu['cur'])} used imports registered in Ireland "
             f"{sf.period_words(fn['year'], fn['last_m'])}. Monthly statistics by make, model, fuel type and county.")
     for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):

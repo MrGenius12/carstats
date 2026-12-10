@@ -104,7 +104,7 @@ SCRIPT = r"""
   let D, year;
   const charts = {};
   const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id), null, { renderer: 'svg' }));
-  const base = () => ({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
+  const base = () => ({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300,
     tooltip: { backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } } });
   const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
   const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };

@@ -290,7 +290,7 @@ function yearsLabel() {
 /* ---------- chart helpers ---------- */
 const tip = extra => Object.assign({ backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } }, extra);
 const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted, hideOverlap: true }, splitLine: { lineStyle: { color: C.grid } } };
-const base = o => Object.assign({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300, legend: { show: false } }, o);
+const base = o => Object.assign({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300, legend: { show: false } }, o);
 const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };
 function legend(items) { document.getElementById('ex-legend').innerHTML = items.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join(''); }
 function table(head, rows, cls = 'mk-years') {
@@ -676,7 +676,7 @@ function panel(c, all) {
   if (pchart) pchart.dispose();
   pchart = echarts.init(document.getElementById('ex-pchart'), null, { renderer: 'svg' });
   const years = Object.keys(byYear).filter(y => /^\d+$/.test(y)).sort();
-  pchart.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 200, grid: { left: 40, right: 6, top: 8, bottom: 22 },
+  pchart.setOption({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 200, grid: { left: 40, right: 6, top: 8, bottom: 22 },
     tooltip: tip({ trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: years.map(y => +y === ty() && tm() !== 12 ? y + '*' : y) }, axis, { splitLine: { show: false } }),
     yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis, { axisLabel: Object.assign({}, axis.axisLabel, { formatter: kfmt }) }),
@@ -747,7 +747,7 @@ function detail() {
   if (dchart) dchart.dispose();
   dchart = echarts.init(document.getElementById('ex-dchart'), null, { renderer: 'svg' });
   const years = Object.keys(byYear).sort();
-  dchart.setOption({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 200, grid: { left: 44, right: 6, top: 8, bottom: 22 },
+  dchart.setOption({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 200, grid: { left: 44, right: 6, top: 8, bottom: 22 },
     tooltip: tip({ trigger: 'axis', axisPointer: shadow, valueFormatter: v => fmt(v) }),
     xAxis: Object.assign({ type: 'category', data: years.map(y => +y === ty() && tm() !== 12 ? y + '*' : y) }, axis, { splitLine: { show: false } }),
     yAxis: Object.assign({ type: 'value', splitNumber: 3 }, axis, { axisLabel: Object.assign({}, axis.axisLabel, { formatter: kfmt }) }),

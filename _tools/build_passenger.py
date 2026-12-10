@@ -145,7 +145,7 @@ SCRIPT = """
   const charts = {};
   const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id), null, { renderer: 'svg' }));
   const tip = () => ({ backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } });
-  const base = () => ({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300, tooltip: tip() });
+  const base = () => ({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300, tooltip: tip() });
   const axisCommon = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
   const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };
   const yearTotal = (y, lastM) => D.monthly.filter(r => r[0].slice(0, 4) === String(y) && +r[0].slice(5) <= lastM).reduce((a, r) => a + sumRow(r), 0);
