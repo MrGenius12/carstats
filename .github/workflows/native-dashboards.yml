@@ -39,6 +39,7 @@ jobs:
           python _tools/build_passenger.py /tmp/site_data
           python _tools/build_electric.py
           python _tools/build_new_vs_used.py /tmp/site_data
+          python _tools/build_reports.py
           python _tools/build_home.py
           python _tools/build_related.py
           python update_sitemap.py
@@ -49,7 +50,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html sitemap.xml make county commercial licensing electric new-vs-used models new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance site-assets/data
+          git add index.html sitemap.xml make county commercial licensing electric new-vs-used models reports new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance site-assets/data
           git diff --staged --quiet || git commit -m "Refresh native dashboards data"
           git pull --rebase
           git push

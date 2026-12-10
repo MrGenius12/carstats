@@ -85,6 +85,7 @@ def links(f):
         "makes": ("/make/", "Sales by make", "A page for every brand"),
         "counties": ("/county/", "Sales by county", "A page for every county"),
         "explore": ("/explore/", "Explore the data", "Filter by make, model, fuel and county"),
+        "report": ("/reports/", "Monthly market report", "The latest month in numbers"),
     }
 
 
@@ -97,7 +98,8 @@ RULES = [
     ("/where-to-buy-a-car/", ["models", "imports", "check", "insurance"]),
     ("/car-insurance/", ["models", "electric", "check", "buy"]),
     ("/buying-tools/", ["models", "imports", "electric", "plates"]),
-    ("/insights/", ["models", "electric", "imports", "explore"]),
+    ("/insights/", ["report", "models", "electric", "imports"]),
+    ("/reports/", ["models", "electric", "imports", "check"]),
     ("/electric/", ["models", "check", "buy", "makes"]),
     ("/models/", ["electric", "check", "buy", "makes"]),
     ("/new-vs-used/", ["check", "tax", "models", "counties"]),
@@ -105,7 +107,7 @@ RULES = [
     ("/licensing/", ["electric", "models", "vans", "check"]),
     ("/make/", ["models", "check", "buy", "electric"]),
     ("/county/", ["electric", "imports", "check", "buy"]),
-    ("/new-cars/", ["models", "electric", "check", "plates"]),
+    ("/new-cars/", ["report", "models", "electric", "check"]),
     ("/used-imports/", ["check", "imports", "tax", "buy"]),
     ("/explore/", ["models", "electric", "check", "buy"]),
 ]

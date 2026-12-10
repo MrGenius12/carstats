@@ -140,7 +140,11 @@ def section_links():
     items = [("/models/", "Car models", best), ("/new-vs-used/", "New vs used", nv),
              ("/licensing/", "All vehicle types", "Motorcycles, tractors and more (CSO)"),
              ("/explore/", "Explore", "Filter by make, model, fuel, county"),
-             ("/make/", "Makes", "A page for every brand"), ("/county/", "Counties", "A page for every county")]
+             ("/make/", "Makes and counties", "A page for every brand and county")]
+    latest = sorted(d for d in os.listdir(os.path.join(BASE, "reports")) if d[:2] == "20") if os.path.isdir(os.path.join(BASE, "reports")) else []
+    if latest:
+        ym = latest[-1]
+        items.insert(0, (f"/reports/{ym}/", f"{sf.MONTHS[int(ym[5:]) - 1]} {ym[:4]} report", "The month in numbers"))
     return "".join(f'<a class="hm-link" href="{h}"><b>{t}</b><span>{escape(d)}</span></a>' for h, t, d in items)
 
 
