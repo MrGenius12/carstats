@@ -46,6 +46,13 @@ def main():
         for seg in json.load(open(cj))["segments"]:
             for y in seg["years"].values():
                 makes |= {r[0] for r in y.get("Make", [])}
+    # all vehicle types from the CSO licensing data (licensing.json from build_licensing.py)
+    lj = os.path.join(BASE, "site-assets/data/licensing.json")
+    if os.path.exists(lj):
+        for c in json.load(open(lj))["classes"]:
+            for per in c["makes"].values():
+                for rows in per.values():
+                    makes |= {r[0] for r in rows if r[0] != "All other makes"}
     os.makedirs(OUT, exist_ok=True)
     out, missing = {}, []
     for m in sorted(makes):

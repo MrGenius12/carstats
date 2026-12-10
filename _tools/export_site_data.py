@@ -86,6 +86,16 @@ QUERIES = {
         SELECT segment, vehicle_type, year, data_through, breakdown, item, engine_type, SUM(count) AS registrations
         FROM `{P}.lk_ytd_breakdown` WHERE segment IN ('lcv','hcv','bus','lcv_used','hcv_used','bus_used')
         GROUP BY 1,2,3,4,5,6,7 ORDER BY 1,3,5,6""",
+    # CSO annual vehicle licensing (first licensing, all vehicle types), dataset cso_data
+    "cso_make_year": """
+        SELECT year, taxation_class, make, vehicles FROM `simi-dashboard-496509.cso_data.make_year` ORDER BY 1,2,4 DESC""",
+    "cso_fuel_year": """
+        SELECT year, taxation_class, fuel, vehicles FROM `simi-dashboard-496509.cso_data.fuel_year` ORDER BY 1,2,3""",
+    "cso_models_year": """
+        SELECT year, make_model, cars, cso_rank FROM `simi-dashboard-496509.cso_data.models_year` ORDER BY 1,3 DESC""",
+    "cso_county_year": """
+        SELECT year, status, county, SUM(cars) AS cars FROM `simi-dashboard-496509.cso_data.make_county_year`
+        GROUP BY 1,2,3 ORDER BY 1,2,3""",
     **passenger("new", f"{P}.monthly_by_make", f"{P}.monthly_by_county", f"{P}.registrations", "model"),
     **passenger("used", f"{P}.used_monthly_by_make", f"{P}.used_monthly_by_county", f"{U}.used_registrations", "model"),
 }
