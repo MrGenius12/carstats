@@ -25,13 +25,14 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(BASE, "site-assets", "data")
 HOME = os.path.join(BASE, "index.html")
 START, END = "<!-- home:start -->", "<!-- home:end -->"
-COLOURS = {"new": "#338ced", "used": "#e76624", "commercial": "#d28e05", "electric": "#00a888", "licensing": "#9d7bea", "explore": "#2F6FED"}
+COLOURS = {"new": "#338ced", "used": "#e76624", "commercial": "#d28e05", "electric": "#00a888", "licensing": "#9d7bea", "explore": "#2F6FED", "models": "#e24d8b", "places": "#6e7681"}
 LEAD = ("New cars, used imports, electric cars, vans, trucks, buses and every other vehicle type registered in Ireland, "
         "by make, model, fuel type and county. Updated every month.")
 
 HOME_CSS = """
   /* home overview */
-  .hm-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .hm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 1200px) { .hm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .hm-card { display: flex; flex-direction: column; gap: 4px; background: #161b22; border: 1px solid #2a2f38; border-top: 3px solid var(--c); border-radius: 12px; padding: 16px 18px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
   .hm-card:hover { border-color: #444c56; border-top-color: var(--c); transform: translateY(-2px); }
   .hm-label { font-size: 13px; font-weight: 600; color: #e8eaed; }
@@ -99,7 +100,7 @@ def card(key, label, href, f, lines, rows=None):
     return (f'<a class="hm-card" href="{href}" style="--c:{COLOURS[key]}"><span class="hm-label">{label}</span>'
             f'<span class="hm-period">{sf.period_short(f["year"], f["last_m"])}</span>'
             f'<span class="hm-v">{sf.fmt(f["cur"])}</span>{d}{month_line(rows) if rows else ""}<span class="hm-meta">{meta}</span>'
-            f'<span class="hm-go">Open the {label.lower()} dashboard →</span></a>')
+            f'<span class="hm-go">Open {label.lower()} →</span></a>')
 
 
 def extra_cards():
@@ -135,11 +136,29 @@ def extra_cards():
                    f'<span class="hm-d {"up" if ch >= 0 else "down"}">{"▲" if ch >= 0 else "▼"} {abs(ch):.1f}% vs {int(y) - 1}</span>'
                    f'<span class="hm-meta">Cars {sf.fmt(k["cars"])}, goods vehicles {sf.fmt(k["goods"])}<br>Motorcycles {sf.fmt(k["motorcycles"])}, tractors {sf.fmt(k["tractors"])}</span>'
                    f'<span class="hm-go">Open the vehicle licensing dashboard →</span></a>')
+    mp = os.path.join(DATA, "models.json")
+    if os.path.exists(mp):
+        M = json.load(open(mp, encoding="utf-8"))
+        last = M["months"][-1]
+        ids = [str(i) for i, m in enumerate(M["months"]) if m[:4] == last[:4]]
+        top = sorted(((md["n"], sum(md["m"].get(i, 0) for i in ids)) for md in M["models"]), key=lambda r: -r[1])[:3]
+        out.append(f'<a class="hm-card" href="/models/" style="--c:{COLOURS["models"]}"><span class="hm-label">Car models</span>'
+                   f'<span class="hm-period">{sf.period_short(int(last[:4]), int(last[5:]))}, new cars (CSO)</span>'
+                   f'<span class="hm-v" style="font-size:24px">{escape(top[0][0])}</span><span class="hm-d">best seller, {sf.fmt(top[0][1])} cars</span>'
+                   f'<span class="hm-meta">2. {escape(top[1][0])} ({sf.fmt(top[1][1])})<br>3. {escape(top[2][0])} ({sf.fmt(top[2][1])})</span>'
+                   f'<span class="hm-go">See every model →</span></a>')
     out.append(f'<a class="hm-card" href="/explore/" style="--c:{COLOURS["explore"]}"><span class="hm-label">Explore</span>'
                f'<span class="hm-period">8 interactive dashboards, cars since 2010</span>'
                f'<img class="hm-img" src="/site-assets/img/explore/by-make.webp" width="640" height="360" loading="lazy" alt="Preview of the make ranking in Explore">'
                f'<span class="hm-meta">Filter by make, model, fuel and county, compare models, click any chart to drill down</span>'
                f'<span class="hm-go">Open Explore →</span></a>')
+    nm = len([f for f in os.listdir(os.path.join(DATA, "makes")) if f.endswith(".json")]) if os.path.isdir(os.path.join(DATA, "makes")) else 0
+    nc = len([f for f in os.listdir(os.path.join(DATA, "counties")) if f.endswith(".json")]) if os.path.isdir(os.path.join(DATA, "counties")) else 0
+    out.append(f'<div class="hm-card" style="--c:{COLOURS["places"]}"><span class="hm-label">Makes and counties</span>'
+               f'<span class="hm-period">A page for every brand and every county</span>'
+               f'<span class="hm-meta"><a href="/make/" style="color:#e8eaed">{nm} makes</a>: sales by year and month, models, engine mix, rank<br><br>'
+               f'<a href="/county/" style="color:#e8eaed">{nc} counties</a>: top makes and models, electric share, vans and imports</span>'
+               f'<span class="hm-go"><a href="/make/" style="color:#4f8cff">All makes →</a> &nbsp; <a href="/county/" style="color:#4f8cff">All counties →</a></span></div>')
     return "".join(out)
 
 
@@ -250,7 +269,6 @@ def build():
   <div class="cv-wrap" id="dashboard">
     <p class="hm-note">Data current through {latest}</p>
     <div class="hm-cards">{cards}</div>
-    {MAKES_LINK}
     <div class="cv-grid">
       {movers()}
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
