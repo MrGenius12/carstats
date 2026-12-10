@@ -19,7 +19,8 @@ from collections import defaultdict
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTION = "commercial"
 TEMPLATE = os.path.join(BASE, "_tools", "page_template.html")
-SEGMENTS = [("lcv", "Vans (LCV)"), ("hcv", "Trucks (HCV)"), ("bus", "Buses")]
+SEGMENTS = [("lcv", "Vans (LCV)"), ("hcv", "Trucks (HCV)"), ("bus", "Buses"),
+            ("lcv_used", "Vans (LCV)"), ("hcv_used", "Trucks (HCV)"), ("bus_used", "Buses")]
 ENGINE_GROUP = {
     "Diesel": "Diesel", "Petrol": "Petrol", "Electric": "Electric",
     "Petrol Electric (Hybrid)": "Hybrid", "Diesel Electric (Hybrid)": "Hybrid",
@@ -50,6 +51,8 @@ def build_data(src):
     out = {"engines": ENGINES, "segments": []}
     for seg, label in SEGMENTS:
         months = sorted({k[1] for k in monthly if k[0] == seg})
+        if not months:
+            continue
         m_rows = [[ym] + [monthly.get((seg, ym, e), 0) for e in ENGINES] for ym in months]
         years = sorted({k[1] for k in ytd if k[0] == seg})
         breakdowns = {}
@@ -107,6 +110,11 @@ PAGE_CSS = """
   .cv-years button.on { color: #e8eaed; background: #0f1419; }
   .cv-years button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   .cv-years-sep { width: 1px; height: 18px; background: #2a2f38; margin: 0 4px; }
+  .cv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cv-chips button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1px solid #2F6FED; background: rgba(47,111,237,.15); color: #e8eaed; cursor: pointer; }
+  .cv-chips button b { margin-left: 6px; color: #8b949e; font-weight: 400; }
+  .cv-hint { font-size: 12px; color: #8b949e; margin: -6px 2px 12px; }
+  .cv-card.map .cv-chart { height: 460px; }
   @media (max-width: 900px) {
     .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cv-grid { grid-template-columns: minmax(0, 1fr); }
@@ -119,15 +127,21 @@ BODY = """
   <div class="cv-wrap">
     <div class="cv-bar">
       <div class="cv-seg" id="cv-seg" role="tablist" aria-label="Vehicle type"></div>
+      <div class="cv-seg" id="cv-reg" role="tablist" aria-label="New or used imports"><button data-reg="new">New</button><button data-reg="used">Used imports</button></div>
       <select id="cv-year" aria-label="Year"></select>
+      <div class="cv-chips" id="cv-chips"></div>
       <div class="cv-note" id="cv-note"></div>
     </div>
     <div class="cv-kpis" id="cv-kpis"></div>
+    <p class="cv-hint">Click an engine type in any chart to filter the whole page. Click it again to clear.</p>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-years" id="cv-years" aria-label="Years to compare"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, year to date</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
-      <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card map"><h2>Registrations by county</h2><p class="sub" id="sub-map"></p><div class="cv-chart" id="ch-map"></div></div>
+      <div class="cv-card map"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card wide"><h2>Top makes over the years</h2><p class="sub" id="sub-trend"></p><div class="cv-chart" id="ch-trend"></div></div>
+      <div class="cv-card"><h2>New vs used imports</h2><p class="sub" id="sub-nvu"></p><div class="cv-chart" id="ch-nvu"></div></div>
       <div class="cv-card" id="card-weight"><h2>Weight class</h2><p class="sub" id="sub-weight"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-weight"></div></div>
       __FIGURES__
     </div>
@@ -147,7 +161,11 @@ SCRIPT = """
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const fmt = n => n.toLocaleString('en-IE');
   const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
-  let DATA, LOGOS = {}, seg, year;
+  let DATA, LOGOS = {}, seg, year, type = 'lcv', reg = 'new', eng = '';
+  const segOf = () => type + (reg === 'used' ? '_used' : '');
+  // engine filter: keep only the chosen engine's column
+  const fe = r => !eng ? r : [r[0]].concat(DATA.engines.map((e, i) => e === eng ? r[i + 1] : 0));
+  const fr = (rows, keep) => { rows = (rows || []).map(fe).filter(r => sumRow(r) > 0); return keep ? rows : rows.sort((a, b) => sumRow(b) - sumRow(a)); };
   const charts = {};
   const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id), null, { renderer: 'svg' }));
   const base = () => ({ textStyle: { color: C.text, fontFamily: 'inherit' }, animationDuration: 300,
@@ -166,17 +184,19 @@ SCRIPT = """
 
     // KPIs from the monthly series: same months, this year vs last year
     const lastM = +through.slice(5);
-    const tot = y => S.monthly.filter(r => r[0].slice(0, 4) === String(y) && +r[0].slice(5) <= lastM).reduce((a, r) => a + sumRow(r), 0);
+    const MON = S.monthly.map(fe);
+    const tot = y => MON.filter(r => r[0].slice(0, 4) === String(y) && +r[0].slice(5) <= lastM).reduce((a, r) => a + sumRow(r), 0);
     const cur = tot(year), prev = tot(+year - 1);
-    const makes = Y.Make || [];
-    const engTot = DATA.engines.map((e, i) => makes.reduce((a, r) => a + r[i + 1], 0));
+    const all = Y.Make || [], makes = fr(Y.Make);
+    const engTot = DATA.engines.map((e, i) => all.reduce((a, r) => a + r[i + 1], 0));
     const allT = engTot.reduce((a, b) => a + b, 0) || 1;
-    const ev = engTot[DATA.engines.indexOf('Electric')] / allT * 100;
-    const lastRow = S.monthly.filter(r => r[0].slice(0, 4) === String(year)).pop();
+    const shareEng = eng || 'Electric';
+    const ev = engTot[DATA.engines.indexOf(shareEng)] / allT * 100;
+    const lastRow = MON.filter(r => r[0].slice(0, 4) === String(year)).pop();
     const k = [
       [partial ? 'Registrations YTD' : 'Registrations ' + year, fmt(cur), prev ? ((cur - prev) / prev * 100) : null, 'vs ' + (partial ? 'same months ' : '') + (year - 1)],
       ['Top make', makes.length ? makes[0][0] : '–', null, makes.length ? fmt(sumRow(makes[0])) + ' registrations' : ''],
-      ['Electric share', ev.toFixed(1) + '%', null, period],
+      [shareEng + ' share', ev.toFixed(1) + '%', null, period],
       ['Latest month', lastRow ? fmt(sumRow(lastRow)) : '–', null, lastRow ? monthName(lastRow[0]) : '']
     ];
     document.getElementById('cv-kpis').innerHTML = k.map(([l, v, d, note]) => {
@@ -212,12 +232,15 @@ SCRIPT = """
     // the label on the last (often zero) series sits at the end of the full bar
     hbar('ch-make', makes, 10, true);
     document.getElementById('sub-make').textContent = period + ', by engine type';
-    hbar('ch-county', Y.County || [], 12);
+    hbar('ch-county', fr(Y.County), 12);
+    renderMap(fr(Y.County), period);
+    renderTrend(S);
+    renderNvu();
     document.getElementById('sub-county').textContent = period + ', by engine type';
     const wc = document.getElementById('card-weight');
     if (Y.Weight && Y.Weight.length) {
       wc.style.display = '';
-      hbar('ch-weight', Y.Weight, 20);
+      hbar('ch-weight', fr(Y.Weight, true), 20);
       document.getElementById('sub-weight').textContent = period + ', gross vehicle weight';
     } else { wc.style.display = 'none'; }
 
@@ -231,9 +254,70 @@ SCRIPT = """
         formatter: ps => '<b>' + ps[0].name + '</b><br>' + ps.filter(p => p.value > 0).map(p => p.marker + p.seriesName + ': ' + p.value.toFixed(1) + '%').join('<br>') }),
       xAxis: { type: 'value', max: 100, axisLabel: { color: C.muted, formatter: '{value}%' }, splitLine: { lineStyle: { color: C.grid } } },
       yAxis: Object.assign({ type: 'category', data: ys.map(y => S.years[y].through.slice(5) === '12' ? y : y + ' YTD') }, axisCommon, { axisLabel: { color: C.text }, axisLine: { show: false } }),
-      series: DATA.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'm', barWidth: '55%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
+      series: DATA.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'm', barWidth: '55%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1, opacity: !eng || e === eng ? 1 : 0.2 },
         data: mix.map(r => +r[i].toFixed(2)) }))
     }), true);
+  }
+
+  function renderMap(rows, period) {
+    const c = {}; let all = 0;
+    rows.forEach(r => { c[r[0]] = sumRow(r); all += sumRow(r); });
+    const max = Math.max(1, ...Object.values(c));
+    const w = document.getElementById('ch-map').clientWidth;
+    document.getElementById('sub-map').textContent = period + (eng ? ', ' + eng.toLowerCase() : '') + '. Brighter means more registrations';
+    const data = Object.keys(c).map(k => ({ name: k, value: Math.sqrt(c[k]), n: c[k],
+      label: { color: Math.sqrt(c[k]) > 0.7 * Math.sqrt(max) ? '#0d1117' : '#e8eaed' } }));
+    data.push({ name: 'Northern Ireland', value: null, itemStyle: { areaColor: '#1f242c' }, emphasis: { disabled: true }, label: { show: false }, tooltip: { show: false } });
+    chart('ch-map').setOption(Object.assign(base(), {
+      tooltip: Object.assign(base().tooltip, { trigger: 'item', formatter: p => !p.data || p.data.n == null ? (p.name === 'Northern Ireland' ? '' : '<b>' + p.name + '</b>: 0') : '<b>' + p.name + '</b>: ' + fmt(p.data.n) + ' (' + (p.data.n / (all || 1) * 100).toFixed(1) + '%)' }),
+      visualMap: { show: true, type: 'continuous', min: 0, max: Math.sqrt(max), calculable: false, hoverLink: false, left: 4, bottom: 4, itemHeight: 110, itemWidth: 10,
+        text: [fmt(max), '0'], textStyle: { color: C.muted, fontSize: 11 }, seriesIndex: 0, inRange: { color: ['#16263d', '#1d4f8f', '#338ced', '#a9d1ff'] } },
+      series: [{ type: 'map', map: 'ireland', roam: false, showLegendSymbol: false, select: { disabled: true }, nameProperty: 'name', layoutCenter: ['50%', '50%'], layoutSize: '96%',
+        itemStyle: { borderColor: '#0d1117', borderWidth: 1, areaColor: '#16263d' },
+        emphasis: { label: { show: true, color: '#fff' }, itemStyle: { areaColor: '#e76624' } },
+        label: { show: w >= 420, fontSize: 9, formatter: p => p.data && p.data.n ? p.name : '' }, data }]
+    }), true);
+  }
+  const LINE = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
+  function renderTrend(S) {
+    const ys = Object.keys(S.years).sort();
+    const top = fr(S.years[year].Make).slice(0, 6).map(r => r[0]);
+    document.getElementById('sub-trend').textContent = 'Registrations per year of the top ' + top.length + ' makes of ' + year + (eng ? ', ' + eng.toLowerCase() : '') + '. YTD marks a part year';
+    chart('ch-trend').setOption(Object.assign(base(), {
+      legend: { data: top, top: 0, textStyle: { color: C.text }, icon: 'roundRect', itemWidth: 12, itemHeight: 8 },
+      grid: { left: 52, right: 40, top: 36, bottom: 28 },
+      tooltip: Object.assign(base().tooltip, { trigger: 'axis', order: 'valueDesc', valueFormatter: v => v == null ? '–' : fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(y => S.years[y].through.slice(5) === '12' ? y : y + ' YTD'), boundaryGap: false }, axisCommon, { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: top.map((m, i) => ({ name: m, type: 'line', symbol: 'circle', symbolSize: 6, lineStyle: { width: 2 }, itemStyle: { color: LINE[i] },
+        data: ys.map(y => { const r = (S.years[y].Make || []).find(r => r[0] === m); return r ? sumRow(fe(r)) : 0; }) }))
+    }), true);
+  }
+  function renderNvu() {
+    const N = DATA.segments.find(s => s.id === type), U = DATA.segments.find(s => s.id === type + '_used');
+    const el = document.getElementById('ch-nvu').closest('.cv-card');
+    if (!N || !U) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const ys = Object.keys(N.years).filter(y => U.years[y]).sort();
+    const t = (S, y) => fr(S.years[y].Make).reduce((a, r) => a + sumRow(r), 0);
+    document.getElementById('sub-nvu').textContent = 'New registrations and used imports per year' + (eng ? ', ' + eng.toLowerCase() : '') + '. YTD marks a part year';
+    chart('ch-nvu').setOption(Object.assign(base(), {
+      legend: { data: ['New', 'Used imports'], top: 0, textStyle: { color: C.text }, icon: 'roundRect', itemWidth: 12, itemHeight: 8 },
+      grid: { left: 52, right: 12, top: 36, bottom: 28 },
+      tooltip: Object.assign(base().tooltip, { trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } }, valueFormatter: v => fmt(v) }),
+      xAxis: Object.assign({ type: 'category', data: ys.map(y => N.years[y].through.slice(5) === '12' ? y : y + ' YTD') }, axisCommon, { splitLine: { show: false }, axisLabel: { color: C.muted, hideOverlap: true } }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: [{ name: 'New', type: 'bar', itemStyle: { color: '#338ced', borderRadius: [3, 3, 0, 0] }, data: ys.map(y => t(N, y)) },
+               { name: 'Used imports', type: 'bar', itemStyle: { color: '#d28e05', borderRadius: [3, 3, 0, 0] }, data: ys.map(y => t(U, y)) }]
+    }), true);
+  }
+  function setEng(e) {
+    eng = eng === e ? '' : e;
+    const u = new URL(location); eng ? u.searchParams.set('engine', eng) : u.searchParams.delete('engine'); history.replaceState(null, '', u);
+    renderFilterChips(); setTimeout(() => { render(); }, 0);
+  }
+  function renderFilterChips() {
+    document.getElementById('cv-chips').innerHTML = eng ? '<button type="button" data-clear="1" title="Clear the filter">Engine: ' + eng + '<b>×</b></button>' : '';
   }
 
   function renderChips() {
@@ -257,7 +341,7 @@ SCRIPT = """
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: ys.map(y => ({ name: y, type: 'line', symbol: 'circle', symbolSize: 8, showSymbol: y === String(year),
         lineStyle: { width: y === String(year) ? 3 : (picked.get(y) ? 2 : 1) }, itemStyle: { color: picked.get(y) || GREY }, z: picked.get(y) ? 3 : 1,
-        data: MONTHS.map((m, mi) => { const r = S.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(r) : null; }) }))
+        data: MONTHS.map((m, mi) => { const r = S.monthly.find(r => r[0] === y + '-' + String(mi + 1).padStart(2, '0')); return r ? sumRow(fe(r)) : null; }) }))
     }), true);
   }
   function freeColour() { const used = new Set(picked.values()); return YEAR_COLORS.find(c => !used.has(c)) || null; }
@@ -280,28 +364,38 @@ SCRIPT = """
   function setup() {
     legend();
     const segBox = document.getElementById('cv-seg');
-    segBox.innerHTML = DATA.segments.map(s => '<button role="tab" data-seg="' + s.id + '">' + s.label + '</button>').join('');
-    segBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; seg = b.dataset.seg; sync(); });
+    segBox.innerHTML = DATA.segments.filter(s => !s.id.endsWith('_used')).map(s => '<button role="tab" data-seg="' + s.id + '">' + s.label + '</button>').join('');
+    segBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; type = b.dataset.seg; sync(); });
+    document.getElementById('cv-reg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; reg = b.dataset.reg; sync(); });
+    document.getElementById('cv-chips').addEventListener('click', e => { if (e.target.closest('button')) setEng(eng); });
+    ['ch-make', 'ch-county', 'ch-weight', 'ch-engine'].forEach(id => chart(id).on('click', p => { if (DATA.engines.includes(p.seriesName)) setEng(p.seriesName); }));
     document.getElementById('cv-year').addEventListener('change', e => { year = e.target.value; if (!picked.has(year)) picked.set(year, freeColour()); renderChips(); render(); });
     document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.act || b.dataset.y); });
     const p = new URLSearchParams(location.search);
-    seg = DATA.segments.some(s => s.id === p.get('type')) ? p.get('type') : 'lcv';
+    type = ['lcv', 'hcv', 'bus'].includes(p.get('type')) ? p.get('type') : 'lcv';
+    reg = p.get('reg') === 'used' ? 'used' : 'new';
+    eng = DATA.engines.includes(p.get('engine')) ? p.get('engine') : '';
+    renderFilterChips();
     sync();
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
   }
   function sync() {
-    document.querySelectorAll('#cv-seg button').forEach(b => { b.classList.toggle('on', b.dataset.seg === seg); b.setAttribute('aria-selected', b.dataset.seg === seg); });
+    if (!DATA.segments.some(s => s.id === segOf())) reg = 'new';
+    seg = segOf();
+    document.querySelectorAll('#cv-seg button').forEach(b => { b.classList.toggle('on', b.dataset.seg === type); b.setAttribute('aria-selected', b.dataset.seg === type); });
+    document.querySelectorAll('#cv-reg button').forEach(b => { b.classList.toggle('on', b.dataset.reg === reg); b.setAttribute('aria-selected', b.dataset.reg === reg); });
     const S = DATA.segments.find(s => s.id === seg);
     const ys = Object.keys(S.years).sort().reverse();
     if (!ys.includes(year)) year = ys[0];
     document.getElementById('cv-year').innerHTML = ys.map(y => '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + (S.years[y].through.slice(5) === '12' ? '' : ' (YTD)') + '</option>').join('');
-    const u = new URL(location); u.searchParams.set('type', seg); history.replaceState(null, '', u);
+    const u = new URL(location); u.searchParams.set('type', type); reg === 'used' ? u.searchParams.set('reg', 'used') : u.searchParams.delete('reg'); history.replaceState(null, '', u);
     resetPicked(); renderChips();
     render();
   }
   Promise.all([fetch('/site-assets/data/commercial.json?v=__VERSION__').then(r => r.json()),
-    fetch('/site-assets/data/make_logos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))])
-    .then(([d, l]) => { DATA = d; LOGOS = l; setup(); });
+    fetch('/site-assets/data/make_logos.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+    fetch('/site-assets/data/explore/ireland.geojson?v=1').then(r => r.json())])
+    .then(([d, l, g]) => { DATA = d; LOGOS = l; echarts.registerMap('ireland', g); setup(); });
 })();
 </script>
 """
@@ -311,7 +405,9 @@ def static_parts(data):
     """Key figures for every vehicle type in the HTML; KPI cards for vans, the default view."""
     import static_figures as sf
     words = {"lcv": ("new vans", "were registered in Ireland"), "hcv": ("new trucks", "were registered in Ireland"),
-             "bus": ("new buses and coaches", "were registered in Ireland")}
+             "bus": ("new buses and coaches", "were registered in Ireland"),
+             "lcv_used": ("used vans", "were imported into Ireland"), "hcv_used": ("used trucks", "were imported into Ireland"),
+             "bus_used": ("used buses and coaches", "were imported into Ireland")}
     ev = ENGINES.index("Electric") + 1
     texts, tables, kpis, lead = [], [], "", ""
     for S in data["segments"]:
@@ -320,7 +416,7 @@ def static_parts(data):
         f = sf.facts(S["monthly"], ENGINES, year)
         subject, verb = words[S["id"]]
         texts.append(sf.summary(f, Y.get("Make", []), Y.get("County", []), subject, verb))
-        tables.append(sf.table(f"{S['label']}: top 10 makes, {sf.period_short(f['year'], f['last_m'])}", Y.get("Make", []), f["cur"], 10, ev))
+        tables.append(sf.table(f"{S['label']}{' used imports' if S['id'].endswith('_used') else ''}: top 10 makes, {sf.period_short(f['year'], f['last_m'])}", Y.get("Make", []), f["cur"], 10, ev))
         if S["id"] == "lcv":
             kpis = sf.kpi_cards(f, Y.get("Make", []))
             lead = sf.meta_lead(f, subject, verb)
@@ -341,7 +437,7 @@ def main():
     title = "Commercial Vehicle Registrations in Ireland: Vans, Trucks and Buses | CarStats.ie"
     s = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", s, count=1)
     s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', r"\1https://carstats.ie/commercial/\2", s, count=1)
-    desc = lead + (" Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland by make, county, "
+    desc = lead + (" Monthly registrations of new vans (LCV), trucks (HCV) and buses in Ireland, and used imports, by make, county, "
             "engine type and weight class, based on SIMI data.")
     for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
         s = re.sub(rf'(<meta {attr} content=")[^"]*(")', lambda m: m.group(1) + desc + m.group(2), s, count=1)
@@ -357,7 +453,7 @@ def main():
     s = re.sub(r'<div class="breadcrumb">.*?</div>',
                '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Commercial Vehicles</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-               r"\1Commercial Vehicles\2New vans, trucks and buses registered in Ireland, based on SIMI data.\3", s, count=1, flags=re.S)
+               r"\1Commercial Vehicles\2New vans, trucks and buses registered in Ireland, and used ones imported, based on SIMI data.\3", s, count=1, flags=re.S)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
