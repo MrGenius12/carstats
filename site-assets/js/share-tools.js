@@ -15,6 +15,16 @@
     .st-link { margin-left: auto; }
     .st-csv.st-side { float: none; margin: 0 0 0 auto; }
     .cv-bar .cv-note + .st-link { margin-left: 8px; }
+    @media (max-width: 900px) {
+      .cv-bar { gap: 10px; }
+      .cv-bar .cv-note { width: auto; flex: 1 1 110px; min-width: 0; margin-left: 0; font-size: 12px; line-height: 1.35; }
+      .cv-bar .cv-note + .st-link, .cv-bar .st-link { margin-left: 0; flex: none; }
+    }
+    @media (max-width: 520px) {
+      .st-link .st-t { display: none; }
+      .st-link { padding: 7px; }
+      .st-link svg { width: 15px; height: 15px; }
+    }
     .st-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #161b22; color: #e8eaed; border: 1px solid #2F6FED;
       border-radius: 8px; padding: 9px 14px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .2s; pointer-events: none; }
     .st-toast.on { opacity: 1; }
@@ -180,7 +190,7 @@
     const bar = document.querySelector('.cv-bar') || document.querySelector('.ex-card-head');
     if (bar && !bar.querySelector('.st-link')) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'st-btn st-link'; b.innerHTML = ICON_LINK + 'Copy link'; b.title = 'Copy a link to this view, with the filters you chose';
+      b.type = 'button'; b.className = 'st-btn st-link'; b.innerHTML = ICON_LINK + '<span class="st-t">Copy link</span>'; b.setAttribute('aria-label', 'Copy link'); b.title = 'Copy a link to this view, with the filters you chose';
       b.addEventListener('click', copyLink);
       bar.appendChild(b);
     }
