@@ -214,6 +214,7 @@ MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand?
 
 
 ASK = [("/car-check-comparison/", "Check a car's history"), ("/guides/check-motor-tax-and-nct/", "Check tax and NCT"),
+       ("/motor-tax-calculator/", "Work out motor tax"),
        ("/guides/registration-plates-explained/", "Read a reg plate"), ("/where-to-buy-a-car/", "Buy a car"),
        ("/make/", "Look up a brand"), ("/county/", "See my county"), ("/electric/", "Electric cars")]
 

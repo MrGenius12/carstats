@@ -97,6 +97,10 @@ def answers():
         (f"When does the {nxt} reg plate start?",
          f"Cars first registered from {span} carry the {cur} plate. The {nxt} plate starts on {start}. "
          f'See <a href="/guides/registration-plates-explained/">Irish registration plates explained</a>.'),
+        ("How much is motor tax on a car in Ireland?",
+         "It depends on when the car was first registered: by CO2 band for cars from July 2008 (from €120 to €2,400 a year) and by engine size "
+         "for older cars (from €199 to €1,809). Electric cars pay €120. "
+         'Work it out with the <a href="/motor-tax-calculator/">motor tax calculator</a>.'),
         ("How can I check if a car is taxed or has a valid NCT?",
          'Motor tax and NCT status can be checked for free with the registration number. '
          'See <a href="/guides/check-motor-tax-and-nct/">how to check motor tax and NCT</a> and '
@@ -130,6 +134,7 @@ PAGES = [
     ("/explore/", "Explore", "filter registrations by make, model, fuel and county"),
     ("/guides/registration-plates-explained/", "Irish registration plates explained", "what 261, 262 and county codes mean"),
     ("/guides/check-motor-tax-and-nct/", "Check motor tax and NCT", "free official checks by registration number"),
+    ("/motor-tax-calculator/", "Motor tax calculator", "annual, half-year and quarterly motor tax by CO2 band or engine size"),
     ("/car-check-comparison/", "Car history checks compared", "Motorcheck, Cartell and others"),
     ("/where-to-buy-a-car/", "Where to buy a car in Ireland", "dealers, marketplaces and importing"),
 ]

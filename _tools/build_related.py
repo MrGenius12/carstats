@@ -70,6 +70,7 @@ def facts():
 def links(f):
     """Every link the block can use: key -> (href, title, description)."""
     return {
+        "tax": ("/motor-tax-calculator/", "Motor tax calculator", "Annual, half-year and quarterly tax by CO2 or engine size"),
         "check": ("/car-check-comparison/", "Check a car before you buy", "Free motor tax, NCT and history checks compared"),
         "tax": ("/guides/check-motor-tax-and-nct/", "Is a car taxed and tested?", "How to check motor tax and NCT by reg"),
         "plates": ("/guides/registration-plates-explained/", "Irish reg plates explained", "What 261, 262 and the county letters mean"),
@@ -92,11 +93,12 @@ def links(f):
 # page path prefix -> keys, most specific first
 RULES = [
     ("/guides/registration-plates-explained/", ["plates_stats", "season", "models", "check"]),
-    ("/guides/check-motor-tax-and-nct/", ["check", "imports", "models", "electric"]),
+    ("/motor-tax-calculator/", ["check", "buy", "imports", "electric"]),
+    ("/guides/check-motor-tax-and-nct/", ["tax", "check", "imports", "models"]),
     ("/guides/", ["check", "models", "electric", "imports"]),
     ("/car-check-comparison/", ["imports", "models", "tax", "buy"]),
-    ("/where-to-buy-a-car/", ["models", "imports", "check", "insurance"]),
-    ("/car-insurance/", ["models", "electric", "check", "buy"]),
+    ("/where-to-buy-a-car/", ["tax", "models", "imports", "check"]),
+    ("/car-insurance/", ["tax", "models", "check", "buy"]),
     ("/buying-tools/", ["models", "imports", "electric", "plates"]),
     ("/insights/", ["report", "models", "electric", "imports"]),
     ("/reports/", ["models", "electric", "imports", "check"]),
