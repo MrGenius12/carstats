@@ -175,7 +175,7 @@ footer {
   .nav-dd.open .nav-dd-chev { transform: rotate(180deg); }
   .nav-dd-menu {
     display: none; position: absolute; top: 100%; right: 0; z-index: 900;
-    padding-top: 10px; min-width: 200px;
+    padding-top: 10px; min-width: 200px; max-width: calc(100vw - 16px);
   }
   .nav-dd-menu::before {
     content: ""; position: absolute; inset: 10px 0 0 0;
@@ -280,6 +280,7 @@ footer {
     <div class="nav-dd">
       <a href="/buying-tools/" class="nav-dd-toggle" aria-haspopup="true" aria-expanded="false">Buying Tools <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="nav-dd-menu">
+        <a href="/buying-tools/">All Buying Tools</a>
         <a href="/where-to-buy-a-car/">Where to Buy a Car</a>
         <a href="/car-check-comparison/">Car Check Tools</a>
         <a href="/car-insurance/">Car Insurance</a>
@@ -455,18 +456,37 @@ footer {
 
 <script id="nav-dd-js">
 (function() {
-  var dd = document.querySelector('.nav-dd');
-  if (!dd) return;
-  var toggle = dd.querySelector('.nav-dd-toggle');
+  var dds = document.querySelectorAll('.nav-dd');
+  if (!dds.length) return;
   var canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
-  function setOpen(v) { dd.classList.toggle('open', v); toggle.setAttribute('aria-expanded', v ? 'true' : 'false'); }
-  toggle.addEventListener('click', function(e) {
-    if (canHover) return;
-    e.preventDefault();
-    setOpen(!dd.classList.contains('open'));
+  // Keep the open menu inside the screen: it is right-aligned to its button by default,
+  // which pushes it off the left edge when the button sits at the left (Dashboards on phones).
+  function place(dd) {
+    var m = dd.querySelector('.nav-dd-menu'); if (!m) return;
+    m.style.left = ''; m.style.right = '';
+    var r = m.getBoundingClientRect(), b = dd.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    if (!r.width) return;
+    if (r.left < 8) { m.style.right = 'auto'; m.style.left = Math.round(8 - b.left) + 'px'; }
+    else if (r.right > vw - 8) { m.style.right = Math.round(b.right - (vw - 8)) + 'px'; }
+  }
+  function setOpen(dd, v) {
+    dd.classList.toggle('open', v);
+    var t = dd.querySelector('.nav-dd-toggle'); if (t) t.setAttribute('aria-expanded', v ? 'true' : 'false');
+    if (v) place(dd);
+  }
+  dds.forEach(function(dd) {
+    var toggle = dd.querySelector('.nav-dd-toggle');
+    if (toggle) toggle.addEventListener('click', function(e) {
+      if (canHover) return;
+      e.preventDefault();
+      var open = !dd.classList.contains('open');
+      dds.forEach(function(x) { setOpen(x, false); });
+      setOpen(dd, open);
+    });
+    dd.addEventListener('mouseenter', function() { place(dd); });
   });
-  document.addEventListener('click', function(e) { if (!dd.contains(e.target)) setOpen(false); });
-  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') setOpen(false); });
+  document.addEventListener('click', function(e) { dds.forEach(function(dd) { if (!dd.contains(e.target)) setOpen(dd, false); }); });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') dds.forEach(function(dd) { setOpen(dd, false); }); });
 })();
 </script>
 </body>
