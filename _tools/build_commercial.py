@@ -403,7 +403,7 @@ SCRIPT = """
 
 def static_parts(data):
     """Key figures for every vehicle type in the HTML; KPI cards for vans, the default view."""
-    import static_figures as sf
+    import static_figures as sf  # noqa: F811
     words = {"lcv": ("new vans", "were registered in Ireland"), "hcv": ("new trucks", "were registered in Ireland"),
              "bus": ("new buses and coaches", "were registered in Ireland"),
              "lcv_used": ("used vans", "were imported into Ireland"), "hcv_used": ("used trucks", "were imported into Ireland"),
@@ -428,6 +428,8 @@ def main():
     src = sys.argv[1]
     data = build_data(src)
     kpis, figures, lead, fig_css = static_parts(data)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import static_figures as sf
     path = os.path.join(BASE, "site-assets", "data", "commercial.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -453,12 +455,12 @@ def main():
     s = re.sub(r'<div class="breadcrumb">.*?</div>',
                '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Commercial Vehicles</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-               r"\1Commercial Vehicles\2New vans, trucks and buses registered in Ireland, and used ones imported, based on SIMI data.\3", s, count=1, flags=re.S)
+               r"\1Commercial Vehicles\2New vans, trucks and buses registered in Ireland, and used ones imported.\3", s, count=1, flags=re.S)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
     body = BODY.strip().replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>')
-    s = s[:start] + body + "\n\n  " + s[end:]
+    s = s[:start] + body + "\n  " + sf.SOURCE_SIMI + "\n\n  " + s[end:]
     # the status-sheet script is not needed here
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
     s = s.replace("</body>", SCRIPT.replace("__VERSION__", __import__("hashlib").md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]) + "\n</body>", 1)

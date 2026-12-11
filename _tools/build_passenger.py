@@ -29,7 +29,7 @@ SECTIONS = {
     "new": dict(
         path="new-cars", h1="New Cars", crumb="New Cars",
         title="New Car Registrations in Ireland: Makes, Models, Engine Types | CarStats.ie",
-        lead="New cars registered in Ireland each month by make, model, engine type and county, based on SIMI data.",
+        lead="New cars registered in Ireland each month by make, model, engine type and county.",
         desc=("Monthly new car registrations in Ireland since 2010: top makes and models, electric and hybrid "
               "share, registrations by county. Based on SIMI data, updated every month."),
         switch=("new", "/new-cars/", "/used-imports/"), words=("new cars", "were registered in Ireland"),
@@ -41,7 +41,7 @@ SECTIONS = {
     "used": dict(
         path="used-imports", h1="Used Imports", crumb="Used Imports",
         title="Used Car Imports in Ireland: Makes, Models, Engine Types | CarStats.ie",
-        lead="Used cars imported into Ireland and registered for the first time, by make, model, engine type and county, based on SIMI data.",
+        lead="Used cars imported into Ireland and registered for the first time, by make, model, engine type and county.",
         desc=("Monthly used car imports into Ireland since 2010: top makes and models, electric and hybrid share, "
               "imports by county. Based on SIMI data, updated every month."),
         switch=("used", "/new-cars/", "/used-imports/"), words=("used cars", "were imported into Ireland and registered"),
@@ -372,7 +372,7 @@ def build_page(seg, cfg, data):
     links = "".join(f'<a href="{explore(h)}">{t}</a>' for t, h in cfg["detailed"])
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
-    s = s[:start] + BODY.strip().replace("__LINKS__", links).replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>') + "\n\n  " + s[end:]
+    s = s[:start] + BODY.strip().replace("__LINKS__", links).replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>') + "\n  " + sf.SOURCE_SIMI + "\n\n  " + s[end:]
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
     import hashlib
     ver = hashlib.md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]

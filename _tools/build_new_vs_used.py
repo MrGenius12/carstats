@@ -77,7 +77,7 @@ BODY = """
       <select id="cv-year" aria-label="Year"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <p class="lc-note">Every car added to Irish roads is either registered new or imported second hand, mostly from the UK and Japan, and registered here for the first time. This page puts the two side by side. Passenger cars, SIMI data.</p>
+    <p class="lc-note">Every car added to Irish roads is either registered new or imported second hand, mostly from the UK and Japan, and registered here for the first time. This page puts the two side by side, for passenger cars.</p>
     <div class="cv-kpis" id="cv-kpis">__KPIS__</div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Cars added each year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>
@@ -301,7 +301,7 @@ def main():
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
-    s = s[:start] + BODY.strip().replace("__FIGURES__", figures).replace("__KPIS__", kpis) + "\n\n  " + s[end:]
+    s = s[:start] + BODY.strip().replace("__FIGURES__", figures).replace("__KPIS__", kpis) + "\n  " + sf.SOURCE_SIMI + "\n\n  " + s[end:]
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
     s = s.replace("</body>", SCRIPT.replace("__VERSION__", hashlib.md5(blob.encode()).hexdigest()[:8]) + "\n</body>", 1)
     out = os.path.join(BASE, SECTION, "index.html")
