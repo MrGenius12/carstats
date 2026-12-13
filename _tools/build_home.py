@@ -69,6 +69,9 @@ HOME_CSS = """
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
   .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
   .hm-door-t { display: block; font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 8px; }
+  .hm-h-link { color: inherit; text-decoration: none; }
+  .hm-h-link span { color: #8b949e; font-weight: 400; margin-left: 4px; transition: color .15s; }
+  .hm-h-link:hover, .hm-h-link:hover span { color: #4f8cff; }
   .hm-door-link { text-decoration: none; }
   .hm-door-link span { color: #8b949e; margin-left: 4px; transition: color .15s; }
   .hm-door-link:hover, .hm-door-link:hover span { color: #4f8cff; }
@@ -273,7 +276,7 @@ def movers():
             + col("Makes falling most", mk[::-1][:5], f"Of the same {n_mk} makes, ranked by growth", range(n_mk, n_mk - 5, -1))
             + col("Counties", cc[:3] + cc[-3:], f"Top 3 and bottom 3 of {n_cc}, ranked by growth", [1, 2, 3, n_cc - 2, n_cc - 1, n_cc])
             + col("Engine types", en, "All new cars, ranked by growth", range(1, len(en) + 1)))
-    return (f'<div class="cv-card wide"><h2>Movers in {year}</h2><p class="sub">New car registrations, {per} compared with the same months of {year - 1}</p>'
+    return (f'<div class="cv-card wide"><h2><a class="hm-h-link" href="/make/">Movers in {year} <span>→</span></a></h2><p class="sub">New car registrations, {per} compared with the same months of {year - 1}</p>'
             f'<div class="mv-grid" id="mv-grid">{cols}</div>'
             '<button type="button" class="mv-more" onclick="var g=document.getElementById(\'mv-grid\');g.classList.toggle(\'open\');'
             'this.textContent=g.classList.contains(\'open\')?\'Show fewer\':\'Show all movers\'">Show all movers</button></div>')
@@ -394,8 +397,8 @@ def build():
     {com_line}
     <div class="hm-doors">{find_box()}{ask_row()}</div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2>Cars registered by month</h2><p class="sub">Last 24 months, passenger cars: new and used imports stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
-      <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric cars as a share of each month&#39;s new cars and used imports. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
+      <div class="cv-card wide"><h2><a class="hm-h-link" href="/new-vs-used/">Cars registered by month <span>→</span></a></h2><p class="sub">Last 24 months, passenger cars: new and used imports stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
+      <div class="cv-card wide"><h2><a class="hm-h-link" href="/electric/">Electric share by month <span>→</span></a></h2><p class="sub">Fully electric cars as a share of each month&#39;s new cars and used imports. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
       {movers()}
       <div class="hm-more"><h2>More on CarStats.ie</h2><div class="hm-links">{section_links()}</div></div>
       {summary}
