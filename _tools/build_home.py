@@ -69,8 +69,9 @@ HOME_CSS = """
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
   .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
   .hm-door-t { display: block; font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 8px; }
-  .hm-door-all { float: right; font-weight: 400; font-size: 13px; color: #4f8cff; text-decoration: none; }
-  .hm-door-all:hover { text-decoration: underline; }
+  .hm-door-link { text-decoration: none; }
+  .hm-door-link span { color: #8b949e; margin-left: 4px; transition: color .15s; }
+  .hm-door-link:hover, .hm-door-link:hover span { color: #4f8cff; }
   .hm-find { display: flex; gap: 8px; }
   .hm-find input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 8px 12px; background: #0f1419; color: #e8eaed; border: 1px solid #2a2f38; border-radius: 8px; }
   .hm-find input:focus { outline: none; border-color: #2F6FED; }
@@ -290,7 +291,7 @@ ASK = [("/car-check-comparison/", "Check a car's history"), ("/guides/check-moto
 
 def ask_row():
     """Door 2: people buying or owning a car, who came for a tool rather than statistics."""
-    return ('<div class="hm-door"><div class="hm-door-t">Buying a car? <a class="hm-door-all" href="/buying-tools/">All buying tools →</a></div>'
+    return ('<div class="hm-door"><a class="hm-door-t hm-door-link" href="/buying-tools/" title="All buying tools">Buying a car? <span>→</span></a>'
             '<nav class="hm-ask" aria-label="Tools for car buyers">'
             + "".join(f'<a href="{h}">{t}</a>' for h, t in ASK) + "</nav></div>")
 
