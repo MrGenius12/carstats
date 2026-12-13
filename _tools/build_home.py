@@ -90,7 +90,8 @@ HOME_CSS = """
   .mv-col h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0; }
   .mv-note { font-size: 12px; color: #8b949e; margin: 2px 0 8px; }
   .mv-col ul { list-style: none; margin: 0; padding: 0; }
-  .mv-col li { display: grid; grid-template-columns: 1fr auto 82px; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #1f242c; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .mv-r { color: #6e7681; font-size: 12px; text-align: right; }
+  .mv-col li { display: grid; grid-template-columns: 22px 1fr auto 82px; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #1f242c; font-size: 13px; font-variant-numeric: tabular-nums; }
   .mv-n a { color: #c9d1d9; text-decoration: none; border-bottom: 1px dotted #444c56; }
   .mv-n a:hover { color: #fff; }
   .mv-v { color: #8b949e; }
@@ -242,20 +243,22 @@ def movers():
             en.append((e, cur, prev, (cur - prev) / prev * 100, None))
     en.sort(key=lambda r: -r[3])
 
-    def li(r):
+    def li(r, pos):
         name = f'<a href="{r[4]}">{escape(r[0])}</a>' if r[4] else escape(r[0])
         cls = "up" if r[3] >= 0 else "down"
-        return (f'<li><span class="mv-n">{name}</span><span class="mv-v">{sf.fmt(r[1])}</span>'
+        return (f'<li><span class="mv-r">{pos}</span><span class="mv-n">{name}</span><span class="mv-v">{sf.fmt(r[1])}</span>'
                 f'<span class="hm-d {cls}">{"▲" if r[3] >= 0 else "▼"} {abs(r[3]):.1f}%</span></li>')
 
-    def col(title, rows, note):
-        return f'<div class="mv-col"><h3>{title}</h3><p class="mv-note">{note}</p><ul>{"".join(li(r) for r in rows)}</ul></div>'
+    def col(title, rows, note, ranks):
+        return (f'<div class="mv-col"><h3>{title}</h3><p class="mv-note">{note}</p><ul>'
+                f'{"".join(li(r, p) for r, p in zip(rows, ranks))}</ul></div>')
 
     per = sf.period_short(year, lm)
-    cols = (col("Makes growing fastest", mk[:5], "At least 500 cars a year earlier")
-            + col("Makes falling most", mk[::-1][:5], "At least 500 cars a year earlier")
-            + col("Counties", cc[:3] + cc[-3:], "Top 3 and bottom 3")
-            + col("Engine types", en, "All new cars"))
+    n_mk, n_cc = len(mk), len(cc)
+    cols = (col("Makes growing fastest", mk[:5], f"Of {n_mk} makes with 500+ cars a year earlier", range(1, 6))
+            + col("Makes falling most", mk[::-1][:5], f"Of the same {n_mk} makes, ranked by growth", range(n_mk, n_mk - 5, -1))
+            + col("Counties", cc[:3] + cc[-3:], f"Top 3 and bottom 3 of {n_cc}, ranked by growth", [1, 2, 3, n_cc - 2, n_cc - 1, n_cc])
+            + col("Engine types", en, "All new cars, ranked by growth", range(1, len(en) + 1)))
     return (f'<div class="cv-card wide"><h2>Movers in {year}</h2><p class="sub">New car registrations, {per} compared with the same months of {year - 1}</p>'
             f'<div class="mv-grid" id="mv-grid">{cols}</div>'
             '<button type="button" class="mv-more" onclick="var g=document.getElementById(\'mv-grid\');g.classList.toggle(\'open\');'
