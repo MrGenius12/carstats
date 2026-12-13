@@ -802,6 +802,8 @@
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
   .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
   .hm-door-t { display: block; font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 8px; }
+  .hm-door-all { float: right; font-weight: 400; font-size: 13px; color: #4f8cff; text-decoration: none; }
+  .hm-door-all:hover { text-decoration: underline; }
   .hm-find { display: flex; gap: 8px; }
   .hm-find input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 8px 12px; background: #0f1419; color: #e8eaed; border: 1px solid #2a2f38; border-radius: 8px; }
   .hm-find input:focus { outline: none; border-color: #2F6FED; }
@@ -932,7 +934,7 @@
         }
         i.addEventListener('change', function () { go(i.value, true); });
         f.addEventListener('submit', function (e) { e.preventDefault(); if (!go(i.value, false)) location.href = '/make/'; });
-      })();</script><div class="hm-door"><div class="hm-door-t">Buying a car?</div><nav class="hm-ask" aria-label="Tools for car buyers"><a href="/car-check-comparison/">Check a car's history</a><a href="/guides/check-motor-tax-and-nct/">Check tax and NCT</a><a href="/motor-tax-calculator/">Work out motor tax</a><a href="/guides/registration-plates-explained/">Read a reg plate</a><a href="/where-to-buy-a-car/">Where to buy</a></nav></div></div>
+      })();</script><div class="hm-door"><div class="hm-door-t">Buying a car? <a class="hm-door-all" href="/buying-tools/">All buying tools →</a></div><nav class="hm-ask" aria-label="Tools for car buyers"><a href="/car-check-comparison/">Check a car's history</a><a href="/guides/check-motor-tax-and-nct/">Check tax and NCT</a><a href="/motor-tax-calculator/">Work out motor tax</a><a href="/guides/registration-plates-explained/">Read a reg plate</a><a href="/where-to-buy-a-car/">Where to buy</a></nav></div></div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Cars registered by month</h2><p class="sub">Last 24 months, passenger cars: new and used imports stacked</p><div class="cv-mini-legend"><span><i style="background:#338ced"></i>New cars</span><span><i style="background:#e76624"></i>Used imports</span></div><div class="cv-chart" id="ch-market"></div></div>
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric cars as a share of each month&#39;s new cars and used imports. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend"><span><i style="background:#338ced"></i>New cars</span><span><i style="background:#e76624"></i>Used imports</span></div><div class="cv-chart" id="ch-ev"></div></div>
