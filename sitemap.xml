@@ -16,6 +16,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/about-the-data/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/buying-tools/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

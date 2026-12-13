@@ -37,7 +37,7 @@ From January to November 2026, 132,067 new cars were registered in Ireland, 5.9%
 
 ### How many cars were sold in Ireland last month?
 
-In November 2026, 1,357 new cars were registered in Ireland and 7,011 used cars were imported. 35.4% of the new cars were fully electric. The [November 2026 market report](https://carstats.ie/reports/2026-11/) has the top makes, models and counties.
+In November 2026, 1,357 new cars were registered in Ireland and 7,011 used cars were imported. 35.4% of the new cars were fully electric. The [November 2026 market report](https://carstats.ie/reports/2026-11/) has the top makes, models and counties. Registrations are the usual measure of car sales, but they include cars registered by dealers before they are sold ([about the data](https://carstats.ie/about-the-data/)).
 
 ### What share of new cars in Ireland are electric?
 
