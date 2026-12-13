@@ -36,6 +36,9 @@ HOME_CSS = """
   .hm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
   @media (max-width: 1200px) { .hm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .hm-card { display: flex; flex-direction: column; gap: 4px; background: #161b22; border: 1px solid #2a2f38; border-top: 3px solid var(--c); border-radius: 12px; padding: 16px 18px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+  .hm-card { position: relative; }
+  .hm-spark { position: absolute; right: 18px; bottom: 16px; width: 42%; max-width: 150px; height: 44px; }
+  @media (max-width: 900px) { .hm-spark { position: static; width: 100%; max-width: none; height: 26px; margin-top: 6px; } }
   .hm-card:hover { border-color: #444c56; border-top-color: var(--c); transform: translateY(-2px); }
   .hm-label { font-size: 13px; font-weight: 600; color: #e8eaed; }
   .hm-period { font-size: 12px; color: #8b949e; }
@@ -125,14 +128,42 @@ def month_line(rows):
     return f'<span class="hm-month">{lab} {ym[:4]}: <b>{sf.fmt(cur)}</b>{d}</span>'
 
 
-def card(key, label, href, f, lines, rows=None):
-    """Compact KPI card: label, number, change on the same months last year, one fact."""
+SPARK_YEARS = 8
+
+
+def spark(rows, f, key, col=None):
+    """Mini bar chart for a KPI card: the same months (January to the latest month) in each of the
+    last SPARK_YEARS years, so the last bar is the number on the card. rows: [ym, n1, n2, ...];
+    col: index of one column to count instead of the row total (electric)."""
+    y1, lm = f["year"], f["last_m"]
+    ys = list(range(y1 - SPARK_YEARS + 1, y1 + 1))
+    val = lambda r: r[col] if col else sf.total_row(r)  # noqa: E731
+    v = [sum(val(r) for r in rows if r[0][:4] == str(y) and int(r[0][5:]) <= lm) for y in ys]
+    if not any(v[:-1]):
+        return ""
+    W, H, gap = 120, 40, 3
+    bw = (W - gap * (len(v) - 1)) / len(v)
+    mx = max(v) or 1
+    per = sf.period_short(y1, lm).split(" 20")[0]
+    bars = []
+    for i, (y, x) in enumerate(zip(ys, v)):
+        h = max(2, x / mx * (H - 2))
+        last = i == len(v) - 1
+        bars.append(f'<rect x="{i * (bw + gap):.1f}" y="{H - h:.1f}" width="{bw:.1f}" height="{h:.1f}" rx="1.5" '
+                    f'fill="{COLOURS[key]}" opacity="{1 if last else 0.38}"><title>{y}, {per}: {sf.fmt(x)}</title></rect>')
+    return (f'<svg class="hm-spark" viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" '
+            f'aria-label="{ys[0]} to {ys[-1]}, {per} each year">{"".join(bars)}</svg>')
+
+
+def card(key, label, href, f, lines, rows=None, col=None):
+    """Compact KPI card: label, number, change on the same months last year, one fact, mini chart."""
     d = ""
     if f["change"] is not None:
         up = f["change"] >= 0
         d = f'<span class="hm-d {"up" if up else "down"}">{"▲" if up else "▼"} {abs(f["change"]):.1f}% vs {f["year"] - 1}</span>'
     return (f'<a class="hm-card" href="{href}" style="--c:{COLOURS[key]}"><span class="hm-label">{label}<span class="hm-arrow">→</span></span>'
-            f'<span class="hm-v">{sf.fmt(f["cur"])}</span>{d}<span class="hm-meta">{lines[0]}</span></a>')
+            f'<span class="hm-v">{sf.fmt(f["cur"])}</span>{d}<span class="hm-meta">{lines[0]}</span>'
+            f'{spark(rows, f, key, col) if rows else ""}</a>')
 
 
 def extra_cards():
@@ -144,7 +175,7 @@ def extra_cards():
     prev = [r for r in el["new_m"] if r[0][:4] == str(int(y) - 1) and int(r[0][5:]) <= lm]
     e, t, ep = sum(r[2] for r in rows), sum(r[1] for r in rows), sum(r[2] for r in prev)
     f = {"cur": e, "change": (e - ep) / ep * 100 if ep else None, "year": int(y), "last_m": lm}
-    return card("electric", "Electric cars", "/electric/", f, [f"{e / t * 100:.1f}% of new cars"])
+    return card("electric", "Electric cars", "/electric/", f, [f"{e / t * 100:.1f}% of new cars"], el["new_m"], 2)
 
 
 def section_links():
@@ -289,9 +320,9 @@ def build():
     top = lambda Y: sf.nice(Y["Make"][0][0]) if Y.get("Make") else "–"  # noqa: E731
 
     cards = "".join([
-        card("new", "New cars", "/new-cars/", fn, [f"Top make {escape(top(new['years'][year]))}"]),
-        card("used", "Used imports", "/used-imports/", fu, [f"Top make {escape(top(used['years'][year]))}"]),
-        card("commercial", "Vans, trucks and buses", "/commercial/", fc, [f"{sf.fmt(seg_f['lcv']['cur'])} of them vans"]),
+        card("new", "New cars", "/new-cars/", fn, [f"Top make {escape(top(new['years'][year]))}"], new["monthly"]),
+        card("used", "Used imports", "/used-imports/", fu, [f"Top make {escape(top(used['years'][year]))}"], used["monthly"]),
+        card("commercial", "Vans, trucks and buses", "/commercial/", fc, [f"{sf.fmt(seg_f['lcv']['cur'])} of them vans"], com_monthly),
     ]) + extra_cards()
 
     texts = [
