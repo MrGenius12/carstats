@@ -175,7 +175,7 @@ def main():
                 f'<td>{sf.fmt(v)}</td><td>{sf.pct(v, tot):.1f}%</td></tr>' for i, (n, v) in enumerate(mk[ay][:10], 1))
             tables.append(f'<div><h3>Top new car makes in {escape(c)}, {sf.period_short(int(ay), ml)}</h3><table class="cv-table">'
                           f'<thead><tr><th>#</th><th>Make</th><th>Registrations</th><th>Share</th></tr></thead><tbody>{body}</tbody></table></div>')
-        figures = sf.card(f"County {c} in numbers", "", tables)
+        figures = sf.card(f"County {c} in numbers", summary, tables)
 
         f = fig.get(default)
         kp = ""
@@ -192,7 +192,7 @@ def main():
         others = "".join(f'<a href="/county/{slugs[o]}/">{escape(o)}</a>' for o in keep if o != c)
         body = f"""<div class="cv-wrap" id="dashboard">
     {nav(c)}
-    <p class="mk-intro">{summary}</p>
+    <p class="mk-intro">{sentences[0] if sentences else summary}</p>
     <div class="cv-bar">
       <div class="cv-seg" id="cv-seg" role="tablist" aria-label="Data set">{segbtn}</div>
       <select id="cv-year" aria-label="Year"></select>
