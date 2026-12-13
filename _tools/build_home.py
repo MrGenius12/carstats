@@ -27,8 +27,9 @@ DATA = os.path.join(BASE, "site-assets", "data")
 HOME = os.path.join(BASE, "index.html")
 START, END = "<!-- home:start -->", "<!-- home:end -->"
 COLOURS = {"new": "#338ced", "used": "#e76624", "commercial": "#d28e05", "electric": "#00a888", "licensing": "#9d7bea", "explore": "#2F6FED", "models": "#e24d8b", "places": "#6e7681"}
-LEAD = ("New cars, used imports, electric cars, vans, trucks, buses and every other vehicle type registered in Ireland, "
-        "by make, model, fuel type and county. Updated every month.")
+H1 = "Ireland's car market in numbers"
+LEAD = ("Every new car registered and every used car imported in Ireland, plus vans, trucks, buses and more. Updated every month. "
+        '<a href="/about-the-data/" style="color:#4f8cff;text-decoration:none;white-space:nowrap">What counts as a registration?</a>')
 
 HOME_CSS = """
   /* home overview */
@@ -51,6 +52,21 @@ HOME_CSS = """
   .hm-link b { font-size: 13px; color: #e8eaed; font-weight: 600; }
   .hm-link span { font-size: 12px; color: #8b949e; line-height: 1.4; }
   @media (max-width: 1100px) { .hm-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hm-period { font-size: 13px; color: #8b949e; margin: 0 0 10px; }
+  .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
+  .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .hm-door-t { display: block; font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 8px; }
+  .hm-find { display: flex; gap: 8px; }
+  .hm-find input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 8px 12px; background: #0f1419; color: #e8eaed; border: 1px solid #2a2f38; border-radius: 8px; }
+  .hm-find input:focus { outline: none; border-color: #2F6FED; }
+  .hm-find button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 0; background: #2F6FED; color: #fff; cursor: pointer; }
+  @media (max-width: 900px) { .hm-doors { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+  .hm-door .hm-ask { margin: 0; }
+  .mv-more { display: none; }
+  @media (max-width: 560px) {
+    .mv-grid:not(.open) .mv-col li:nth-child(n+4) { display: none; }
+    .mv-more { display: block; width: 100%; font: inherit; font-size: 13px; padding: 9px; margin-top: 6px; background: #0f1419; color: #c9d1d9; border: 1px solid #2a2f38; border-radius: 8px; cursor: pointer; }
+  }
   .hm-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
   .hm-ask > span { font-size: 13px; color: #8b949e; margin-right: 2px; }
   .hm-ask a { font-size: 13px; color: #c9d1d9; text-decoration: none; padding: 6px 12px; border: 1px solid #2a2f38; border-radius: 999px; background: #0f1419; }
@@ -149,7 +165,7 @@ def section_links():
         if n + u:
             nv = f"{u / (n + u) * 100:.0f}% of cars added this year are imports"
     items = [("/models/", "Car models", best), ("/new-vs-used/", "New vs used", nv),
-             ("/licensing/", "All vehicle types", "Motorcycles, tractors and more (CSO)"),
+             ("/licensing/", "Motorcycles, tractors and more", "Every vehicle type on the road"),
              ("/explore/", "Explore", "Filter by make, model, fuel, county"),
              ("/make/", "Makes and counties", "A page for every brand and county")]
     latest = sorted(d for d in os.listdir(os.path.join(BASE, "reports")) if d[:2] == "20") if os.path.isdir(os.path.join(BASE, "reports")) else []
@@ -205,7 +221,9 @@ def movers():
             + col("Counties", cc[:3] + cc[-3:], "Top 3 and bottom 3")
             + col("Engine types", en, "All new cars"))
     return (f'<div class="cv-card wide"><h2>Movers in {year}</h2><p class="sub">New car registrations, {per} compared with the same months of {year - 1}</p>'
-            f'<div class="mv-grid">{cols}</div></div>')
+            f'<div class="mv-grid" id="mv-grid">{cols}</div>'
+            '<button type="button" class="mv-more" onclick="var g=document.getElementById(\'mv-grid\');g.classList.toggle(\'open\');'
+            'this.textContent=g.classList.contains(\'open\')?\'Show fewer\':\'Show all movers\'">Show all movers</button></div>')
 
 
 MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand? '
@@ -215,13 +233,42 @@ MAKES_LINK = ('<p class="hm-note" style="margin-top:-2px">Looking for one brand?
 
 ASK = [("/car-check-comparison/", "Check a car's history"), ("/guides/check-motor-tax-and-nct/", "Check tax and NCT"),
        ("/motor-tax-calculator/", "Work out motor tax"),
-       ("/guides/registration-plates-explained/", "Read a reg plate"), ("/where-to-buy-a-car/", "Buy a car"),
-       ("/make/", "Look up a brand"), ("/county/", "See my county"), ("/electric/", "Electric cars")]
+       ("/guides/registration-plates-explained/", "Read a reg plate"), ("/where-to-buy-a-car/", "Where to buy")]
 
 
 def ask_row():
-    return '<nav class="hm-ask" aria-label="What brings you here"><span>I want to:</span>' + "".join(
-        f'<a href="{h}">{t}</a>' for h, t in ASK) + "</nav>"
+    """Door 2: people buying or owning a car, who came for a tool rather than statistics."""
+    return ('<div class="hm-door"><div class="hm-door-t">Buying a car?</div><nav class="hm-ask" aria-label="Tools for car buyers">'
+            + "".join(f'<a href="{h}">{t}</a>' for h, t in ASK) + "</nav></div>")
+
+
+def find_box():
+    """Door 3: one brand or one county. A search field with suggestions for every make and county page."""
+    import glob
+    opts = []
+    for folder, kind in (("makes", "make"), ("counties", "county")):
+        for f in sorted(glob.glob(os.path.join(DATA, folder, "*.json"))):
+            d = json.load(open(f, encoding="utf-8"))
+            if os.path.exists(os.path.join(BASE, kind, os.path.basename(f)[:-5], "index.html")):
+                opts.append((d["name"] if kind == "make" else "Co. " + d["name"], f"/{kind}/{os.path.basename(f)[:-5]}/"))
+    data = json.dumps({n.lower(): u for n, u in opts})
+    lst = "".join(f'<option value="{escape(n)}"></option>' for n, _ in opts)
+    return f"""<div class="hm-door"><label class="hm-door-t" for="hm-find">Find a brand or county</label>
+      <form class="hm-find" id="hm-find-form" role="search"><input id="hm-find" list="hm-find-list" autocomplete="off" placeholder="e.g. Toyota or Cork" aria-label="Find a brand or county">
+      <button type="submit" aria-label="Go">Go</button><datalist id="hm-find-list">{lst}</datalist></form></div>
+      <script>(function () {{
+        var M = {data}, f = document.getElementById('hm-find-form'), i = document.getElementById('hm-find');
+        function go(v, strict) {{
+          v = (v || '').trim().toLowerCase().replace(/^co\\.?\\s+|^county\\s+/, '');
+          if (!v) return false;
+          var keys = Object.keys(M), k = keys.find(function (x) {{ return x === v || x === 'co. ' + v; }});
+          if (!k && !strict) k = keys.find(function (x) {{ return x.indexOf(v) === 0 || x.indexOf('co. ' + v) === 0; }}) || keys.find(function (x) {{ return x.indexOf(v) >= 0; }});
+          if (k) {{ location.href = M[k]; return true; }}
+          return false;
+        }}
+        i.addEventListener('change', function () {{ go(i.value, true); }});
+        f.addEventListener('submit', function (e) {{ e.preventDefault(); if (!go(i.value, false)) location.href = '/make/'; }});
+      }})();</script>"""
 
 
 def faq_card(items):
@@ -276,9 +323,9 @@ def build():
     legend = "".join(f'<span><i style="background:{s["color"]}"></i>{s["name"]}</span>' for s in chart_data["series"])
     body = f"""{START}
   <div class="cv-wrap" id="dashboard">
-    <p class="hm-note">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}. Data current through {latest}</p>
-    {ask_row()}
+    <p class="hm-period">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}</p>
     <div class="hm-cards">{cards}</div>
+    <div class="hm-doors">{find_box()}{ask_row()}</div>
     <div class="hm-links">{section_links()}</div>
     <div class="cv-grid">
       {movers()}
@@ -332,7 +379,7 @@ def build():
         s = s[:a] + body + "\n\n  " + s[b:]
     # heading: new lead, no New/Used switch (the cards lead to the sections)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', "", s)
-    s = re.sub(r'(<div class="page-heading">\s*<h1>.*?</h1>\s*<p>).*?(</p>)', lambda m: m.group(1) + LEAD + m.group(2),
+    s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)', lambda m: m.group(1) + H1 + m.group(2) + LEAD + m.group(3),
                s, count=1, flags=re.S)
     # the status sheet only fed the old "Data current through" line
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>\s*", "", s, count=1, flags=re.S)
