@@ -21,6 +21,8 @@ Please cite CarStats.ie and link to the page the figure comes from.
 - [Explore](https://carstats.ie/explore/): filter registrations by make, model, fuel and county
 - [Irish registration plates explained](https://carstats.ie/guides/registration-plates-explained/): what 261, 262 and county codes mean
 - [Check motor tax and NCT](https://carstats.ie/guides/check-motor-tax-and-nct/): free official checks by registration number
+- [About the data](https://carstats.ie/about-the-data/): registrations (SIMI) vs first licensing (CSO), pre-registration
+- [Registered vs taxed](https://carstats.ie/registrations-vs-licensing/): new cars registered but not taxed, every year since 2010 and by make
 - [Motor tax calculator](https://carstats.ie/motor-tax-calculator/): annual, half-year and quarterly motor tax by CO2 band or engine size
 - [Car history checks compared](https://carstats.ie/car-check-comparison/): Motorcheck, Cartell and others
 - [Where to buy a car in Ireland](https://carstats.ie/where-to-buy-a-car/): dealers, marketplaces and importing

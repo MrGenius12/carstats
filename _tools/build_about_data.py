@@ -133,7 +133,7 @@ def build():
     <h2>How far apart are they?</h2>
     <p>{gap_text}Part of the difference is dealer pre-registration, part is timing: a car registered in December may be taxed in January. For used imports the two figures are much closer.</p>
     <div style="overflow-x:auto"><table class="cv-table"><tr><th>Year</th><th>New cars registered (SIMI)</th><th>New cars licensed (CSO)</th><th>Difference</th><th>Used imports registered (SIMI)</th><th>Used imports licensed (CSO)</th></tr>{trs}</table></div>
-    <p class="ad-note">Private cars, full years. The two sources also classify some vehicles differently, so small differences are normal.</p>
+    <p class="ad-note">Private cars, full years. The two sources also classify some vehicles differently, so small differences are normal. <a href="/registrations-vs-licensing/">See the gap every year since 2010 and by make</a>.</p>
   </div>
 
   <div class="cv-card wide">

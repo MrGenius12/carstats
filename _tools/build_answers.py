@@ -136,6 +136,8 @@ PAGES = [
     ("/explore/", "Explore", "filter registrations by make, model, fuel and county"),
     ("/guides/registration-plates-explained/", "Irish registration plates explained", "what 261, 262 and county codes mean"),
     ("/guides/check-motor-tax-and-nct/", "Check motor tax and NCT", "free official checks by registration number"),
+    ("/about-the-data/", "About the data", "registrations (SIMI) vs first licensing (CSO), pre-registration"),
+    ("/registrations-vs-licensing/", "Registered vs taxed", "new cars registered but not taxed, every year since 2010 and by make"),
     ("/motor-tax-calculator/", "Motor tax calculator", "annual, half-year and quarterly motor tax by CO2 band or engine size"),
     ("/car-check-comparison/", "Car history checks compared", "Motorcheck, Cartell and others"),
     ("/where-to-buy-a-car/", "Where to buy a car in Ireland", "dealers, marketplaces and importing"),

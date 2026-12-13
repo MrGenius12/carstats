@@ -71,6 +71,7 @@ def links(f):
     """Every link the block can use: key -> (href, title, description)."""
     return {
         "data": ("/about-the-data/", "About the data", "Registrations, licensing and why they differ"),
+        "gap": ("/registrations-vs-licensing/", "Registered vs taxed", "New cars registered but not on the road, by make"),
         "tax": ("/motor-tax-calculator/", "Motor tax calculator", "Annual, half-year and quarterly tax by CO2 or engine size"),
         "check": ("/car-check-comparison/", "Check a car before you buy", "Free motor tax, NCT and history checks compared"),
         "tax": ("/guides/check-motor-tax-and-nct/", "Is a car taxed and tested?", "How to check motor tax and NCT by reg"),
@@ -94,7 +95,8 @@ def links(f):
 # page path prefix -> keys, most specific first
 RULES = [
     ("/guides/registration-plates-explained/", ["plates_stats", "season", "models", "check"]),
-    ("/about-the-data/", ["report", "models", "electric", "imports"]),
+    ("/about-the-data/", ["gap", "report", "models", "electric"]),
+    ("/registrations-vs-licensing/", ["data", "models", "report", "electric"]),
     ("/motor-tax-calculator/", ["check", "buy", "imports", "electric"]),
     ("/guides/check-motor-tax-and-nct/", ["tax", "check", "imports", "models"]),
     ("/guides/", ["check", "models", "electric", "imports"]),
