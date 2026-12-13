@@ -74,16 +74,19 @@ SWITCH_CSS = """
 DASH_DD = """<div class="nav-dd">
       <a href="/#dashboard" class="nav-dd-toggle" aria-haspopup="true" aria-expanded="false">Dashboards <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="nav-dd-menu">
+        <span class="nav-dd-h">Cars</span>
         <a href="/new-cars/">New Cars</a>
-        <a href="/models/">Car Models</a>
         <a href="/used-imports/">Used Imports</a>
-        <a href="/electric/">Electric Cars</a>
         <a href="/new-vs-used/">New vs Used</a>
-        <a href="/commercial/">Commercial Vehicles</a>
-        <a href="/licensing/">Vehicle Licensing</a>
+        <a href="/electric/">Electric Cars</a>
+        <a href="/models/">Car Models</a>
         <a href="/make/">By Make</a>
         <a href="/county/">By County</a>
         <a href="/explore/">Explore</a>
+        <span class="nav-dd-h">Vans, trucks and buses</span>
+        <a href="/commercial/">Commercial Vehicles</a>
+        <span class="nav-dd-h">All vehicle types</span>
+        <a href="/licensing/">Motorcycles, Tractors and More</a>
       </div>
     </div>"""
 
