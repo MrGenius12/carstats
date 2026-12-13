@@ -521,6 +521,11 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://carstats.ie/registrations-vs-licensing/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://carstats.ie/reports/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
