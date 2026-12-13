@@ -49,7 +49,9 @@ HOME_CSS = """
   .hm-note { font-size: 13px; color: #8b949e; margin: 0 0 12px; }
   .hm-arrow { float: right; color: #8b949e; transition: transform .15s; }
   .hm-card:hover .hm-arrow { transform: translateX(3px); color: #e8eaed; }
-  .hm-links { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .hm-links { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 4px; }
+  .hm-more { grid-column: 1 / -1; }
+  .hm-more h2 { font-size: 16px; font-weight: 600; color: #e8eaed; margin: 6px 0 10px; }
   .hm-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid #2a2f38; border-radius: 10px; background: #0f1419; text-decoration: none; transition: border-color .15s; }
   .hm-link:hover { border-color: #2F6FED; }
   .hm-link b { font-size: 13px; color: #e8eaed; font-weight: 600; }
@@ -357,11 +359,11 @@ def build():
     <p class="hm-period">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}</p>
     <div class="hm-cards">{cards}</div>
     <div class="hm-doors">{find_box()}{ask_row()}</div>
-    <div class="hm-links">{section_links()}</div>
     <div class="cv-grid">
-      {movers()}
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month&#39;s registrations. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
+      {movers()}
+      <div class="hm-more"><h2>More on CarStats.ie</h2><div class="hm-links">{section_links()}</div></div>
       {summary}
       {faq_card(faq)}
     </div>
