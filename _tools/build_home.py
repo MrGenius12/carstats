@@ -14,6 +14,7 @@ Run after build_commercial.py and build_passenger.py:
 import os
 import re
 import sys
+import hashlib
 import json
 from html import escape
 
@@ -54,12 +55,16 @@ HOME_CSS = """
   .hm-more h2 { font-size: 16px; font-weight: 600; color: #e8eaed; margin: 6px 0 10px; }
   .hm-link { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid #2a2f38; border-radius: 10px; background: #0f1419; text-decoration: none; transition: border-color .15s; }
   .hm-link:hover { border-color: #2F6FED; }
+  .hm-thumb { display: block; width: calc(100% + 28px); height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin: -10px -14px 8px; border-radius: 9px 9px 0 0; border-bottom: 1px solid #2a2f38; }
   .hm-link b { font-size: 13px; color: #e8eaed; font-weight: 600; }
   .hm-link span { font-size: 12px; color: #8b949e; line-height: 1.4; }
   @media (max-width: 1100px) { .hm-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .hm-com { display: block; font-size: 13px; color: #8b949e; text-decoration: none; margin: -2px 0 12px; }
   .hm-com span { color: #4f8cff; white-space: nowrap; margin-left: 4px; }
   .hm-com:hover span { text-decoration: underline; }
+  .hm-sum-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  .hm-sum-cols .cv-summary { max-width: none; }
+  @media (max-width: 900px) { .hm-sum-cols { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
   .hm-period { font-size: 13px; color: #8b949e; margin: 0 0 10px; }
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
   .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
@@ -201,15 +206,21 @@ def section_links():
         n, u = sum(r[1] for r in rows), sum(r[2] for r in rows)
         if n + u:
             nv = f"{u / (n + u) * 100:.0f}% of cars added this year are imports"
-    items = [("/models/", "Car models", best), ("/new-vs-used/", "New vs used", nv),
-             ("/licensing/", "Motorcycles, tractors and more", "Every vehicle type on the road"),
-             ("/explore/", "Explore", "Filter by make, model, fuel, county"),
-             ("/make/", "Makes and counties", "A page for every brand and county")]
+    items = [("/models/", "Car models", best, "models"), ("/new-vs-used/", "New vs used", nv, "new-vs-used"),
+             ("/licensing/", "Motorcycles, tractors and more", "Every vehicle type on the road", "licensing"),
+             ("/explore/", "Explore", "Filter by make, model, fuel, county", "explore"),
+             ("/make/", "Makes and counties", "A page for every brand and county", "makes")]
     latest = sorted(d for d in os.listdir(os.path.join(BASE, "reports")) if d[:2] == "20") if os.path.isdir(os.path.join(BASE, "reports")) else []
     if latest:
         ym = latest[-1]
-        items.insert(0, (f"/reports/{ym}/", f"{sf.MONTHS[int(ym[5:]) - 1]} {ym[:4]} report", "The month in numbers"))
-    return "".join(f'<a class="hm-link" href="{h}"><b>{t}</b><span>{escape(d)}</span></a>' for h, t, d in items)
+        items.insert(0, (f"/reports/{ym}/", f"{sf.MONTHS[int(ym[5:]) - 1]} {ym[:4]} report", "The month in numbers", "report"))
+    def img(key):
+        p = os.path.join(BASE, "site-assets", "img", "sections", key + ".webp")
+        if not os.path.exists(p):
+            return ""
+        v = hashlib.md5(open(p, "rb").read()).hexdigest()[:8]
+        return f'<img class="hm-thumb" src="/site-assets/img/sections/{key}.webp?v={v}" alt="" width="480" height="270" loading="lazy">'
+    return "".join(f'<a class="hm-link" href="{h}">{img(k)}<b>{t}</b><span>{escape(d)}</span></a>' for h, t, d, k in items)
 
 
 def movers():
@@ -352,7 +363,8 @@ def build():
         sf.summary(fu, used["years"][year]["Make"], used["years"][year]["County"], "used cars",
                    "were imported into Ireland and registered"),
     ]
-    summary = sf.card(f"{year} in numbers", '</p><p class="cv-summary">'.join(texts), [])
+    paras = "".join(f'<p class="cv-summary">{t}</p>' for t in texts)
+    summary = sf.card(f"{year} in numbers", "", []).replace('<div class="cv-figs">', f'<div class="hm-sum-cols">{paras}</div><div class="cv-figs">', 1)
 
     # last 24 months for the charts
     months = sorted({r[0] for r in new["monthly"]})[-24:]

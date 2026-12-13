@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install google-cloud-bigquery google-auth
+      - run: pip install google-cloud-bigquery google-auth playwright pillow
       - name: Create credentials file
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
@@ -43,6 +43,7 @@ jobs:
           python _tools/build_tax_calc.py
           python _tools/build_about_data.py
           python _tools/build_reg_vs_lic.py
+          CHROME=/usr/bin/google-chrome python _tools/section_thumbs.py || echo "section previews skipped"
           python _tools/build_home.py
           python _tools/build_answers.py
           python _tools/build_related.py
@@ -54,7 +55,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html llms.txt sitemap.xml make county commercial licensing electric new-vs-used models reports new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance motor-tax-calculator about-the-data registrations-vs-licensing site-assets/data
+          git add index.html llms.txt sitemap.xml make county commercial licensing electric new-vs-used models reports new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance motor-tax-calculator about-the-data registrations-vs-licensing site-assets/data site-assets/img/sections
           git diff --staged --quiet || git commit -m "Refresh native dashboards data"
           git pull --rebase
           git push
