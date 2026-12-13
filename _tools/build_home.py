@@ -26,7 +26,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(BASE, "site-assets", "data")
 HOME = os.path.join(BASE, "index.html")
 START, END = "<!-- home:start -->", "<!-- home:end -->"
-COLOURS = {"new": "#338ced", "used": "#e76624", "commercial": "#d28e05", "electric": "#00a888", "licensing": "#9d7bea", "explore": "#2F6FED", "models": "#e24d8b", "places": "#6e7681"}
+COLOURS = {"new": "#338ced", "used": "#e76624", "commercial": "#d28e05", "electric": "#00a888", "allcars": "#9d7bea", "licensing": "#9d7bea", "explore": "#2F6FED", "models": "#e24d8b", "places": "#6e7681"}
 H1 = "Ireland's car market in numbers"
 LEAD = ("Every new car registered and every used car imported in Ireland, plus vans, trucks, buses and more. Updated every month. "
         '<a href="/about-the-data/" style="color:#4f8cff;text-decoration:none;white-space:nowrap">What counts as a registration?</a>')
@@ -57,6 +57,9 @@ HOME_CSS = """
   .hm-link b { font-size: 13px; color: #e8eaed; font-weight: 600; }
   .hm-link span { font-size: 12px; color: #8b949e; line-height: 1.4; }
   @media (max-width: 1100px) { .hm-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .hm-com { display: block; font-size: 13px; color: #8b949e; text-decoration: none; margin: -2px 0 12px; }
+  .hm-com span { color: #4f8cff; white-space: nowrap; margin-left: 4px; }
+  .hm-com:hover span { text-decoration: underline; }
   .hm-period { font-size: 13px; color: #8b949e; margin: 0 0 10px; }
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
   .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
@@ -317,6 +320,15 @@ def build():
     fu = sf.facts(used["monthly"], engines, year)
     com_monthly = combine_commercial(com)
     fc = sf.facts(com_monthly, engines, year)
+    # passenger cars, new and used together (rows aligned by month)
+    by_m = {}
+    for rows in (new["monthly"], used["monthly"]):
+        for r in rows:
+            acc = by_m.setdefault(r[0], [0] * (len(r) - 1))
+            for i, v in enumerate(r[1:]):
+                acc[i] += v
+    all_monthly = [[m] + by_m[m] for m in sorted(by_m)]
+    fa = sf.facts(all_monthly, engines, year)
     seg = {S["id"]: S for S in com["segments"]}
     seg_f = {k: sf.facts(S["monthly"], engines, year) for k, S in seg.items()}
     top = lambda Y: sf.nice(Y["Make"][0][0]) if Y.get("Make") else "–"  # noqa: E731
@@ -324,15 +336,18 @@ def build():
     cards = "".join([
         card("new", "New cars", "/new-cars/", fn, [f"Top make {escape(top(new['years'][year]))}"], new["monthly"]),
         card("used", "Used imports", "/used-imports/", fu, [f"Top make {escape(top(used['years'][year]))}"], used["monthly"]),
-        card("commercial", "Vans, trucks and buses", "/commercial/", fc, [f"{sf.fmt(seg_f['lcv']['cur'])} of them vans"], com_monthly),
+        card("allcars", "All cars added", "/new-vs-used/", fa, [f"{fu['cur'] / fa['cur'] * 100:.0f}% are used imports"], all_monthly),
     ]) + extra_cards()
+    lcv = seg_f["lcv"]
+    com_line = (f'<a class="hm-com" href="/commercial/">Vans, trucks and buses have their own section: {sf.fmt(fc["cur"])} new '
+                f'{sf.period_short(fc["year"], fc["last_m"])}'
+                + (f' ({"▲" if fc["change"] >= 0 else "▼"} {abs(fc["change"]):.1f}%)' if fc["change"] is not None else "")
+                + ', plus used imports <span>Commercial vehicles →</span></a>')
 
     texts = [
         sf.summary(fn, new["years"][year]["Make"], new["years"][year]["County"], "new cars", "were registered in Ireland"),
         sf.summary(fu, used["years"][year]["Make"], used["years"][year]["County"], "used cars",
                    "were imported into Ireland and registered"),
-        sf.summary(seg_f["lcv"], seg["lcv"]["years"][year].get("Make", []), seg["lcv"]["years"][year].get("County", []),
-                   "new vans", "were registered in Ireland"),
     ]
     summary = sf.card(f"{year} in numbers", '</p><p class="cv-summary">'.join(texts), [])
 
@@ -346,8 +361,7 @@ def build():
                 [round(by[m][ev] / sf.total_row(by[m]) * 100, 2) if m in by and sf.total_row(by[m]) else None for m in months])
 
     chart_data = {"months": months, "series": []}
-    for key, label, rows in (("new", "New cars", new["monthly"]), ("used", "Used imports", used["monthly"]),
-                             ("commercial", "Commercial vehicles", com_monthly)):
+    for key, label, rows in (("new", "New cars", new["monthly"]), ("used", "Used imports", used["monthly"])):
         tot, share = series(rows)
         chart_data["series"].append({"name": label, "color": COLOURS[key], "total": tot, "ev": share})
 
@@ -358,10 +372,11 @@ def build():
   <div class="cv-wrap" id="dashboard">
     <p class="hm-period">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}</p>
     <div class="hm-cards">{cards}</div>
+    {com_line}
     <div class="hm-doors">{find_box()}{ask_row()}</div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub">Last 24 months, new cars, used imports and commercial vehicles stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
-      <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric vehicles as a share of each month&#39;s registrations. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
+      <div class="cv-card wide"><h2>Cars registered by month</h2><p class="sub">Last 24 months, passenger cars: new and used imports stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
+      <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub">Fully electric cars as a share of each month&#39;s new cars and used imports. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
       {movers()}
       <div class="hm-more"><h2>More on CarStats.ie</h2><div class="hm-links">{section_links()}</div></div>
       {summary}
