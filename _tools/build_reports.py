@@ -211,7 +211,8 @@ def main():
         nav = f'<div class="rp-nav">{prev_l}<a href="/reports/">All reports</a>{next_l}</div>'
         src = ('<p class="rp-src">Sources: SIMI registration statistics (new cars, used imports, vans, trucks and buses) and the CSO '
                '(car models, motorcycles and tractors, vehicles licensed for the first time). Figures for the latest months can be revised slightly '
-               'when the sources update. Please credit CarStats.ie when you use these numbers.</p>')
+               'when the sources update. Registrations include cars registered by dealers before they are sold: '
+               'see <a href="/about-the-data/">about the data</a>. Please credit CarStats.ie when you use these numbers.</p>')
         pub = f"{y + (m == 12)}-{(m % 12) + 1:02d}-10"
         page(f"/reports/{ym}/", f"Irish Car Market, {name}: Sales, Electric Share, Top Models | CarStats.ie",
              f"Ireland's car market in {name}", escape(lead), nav + body + src + nav, lead,

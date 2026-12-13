@@ -110,7 +110,9 @@ def answers():
         a.insert(1, (f"How many cars were sold in Ireland last month?",
                      f"In {rep_name}, {sf.fmt(F['last_new'])} new cars were registered in Ireland and {sf.fmt(F['last_used'])} used cars "
                      f"were imported. {F['last_ev']:.1f}% of the new cars were fully electric. "
-                     f'The <a href="/reports/{rep}/">{rep_name} market report</a> has the top makes, models and counties.'))
+                     f'The <a href="/reports/{rep}/">{rep_name} market report</a> has the top makes, models and counties. '
+                     'Registrations are the usual measure of car sales, but they include cars registered by dealers before they are sold '
+                     '(<a href="/about-the-data/">about the data</a>).'))
     return a
 
 

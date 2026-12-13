@@ -30,7 +30,9 @@ CSS = """
 
 SOURCE_SIMI = ('<p class="src-line" style="max-width:1400px;margin:20px auto 0;padding:0 4px;font-size:13px;line-height:1.5;color:#8b949e">'
                'Source: <a href="https://stats.simi.ie/" target="_blank" rel="noopener" style="color:#8b949e;text-decoration:underline">SIMI</a> '
-               '(Society of the Irish Motor Industry) registration statistics. Updated monthly.</p>')
+               '(Society of the Irish Motor Industry) registration statistics. Updated monthly. '
+               'Registrations include cars registered by dealers before they are sold: '
+               '<a href="/about-the-data/" style="color:#8b949e;text-decoration:underline">about the data</a>.</p>')
 
 
 def fmt(n):

@@ -120,7 +120,7 @@ BODY = """
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
       <div class="cv-card wide"><h2>When in the year cars are registered</h2><p class="sub" id="sub-season"></p><div class="cv-chart" id="ch-season"></div>
-        <p class="cv-summary" id="season-note" style="margin:4px 0 10px">Irish number plates change twice a year: cars registered from January to June carry a "1" plate (for example 261), from July to December a "2" plate (262). Many buyers wait for a new plate, so new car sales peak in January and July and drop in December and June. Used imports are spread more evenly through the year.</p></div>
+        <p class="cv-summary" id="season-note" style="margin:4px 0 10px">Irish number plates change twice a year: cars registered from January to June carry a "1" plate (for example 261), from July to December a "2" plate (262). Many buyers wait for a new plate, so new car registrations peak in January and July and drop in December and June. Used imports are spread more evenly through the year.</p></div>
       __FIGURES__
       <div class="cv-card wide"><h2>Explore with filters <span class="cv-badge">data to September 2026</span></h2>
         <p class="sub">Dashboards with filters by make, model, engine type, transmission and county at once. SIMI stopped publishing these details after September 2026. <a href="/explore/" style="color:#4f8cff">All Explore dashboards</a></p>

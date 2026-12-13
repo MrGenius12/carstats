@@ -332,7 +332,7 @@ def main():
     s = s.replace("</style>", PAGE_CSS + sf.CSS + EXTRA_CSS + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>', '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Car Models</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-               r"\1Best-Selling Car Models\2Every new car model in Ireland ranked month by month since 2014, with electric and hybrid models, based on CSO data.\3",
+               r"\1Best-Selling Car Models\2Every new car model in Ireland ranked month by month since 2014, with electric and hybrid models. CSO figures for cars taxed for the first time. <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>About the data</a>\3",
                s, count=1, flags=re.S)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')

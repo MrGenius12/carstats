@@ -43,7 +43,7 @@ def facts():
     yy = str(y)[2:]
     f["plates"] = (f"{sf.fmt(h1)} new cars got a {yy}1 plate and {sf.fmt(tot - h1)} a {yy}2 plate" if lm > 6
                    else f"{sf.fmt(tot)} new cars got a {yy}1 plate so far")
-    f["season"] = "Why sales peak in January and July"
+    f["season"] = "Why registrations peak in January and July"
     M = load("models.json")
     if M:
         ids = [str(i) for i, m in enumerate(M["months"]) if m[:4] == M["months"][-1][:4]]
@@ -70,6 +70,7 @@ def facts():
 def links(f):
     """Every link the block can use: key -> (href, title, description)."""
     return {
+        "data": ("/about-the-data/", "About the data", "Registrations, licensing and why they differ"),
         "tax": ("/motor-tax-calculator/", "Motor tax calculator", "Annual, half-year and quarterly tax by CO2 or engine size"),
         "check": ("/car-check-comparison/", "Check a car before you buy", "Free motor tax, NCT and history checks compared"),
         "tax": ("/guides/check-motor-tax-and-nct/", "Is a car taxed and tested?", "How to check motor tax and NCT by reg"),
@@ -93,6 +94,7 @@ def links(f):
 # page path prefix -> keys, most specific first
 RULES = [
     ("/guides/registration-plates-explained/", ["plates_stats", "season", "models", "check"]),
+    ("/about-the-data/", ["report", "models", "electric", "imports"]),
     ("/motor-tax-calculator/", ["check", "buy", "imports", "electric"]),
     ("/guides/check-motor-tax-and-nct/", ["tax", "check", "imports", "models"]),
     ("/guides/", ["check", "models", "electric", "imports"]),
