@@ -35,6 +35,14 @@ SOURCE_SIMI = ('<p class="src-line" style="max-width:1400px;margin:20px auto 0;p
                '<a href="/about-the-data/" style="color:#8b949e;text-decoration:underline">about the data</a>.</p>')
 
 
+def chg(v):
+    """A +/- percentage change coloured green or red, for tables."""
+    if v is None:
+        return "–"
+    col = "#3fb950" if v > 0 else "#f85149" if v < 0 else "#8b949e"
+    return f'<span style="color:{col}">{v:+.1f}%</span>'
+
+
 def fmt(n):
     return f"{n:,}"
 

@@ -345,7 +345,7 @@ def main():
     trs = []
     for i, (k, name, slug, fn, fu) in enumerate(index_rows, 1):
         rn = stats["new"].get(k)
-        ch = (f'{fn["change"]:+.1f}%' if fn and fn["change"] is not None and fn["prev"] >= 20 else "–")
+        ch = sf.chg(fn["change"]) if fn and fn["change"] is not None and fn["prev"] >= 20 else "–"
         trs.append(f'<tr><td>{i}</td><td><a class="mk-name" href="/make/{slug}/">{logo(slug, "mk-chip", 27, 18)}{escape(name)}</a></td>'
                    f'<td>{sf.fmt(fn["cur"]) if fn else "0"}</td><td>{ch}</td><td>{f"{rn[1]:.1f}%" if rn else "–"}</td>'
                    f'<td>{f"{fn["ev_share"]:.1f}%" if fn and fn["cur"] else "–"}</td><td>{sf.fmt(fu["cur"]) if fu else "0"}</td></tr>')

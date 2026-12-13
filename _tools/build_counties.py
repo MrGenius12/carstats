@@ -230,7 +230,7 @@ def main():
     trs = []
     for i, (c, slug, fn, fu) in enumerate(index_rows, 1):
         rn = rank["new"].get(c)
-        ch = f'{fn["change"]:+.1f}%' if fn and fn["change"] is not None else "–"
+        ch = sf.chg(fn["change"]) if fn and fn["change"] is not None else "–"
         trs.append(f'<tr><td>{i}</td><td><a href="/county/{slug}/">{escape(c)}</a></td><td>{sf.fmt(fn["cur"]) if fn else "0"}</td>'
                    f'<td>{ch}</td><td>{f"{rn[1]:.1f}%" if rn else "–"}</td><td>{f"{fn["ev_share"]:.1f}%" if fn else "–"}</td>'
                    f'<td>{sf.fmt(fu["cur"]) if fu else "0"}</td></tr>')
