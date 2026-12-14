@@ -16,9 +16,6 @@ CSS = """
   .ab-wrap a { color: #4f8cff; }
   .ab-wrap ul { padding-left: 20px; margin: 0 0 6px; }
   .ab-wrap > .cv-card { margin-bottom: 12px; }
-  .ab-who { display: flex; gap: 18px; align-items: center; }
-  .ab-who img { width: 84px; height: 84px; border-radius: 50%; flex: none; object-fit: cover; }
-  @media (max-width: 560px) { .ab-who { flex-direction: column; align-items: flex-start; } }
 """
 
 BODY = """
@@ -47,10 +44,7 @@ BODY = """
 
   <div class="cv-card wide">
     <h2>Who makes it</h2>
-    <div class="ab-who">
-      <img src="/site-assets/img/yevhen.webp" alt="Yevhen Sierikov" width="84" height="84" loading="lazy">
-      <p>CarStats.ie is made by <b>Yevhen Sierikov</b>, a data and BI analyst based in Co. Wexford, under his analytics brand <a href="https://yes-analytics.com/" target="_blank" rel="noopener">YeS Analytics</a>. Follow him on <a href="https://www.linkedin.com/in/eugene-sierikov/" target="_blank" rel="noopener">LinkedIn</a> for monthly updates on the Irish car market.</p>
-    </div>
+    <p>CarStats.ie is a project of <a href="https://yes-analytics.com/" target="_blank" rel="noopener"><b>YeS Analytics</b></a>, an Irish data analytics brand that turns public data into clear, useful dashboards (<a href="https://www.linkedin.com/in/eugene-sierikov/" target="_blank" rel="noopener">Yevhen Sierikov</a>, data and BI analyst). YeS Analytics also builds dashboards and reporting for businesses: see <a href="https://yes-analytics.com/" target="_blank" rel="noopener">yes-analytics.com</a>.</p>
   </div>
 
   <div class="cv-card wide" id="using-the-figures">
@@ -68,10 +62,11 @@ BODY = """
 if __name__ == "__main__":
     org = {"@context": "https://schema.org", "@type": "AboutPage", "name": "About CarStats.ie", "url": "https://carstats.ie/about/",
            "mainEntity": {"@type": "Organization", "name": "CarStats.ie", "url": "https://carstats.ie/", "email": "info@carstats.ie",
+                          "parentOrganization": {"@type": "Organization", "name": "YeS Analytics", "url": "https://yes-analytics.com/"},
                           "founder": {"@type": "Person", "name": "Yevhen Sierikov", "jobTitle": "Data and BI Analyst",
                                       "sameAs": ["https://www.linkedin.com/in/eugene-sierikov/", "https://yes-analytics.com/"]}}}
     print("built", render("/about/", "About CarStats.ie: Independent Irish Car Market Statistics", "About CarStats.ie",
                           "A free, independent site that makes Ireland's official vehicle statistics easy to read, compare and share.",
-                          "CarStats.ie is a free, independent site about Ireland's car market, made by data analyst Yevhen Sierikov (YeS Analytics). "
+                          "CarStats.ie is a free, independent site about Ireland's car market, a project of YeS Analytics. "
                           "Data from SIMI and the CSO, updated every month.",
                           "About", BODY, CSS, [org]))
