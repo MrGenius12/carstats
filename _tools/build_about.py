@@ -53,7 +53,7 @@ BODY = """
     </div>
   </div>
 
-  <div class="cv-card wide">
+  <div class="cv-card wide" id="using-the-figures">
     <h2>Using the figures</h2>
     <p>You are welcome to use the numbers and charts in articles, reports and posts. Every chart has an <b>Embed</b> button for your website and a <b>CSV</b> button for the data behind it. Please credit CarStats.ie and link to the page the figures come from.</p>
   </div>

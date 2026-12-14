@@ -188,7 +188,8 @@ def build():
                 lambda m: '<script type="application/ld+json">\n' + json.dumps(ld, indent=2) + "\n</script>", s0, count=1, flags=re.S)
     ds = {"@context": "https://schema.org", "@type": "Dataset", "name": "Irish new car registrations vs first licensing by make",
           "description": desc, "url": url, "creator": {"@type": "Organization", "name": "CarStats.ie"},
-          "temporalCoverage": f"{market[0][0]}/{market[-1][0]}", "spatialCoverage": "Ireland"}
+          "temporalCoverage": f"{market[0][0]}/{market[-1][0]}", "spatialCoverage": "Ireland",
+          "license": "https://carstats.ie/about/#using-the-figures"}
     s0 = s0.replace("</head>", '<script type="application/ld+json">' + json.dumps(ds) + "</script>\n</head>", 1)
     s0 = s0.replace("</style>", PAGE_CSS + sf.CSS + CSS + "</style>", 1)
     s0 = re.sub(r'<div class="breadcrumb">.*?</div>', '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Registered vs taxed</div>', s0, count=1, flags=re.S)
