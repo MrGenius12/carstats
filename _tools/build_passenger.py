@@ -92,7 +92,10 @@ def build_data(src, seg):
     return {
         "engines": ENGINES, "monthly": m_rows, "latest_month": m_rows[-1][0],
         "logos": json.load(open(os.path.join(BASE, "site-assets", "data", "make_logos.json"), encoding="utf-8")),
-        "years": {y: {"through": through[y], "Make": makes.get(y, []), "County": counties.get(y, [])[:12],
+        # make and county pages that exist, so chart rows can link to them (built before this page)
+        "pages": {k: sorted(d for d in os.listdir(os.path.join(BASE, k)) if os.path.exists(os.path.join(BASE, k, d, "index.html")))
+                  for k in ("make", "county") if os.path.isdir(os.path.join(BASE, k))},
+        "years": {y: {"through": through[y], "Make": makes.get(y, []), "County": counties.get(y, []),
                       "Model": models.get(y, []), "model_through": model_through.get(y)} for y in years},
     }
 
@@ -138,8 +141,8 @@ BODY = """
       <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-yoy"></div></div>
       <div class="cv-card"><h2><a class="cv-h-link" href="/make/" id="h-make">Top 10 makes</a></h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div><button type="button" class="cv-more" id="more-make" hidden></button></div>
       <div class="cv-card"><h2><a class="cv-h-link" href="/models/" id="h-model">Top 10 models</a> <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div><button type="button" class="cv-more" id="more-model" hidden></button></div>
-      <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
-      <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
+      <div class="cv-card"><h2>Engine type by year</h2><p class="sub" id="sub-engine">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div><button type="button" class="cv-more" id="more-engine" hidden></button></div>
+      <div class="cv-card"><h2><a class="cv-h-link" href="/county/" id="h-county">Top 12 counties</a></h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div><button type="button" class="cv-more" id="more-county" hidden></button></div>
       <div class="cv-card wide"><h2>When in the year cars are registered</h2><p class="sub" id="sub-season"></p><div class="cv-chart" id="ch-season"></div>
         <p class="cv-summary" id="season-note" style="margin:4px 0 10px">Irish number plates change twice a year: cars registered from January to June carry a "1" plate (for example 261), from July to December a "2" plate (262). Many buyers wait for a new plate, so new car registrations peak in January and July and drop in December and June. Used imports are spread more evenly through the year.</p></div>
       __FIGURES__
@@ -158,6 +161,7 @@ SCRIPT = """
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
   const makeCache = {};
+  const slugOf = n => n.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const ACCENT = '__ACCENT__', SEG = '__SEG__', MODELS_MAX = __MODELS_MAX__;
   const nice = s => s.toLowerCase().replace(/(^|[\\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\\bBmw\\b/, 'BMW').replace(/\\bByd\\b/, 'BYD').replace(/\\bMg\\b/, 'MG').replace(/\\bDs\\b/, 'DS');
   const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
@@ -182,23 +186,25 @@ SCRIPT = """
     if (kind === 'make') return L[name];
     let best = null; for (const m in L) if ((name === m || name.startsWith(m + ' ')) && (!best || m.length > best.length)) best = m;
     return best ? L[best] : null; };
-  function hbar(id, rows, n, total, kind) {
+  function hbar(id, rows, n, total, kind, link) {
+    link = link || (kind === 'make' ? 'make' : null);
     rows = rows.slice(0, n).reverse();
     const N = rows.length, el = document.getElementById(id);
     // expanded lists grow the card downwards (no scroll box inside the page); 28px a row
     el.style.height = n > 12 ? (N * 28 + 8) + 'px' : '';
     if (charts[id]) charts[id].resize();
     let ylab = { color: C.text, width: 175, overflow: 'truncate' }, gutter = 0;
-    if (kind) {
+    if (kind || link) {
       // logo first, then the name, left-aligned in a fixed gutter (containLabel does not measure rich labels)
       const narrow = document.getElementById(id).clientWidth < 520;
       const max = kind === 'model' ? (narrow ? 14 : 22) : 14;
       const longest = Math.min(max, Math.max(...rows.map(r => r[0].length)));
       const rw = N >= 10 ? 26 : 18;   // rank column
-      gutter = rw + 27 + 8 + Math.ceil(longest * 8.2) + 14;
+      const lw = kind ? 27 + 8 : 0;   // logo column (makes and models only)
+      gutter = rw + lw + Math.ceil(longest * 8.2) + 14;
       const rich = { t: { color: C.text, fontSize: 12, padding: [0, 0, 0, 8] }, r: { color: C.muted, fontSize: 12, width: rw, align: 'left' } };
-      rows.forEach((r, j) => { const s = logoFor(r[0], kind); rich['l' + j] = s ? { width: 27, height: 18, backgroundColor: { image: '/site-assets/img/makes/' + s + '.webp' } } : { width: 27 }; });
-      ylab = { color: C.text, align: 'left', margin: gutter - 4, formatter: (v, j) => `{r|${N - j}}{l${j}|}{t|${v.length > max ? v.slice(0, max - 1) + '…' : v}}`, rich };
+      if (kind) rows.forEach((r, j) => { const s = logoFor(r[0], kind); rich['l' + j] = s ? { width: 27, height: 18, backgroundColor: { image: '/site-assets/img/makes/' + s + '.webp' } } : { width: 27 }; });
+      ylab = { color: C.text, align: 'left', margin: gutter - 4, formatter: (v, j) => `{r|${N - j}}` + (kind ? `{l${j}|}` : '') + `{t|${v.length > max ? v.slice(0, max - 1) + '…' : v}}`, rich };
     }
     chart(id).setOption(Object.assign(base(), {
       grid: gutter ? { left: gutter, right: 100, top: 4, bottom: 4 } : { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
@@ -211,6 +217,19 @@ SCRIPT = """
         data: rows.map(r => r[i + 1]),
         label: i === D.engines.length - 1 ? { show: true, position: 'right', color: C.muted, formatter: p => { const v = sumRow(rows[p.dataIndex]); return fmt(v) + (total ? ' (' + (v / total * 100).toFixed(1) + '%)' : ''); } } : undefined }))
     }), true);
+    // a click on a row (name, logo or bar) opens that make's or county's page
+    const ch = charts[id], pages = new Set(((D.pages || {})[link]) || []);
+    ch._rows = rows; ch._link = link; ch._pages = pages;
+    if (link && !ch._linked) {
+      ch._linked = true;
+      const rowAt = ev => { const g = ch.getModel().getComponent('grid').coordinateSystem.getRect();
+        if (ev.offsetY < g.y || ev.offsetY > g.y + g.height) return null;
+        const yi = Math.round(ch.convertFromPixel({ gridIndex: 0 }, [g.x + 1, ev.offsetY])[1]);
+        const r = ch._rows[yi]; if (!r) return null;
+        const sl = slugOf(r[0]); return ch._pages.has(sl) ? '/' + ch._link + '/' + sl + '/' : null; };
+      ch.getZr().on('click', ev => { const u = rowAt(ev); if (u) location.href = u; });
+      ch.getZr().on('mousemove', ev => { ch.getZr().setCursorStyle(rowAt(ev) ? 'pointer' : 'default'); });
+    }
   }
 
   function renderChips() {
@@ -303,15 +322,17 @@ SCRIPT = """
   }
 
   // Top 10 makes / models with a "Show all" button that grows the chart; the heading links to the full page
-  const expanded = { make: false, model: false };
-  const NOUN = { make: 'makes', model: 'models' };
+  const expanded = { make: false, model: false, county: false, engine: false };
+  const NOUN = { make: 'makes', model: 'models', county: 'counties' };
+  const DEF = { make: 10, model: 10, county: 12 };
   function renderTop(kind, rows, total) {
     const btn = document.getElementById('more-' + kind), h = document.getElementById('h-' + kind);
-    const all = rows.length, open = expanded[kind] && all > 10;
-    hbar('ch-' + kind, rows, open ? all : 10, total, kind);
-    h.textContent = (open ? (kind === 'model' ? 'Top ' + all + ' ' : 'All ' + all + ' ') : 'Top 10 ') + NOUN[kind];
-    btn.hidden = all <= 10;
-    btn.textContent = open ? 'Show top 10 only' : (kind === 'model' ? 'Show top ' + all + ' models' : 'Show all ' + all + ' ' + NOUN[kind]);
+    const def = DEF[kind], all = rows.length, open = expanded[kind] && all > def;
+    if (kind === 'county') hbar('ch-county', rows, open ? all : def, total, null, 'county');
+    else hbar('ch-' + kind, rows, open ? all : def, total, kind);
+    h.textContent = (open ? (kind === 'model' ? 'Top ' + all + ' ' : 'All ' + all + ' ') : 'Top ' + def + ' ') + NOUN[kind];
+    btn.hidden = all <= def;
+    btn.textContent = open ? 'Show top ' + def + ' only' : (kind === 'model' ? 'Show top ' + all + ' models' : 'Show all ' + all + ' ' + NOUN[kind]);
     btn.onclick = () => {
       expanded[kind] = !expanded[kind];
       renderTop(kind, rows, total);
@@ -390,7 +411,7 @@ SCRIPT = """
 
     renderTop('make', Y.Make, cur);
     document.getElementById('sub-make').textContent = period + ', by engine type';
-    hbar('ch-county', Y.County, 12, cur);
+    renderTop('county', Y.County, cur);
     document.getElementById('sub-county').textContent = period + ', by engine type';
     const badge = document.getElementById('badge-model');
     const mt = Y.model_through;
@@ -406,8 +427,16 @@ SCRIPT = """
       badge.hidden = true;
     }
 
-    // engine mix, last 10 years, 100% stacked
-    const last10 = Object.keys(D.years).sort().filter(y => y <= year).slice(-10);
+    // engine mix, last 10 years (or all years), 100% stacked
+    const allEY = Object.keys(D.years).sort().filter(y => y <= year);
+    const last10 = expanded.engine ? allEY : allEY.slice(-10);
+    const eBtn = document.getElementById('more-engine'), eEl = document.getElementById('ch-engine');
+    eBtn.hidden = allEY.length <= 10;
+    eBtn.textContent = expanded.engine ? 'Show last 10 years only' : 'Show all years since ' + allEY[0];
+    eBtn.onclick = () => { expanded.engine = !expanded.engine; render(); if (!expanded.engine) eBtn.closest('.cv-card').scrollIntoView({ block: 'nearest' }); };
+    document.getElementById('sub-engine').textContent = 'Share of registrations, ' + (expanded.engine ? allEY[0] + ' to ' + year : 'last 10 years');
+    eEl.style.height = last10.length > 12 ? (last10.length * 28 + 30) + 'px' : '';
+    if (charts['ch-engine']) charts['ch-engine'].resize();
     const mix = last10.map(y => { const t = yearEngines(y, +D.years[y].through.slice(5)); const s = t.reduce((a, b) => a + b, 0) || 1; return t.map(v => v / s * 100); });
     chart('ch-engine').setOption(Object.assign(base(), {
       grid: { left: 8, right: 16, top: 4, bottom: 4, containLabel: true },
