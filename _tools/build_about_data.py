@@ -131,6 +131,7 @@ def build():
         <p class="dt-note">Used on: <a href="/licensing/">All vehicle types</a>, <a href="/models/">Car models</a>.</p></div>
     </div>
   </div>
+    <p class="dt-note" style="margin-top:12px">Brand logos come from the open <a href="https://github.com/filippofilip95/car-logos-dataset" rel="nofollow noopener">car-logos-dataset</a>. They are trademarks of their owners and are shown only to identify each make. Makes without a logo there are shown with their name.</p>
 
   <div class="cv-card wide">
     <h2>How far apart are they?</h2>

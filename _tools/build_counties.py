@@ -91,6 +91,7 @@ def main():
         return f"/make/{slug}/" if os.path.isdir(os.path.join(MAKE_DIR, slug)) else None
 
     index_rows = []
+    idx_mon = {}
     for c in keep:
         slug, d = slugs[c], counties[c]
         segs = {}
@@ -224,6 +225,7 @@ def main():
         os.makedirs(os.path.join(OUT_DIR, slug), exist_ok=True)
         open(os.path.join(OUT_DIR, slug, "index.html"), "w", encoding="utf-8", newline="\n").write(s)
         index_rows.append((c, slug, fig.get("new"), fig.get("used")))
+        idx_mon[c] = (payload["segs"]["new"]["monthly"], payload["segs"].get("used", {}).get("monthly", []))
 
     # /county/ index
     index_rows.sort(key=lambda r: -(r[2]["cur"] if r[2] else 0))
@@ -234,10 +236,11 @@ def main():
         trs.append(f'<tr><td>{i}</td><td><a href="/county/{slug}/">{escape(c)}</a></td><td>{sf.fmt(fn["cur"]) if fn else "0"}</td>'
                    f'<td>{ch}</td><td>{f"{rn[1]:.1f}%" if rn else "–"}</td><td>{f"{fn["ev_share"]:.1f}%" if fn else "–"}</td>'
                    f'<td>{sf.fmt(fu["cur"]) if fu else "0"}</td></tr>')
+    idx_json = sf.index_years_json([(c, slug, idx_mon[c][0], idx_mon[c][1], False) for c, slug, fn, fu in index_rows], year, last_m, "/county/")
     table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>County</th><th>New cars</th>'
              f'<th>Change</th><th>Share</th><th>Electric</th><th>Used imports</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="cv-card wide"><h2>All counties, {period}</h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is on the same months of {year - 1}.</p>{table}<div style="height:8px"></div></div>
+    <div class="cv-card wide"><h2>All counties, <span id="idx-period">{period}</span></h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is on the same months of {year - 1}.</p>{table}{idx_json}<div style="height:8px"></div></div>
   </div>"""
     s = page_head(tpl, "Car Registrations by County in Ireland | CarStats.ie",
                   f"New car registrations and used imports in each Irish county, {words}: share, change on {year - 1} and electric share.",

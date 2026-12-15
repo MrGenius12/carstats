@@ -202,6 +202,7 @@ def main():
     def others(me):
         return "".join(f'<a href="/make/{slugs[k]}/">{logo(slugs[k], "mk-chip", 27, 18)}{escape(sf.nice(names[k]))}</a>' for k in keep if k != me)
     index_rows = []
+    idx_mon = {}
 
     for k in keep:
         name, slug = sf.nice(names[k]), slugs[k]
@@ -339,6 +340,7 @@ def main():
 
         fn, fu = fig.get("new"), fig.get("used")
         index_rows.append((k, name, slug, fn, fu))
+        idx_mon[k] = (payload["segs"].get("new", {}).get("monthly", []), payload["segs"].get("used", {}).get("monthly", []))
 
     # /make/ index, sorted by new cars this year, then used imports
     index_rows.sort(key=lambda r: (-(r[3]["cur"] if r[3] else 0), -(r[4]["cur"] if r[4] else 0)))
@@ -349,12 +351,14 @@ def main():
         trs.append(f'<tr><td>{i}</td><td><a class="mk-name" href="/make/{slug}/">{logo(slug, "mk-chip", 27, 18)}{escape(name)}</a></td>'
                    f'<td>{sf.fmt(fn["cur"]) if fn else "0"}</td><td>{ch}</td><td>{f"{rn[1]:.1f}%" if rn else "–"}</td>'
                    f'<td>{f"{fn["ev_share"]:.1f}%" if fn and fn["cur"] else "–"}</td><td>{sf.fmt(fu["cur"]) if fu else "0"}</td></tr>')
+    idx_json = sf.index_years_json([(name, slug, idx_mon[k][0], idx_mon[k][1], bool(logo(slug, '', 1, 1))) for k, name, slug, fn, fu in index_rows],
+                                   year, last_m, "/make/", min_prev=20, logos=True, ev_col=EV)
     table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>Make</th><th>New cars</th>'
              f'<th>Change</th><th>Share</th><th>Electric</th><th>Used imports</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
     lead_txt = (f"{len(index_rows)} car makes registered in Ireland {words}: new cars, change on the same months of "
                 f"{year - 1}, market share, electric share and used imports. Pick a make for its models, counties and monthly trend.")
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="cv-card wide"><h2>All makes, {period}</h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}<p class="sub" style="margin-top:10px">Brand logos from the open <a href="https://github.com/filippofilip95/car-logos-dataset" rel="nofollow noopener" style="color:#4f8cff">car-logos-dataset</a>. They are trademarks of their owners and are shown only to identify each make.</p><div style="height:8px"></div></div>
+    <div class="cv-card wide"><h2>All makes, <span id="idx-period">{period}</span></h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}{idx_json}<div style="height:8px"></div></div>
   </div>"""
     s = page_head(tpl, "Car Registrations by Make in Ireland | CarStats.ie",
                   f"New car registrations and used imports in Ireland by make, {words}: market share, change on {year - 1} and electric share.",

@@ -240,41 +240,87 @@
       bar.appendChild(b);
     }
   }
-  // Sortable tables (table.mk-all on /make/ and /county/): click a heading to sort, click again to reverse.
-  // Numbers sort high to low first, names A to Z; '–' always goes last. The # column keeps the original rank.
+  // Index tables (table.mk-all on /make/ and /county/): a year picker and CSV export (data in #idx-data),
+  // and sorting: click a heading to sort, click again to reverse. Numbers sort high to low first, names A to Z,
+  // '–' always goes last. The # column is the rank by new cars in the chosen year.
+  (function rowHover() {
+    const st = document.createElement('style');
+    st.textContent = '.cv-table tr:hover > td{background:rgba(88,166,255,.09)}.cv-table td{transition:background .08s}';
+    document.head.appendChild(st);
+  })();
   function sortable() {
-    document.querySelectorAll('table.mk-all').forEach(t => {
-      const tb = t.tBodies[0]; if (!tb) return;
-      const rows0 = [...tb.rows];
-      const val = (tr, i) => { const s = tr.cells[i] ? tr.cells[i].textContent.trim() : '';
-        if (i === 0) return rows0.indexOf(tr);
-        const n = parseFloat(s.replace(/[,%+\s]/g, '').replace('−', '-'));
-        return isNaN(n) ? (/[a-z]/i.test(s) ? s.toLowerCase() : null) : n; };
-      const ths = [...t.tHead.rows[0].cells];
-      let col = 0, dir = 1;
-      ths.forEach((th, i) => {
-        th.classList.add('st-sort'); th.tabIndex = 0; th.setAttribute('role', 'button');
-        th.title = 'Sort by ' + th.textContent.trim();
-        const go = () => {
-          const numeric = typeof val(rows0[0], i) === 'number' && i !== 0;
-          dir = col === i ? -dir : (numeric ? -1 : 1); col = i;
-          const rows = rows0.slice().sort((a, b) => { const x = val(a, i), y = val(b, i);
-            if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
-            return (x > y ? 1 : x < y ? -1 : 0) * dir; });
-          rows.forEach(r => tb.appendChild(r));
-          ths.forEach(h => { h.classList.remove('st-asc', 'st-desc'); h.removeAttribute('aria-sort'); });
-          th.classList.add(dir === 1 ? 'st-asc' : 'st-desc'); th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
-        };
-        th.addEventListener('click', go);
-        th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      });
-      ths[2] && ths[2].classList.add('st-desc');   // default order: new cars, high to low
+    const t = document.querySelector('table.mk-all'); if (!t || !t.tBodies[0]) return;
+    const tb = t.tBodies[0], ths = [...t.tHead.rows[0].cells];
+    const SH = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    let D = null; try { D = JSON.parse(document.getElementById('idx-data').textContent); } catch (e) {}
+    let col = 2, dir = -1, year = D ? String(D.cur) : null;
+    const fmtN = n => n.toLocaleString('en-IE');
+    const val = (tr, i) => { if (i === 0) return +tr.dataset.rank || [...tb.rows].indexOf(tr);
+      const s = tr.cells[i] ? tr.cells[i].textContent.trim() : '';
+      const n = parseFloat(s.replace(/[,%+\s]/g, '').replace('−', '-'));
+      return isNaN(n) ? (/[a-z]/i.test(s) ? s.toLowerCase() : null) : n; };
+    const apply = () => {
+      const rows = [...tb.rows].sort((a, b) => { const x = val(a, col), y = val(b, col);
+        if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
+        return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+      rows.forEach(r => tb.appendChild(r));
+      ths.forEach(h => { h.classList.remove('st-asc', 'st-desc'); h.removeAttribute('aria-sort'); });
+      ths[col].classList.add(dir === 1 ? 'st-asc' : 'st-desc'); ths[col].setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+    };
+    [...tb.rows].forEach((r, i) => { r.dataset.rank = i + 1; });
+    ths.forEach((th, i) => {
+      th.classList.add('st-sort'); th.tabIndex = 0; th.setAttribute('role', 'button'); th.title = 'Sort by ' + th.textContent.trim();
+      const go = () => { const numeric = i !== 1; dir = col === i ? -dir : (numeric && i !== 0 ? -1 : 1); col = i; apply(); };
+      th.addEventListener('click', go);
+      th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
-    if (document.querySelector('table.mk-all') && !document.getElementById('st-sort-css')) {
+    ths[2] && ths[2].classList.add('st-desc');
+
+    const render = () => {
+      const rows = D.years[year].slice().sort((a, b) => b[1] - a[1] || b[4] - a[4]);
+      const total = rows.reduce((s, r) => s + r[1], 0) || 1;
+      tb.innerHTML = rows.map((r, k) => { const [i, a, b, e, u] = r, it = D.items[i];
+        const ch = b >= Math.max(1, D.minPrev) && a ? (a - b) / b * 100 : null;
+        const chs = ch === null ? '–' : '<span style="color:' + (ch >= 0 ? '#3fb950' : '#f85149') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%</span>';
+        const lg = D.logos && it[2] ? '<img class="mk-chip" src="/site-assets/img/makes/' + it[1] + '.webp" width="27" height="18" alt="" loading="lazy">' : '';
+        return '<tr data-rank="' + (k + 1) + '"><td>' + (k + 1) + '</td><td><a' + (D.logos ? ' class="mk-name"' : '') + ' href="' + D.base + it[1] + '/">' + lg + it[0] + '</a></td><td>' + fmtN(a) + '</td><td>' + chs +
+          '</td><td>' + (a ? (a / total * 100).toFixed(1) + '%' : '–') + '</td><td>' + (a ? (e / a * 100).toFixed(1) + '%' : '–') + '</td><td>' + fmtN(u) + '</td></tr>'; }).join('');
+      const per = document.getElementById('idx-period');
+      if (per) per.textContent = +year === D.cur && D.lastM < 12 ? 'Jan' + (D.lastM > 1 ? ' to ' + SH[D.lastM] : '') + ' ' + year : year;
+      apply();
+    };
+
+    // toolbar: year picker (when there is data) and CSV of the table as shown
+    const bar = document.createElement('div'); bar.className = 'idx-tools';
+    if (D) {
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Year'); sel.className = 'idx-year';
+      sel.innerHTML = Object.keys(D.years).sort().reverse().map(y => '<option value="' + y + '">' + y + (+y === D.cur && D.lastM < 12 ? ' (Jan to ' + SH[D.lastM] + ')' : '') + '</option>').join('');
+      sel.value = year; sel.addEventListener('change', () => { year = sel.value; render(); });
+      bar.appendChild(sel);
+    }
+    const csv = document.createElement('button'); csv.type = 'button'; csv.className = 'st-btn';
+    csv.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10"/></svg> CSV';
+    csv.addEventListener('click', () => {
+      const q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      const head = ths.map(h => h.textContent.trim());
+      const lines = [head.map(q).join(',')].concat([...tb.rows].map(r => [...r.cells].map(c => q(c.textContent.trim().replace(/,(?=\d{3}\b)/g, ''))).join(',')));
+      const kind = location.pathname.indexOf('/county') === 0 ? 'counties' : 'makes';
+      const blob = new Blob(['﻿' + lines.join('\n') + '\nSource: CarStats.ie (SIMI data)\n'], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'carstats-' + kind + '-' + (year || 'latest') + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    bar.appendChild(csv);
+    const wrap = t.closest('.mk-scroll') || t; wrap.parentNode.insertBefore(bar, wrap);
+
+    if (!document.getElementById('st-sort-css')) {
       const st = document.createElement('style'); st.id = 'st-sort-css';
       st.textContent = 'th.st-sort{cursor:pointer;user-select:none;white-space:nowrap}th.st-sort:hover{color:#58a6ff}' +
         'th.st-sort::after{content:"\\2195";opacity:.35;margin-left:4px;font-size:11px}' +
-        'th.st-asc::after{content:"\\25B2";opacity:1;color:#58a6ff}th.st-desc::after{content:"\\25BC";opacity:1;color:#58a6ff}';
+        'th.st-asc::after{content:"\\25B2";opacity:1;color:#58a6ff}th.st-desc::after{content:"\\25BC";opacity:1;color:#58a6ff}' +
+        '.idx-tools{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 10px}' +
+        '.idx-year{background:#0f1419;color:#e8eaed;border:1px solid #2a2f38;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}' +
+        '.idx-tools .st-btn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;line-height:1;padding:6px 11px;border-radius:999px;border:1px solid #2a2f38;background:transparent;color:#8b949e;cursor:pointer}' +
+        '.idx-tools .st-btn:hover{color:#e8eaed;border-color:#444c56}.idx-tools .st-btn svg{width:12px;height:12px}';
       document.head.appendChild(st);
     }
   }

@@ -155,3 +155,30 @@ def card(heading, text, tables):
 def meta_lead(f, subject, verb):
     ch = f" ({f['change']:+.1f}% on {f['year'] - 1})" if f["change"] is not None else ""
     return f"{fmt(f['cur'])} {subject} {verb} {period_words(f['year'], f['last_m'])}{ch}."
+
+
+def index_years_json(entries, year, last_m, base, min_prev=0, logos=False, ev_col=None, first_year=2010):
+    """Per-year numbers for the /make/ and /county/ tables, read by share-tools.js (year picker, CSV).
+
+    entries: [(name, slug, new_monthly, used_monthly, has_logo)], monthly rows [ym, engine1..engineN].
+    For the latest year the months run to last_m and the change is on the same months a year earlier.
+    Returns a <script type="application/json" id="idx-data"> tag.
+    """
+    import json as _json
+    ev_col = ev_col if ev_col is not None else len(entries[0][2][0]) - 1 if entries and entries[0][2] else 6   # last engine column = Electric
+
+    def tot(mon, y, lm, col=None):
+        return sum((r[col] if col else sum(r[1:])) for r in mon if r[0][:4] == str(y) and int(r[0][5:]) <= lm)
+    years = {}
+    for y in range(first_year, year + 1):
+        lm = last_m if y == year else 12
+        rows = []
+        for i, (_, _, mn, mu, _) in enumerate(entries):
+            a, b, e, u = tot(mn, y, lm), tot(mn, y - 1, lm), tot(mn, y, lm, ev_col), tot(mu, y, lm)
+            if a or u:
+                rows.append([i, a, b, e, u])
+        if rows:
+            years[str(y)] = rows
+    meta = {"cur": year, "lastM": last_m, "base": base, "minPrev": min_prev, "logos": logos,
+            "items": [[n, s, 1 if lg else 0] for n, s, _, _, lg in entries], "years": years}
+    return '<script type="application/json" id="idx-data">' + _json.dumps(meta, separators=(",", ":")) + "</script>"
