@@ -109,6 +109,9 @@ EXTRA_CSS = """
   .cv-back { background: none; border: 1px solid #30363d; color: #58a6ff; border-radius: 6px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; margin-right: 6px; }
   .cv-back:hover { border-color: #58a6ff; }
   .cv-kpi { position: relative; }
+  .cv-callout { border-left: 3px solid #338ced; background: rgba(51,140,237,.07); border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 8px 0 14px; font-size: 14px; line-height: 1.6; color: #c9d1d9; }
+  .cv-callout b { color: #e8eaed; margin-right: 4px; }
+  .cv-callout a { color: #58a6ff; white-space: nowrap; }
   a.cv-kpi-link { display: block; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
   a.cv-kpi-link:hover { border-color: #58a6ff; background: #1a2130; }
   a.cv-kpi-link .l::after { content: " →"; color: #58a6ff; opacity: 0; transition: opacity .15s; }
@@ -144,7 +147,7 @@ BODY = """
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub" id="sub-engine">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div><button type="button" class="cv-more" id="more-engine" hidden></button></div>
       <div class="cv-card"><h2><a class="cv-h-link" href="/county/" id="h-county">Top 12 counties</a></h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div><button type="button" class="cv-more" id="more-county" hidden></button></div>
       <div class="cv-card wide"><h2>When in the year cars are registered</h2><p class="sub" id="sub-season"></p><div class="cv-chart" id="ch-season"></div>
-        <p class="cv-summary" id="season-note" style="margin:4px 0 10px">Irish number plates change twice a year: cars registered from January to June carry a "1" plate (for example 261), from July to December a "2" plate (262). Many buyers wait for a new plate, so new car registrations peak in January and July and drop in December and June. Used imports are spread more evenly through the year.</p></div>
+        <div class="cv-callout" id="season-note"><b>Why January and July?</b> Irish plates change twice a year: a "1" plate from January (for example 261) and a "2" plate from July (262). Many buyers wait for the new plate, so new car registrations peak in those two months and dip in June and December. Used imports are spread more evenly through the year. <a href="/guides/registration-plates-explained/">How Irish reg plates work →</a></div></div>
       __FIGURES__
       <div class="cv-card wide"><h2>Explore with filters <span class="cv-badge">data to September 2026</span></h2>
         <p class="sub">Dashboards with filters by make, model, engine type, transmission and county at once. SIMI stopped publishing these details after September 2026. <a href="/explore/" style="color:#4f8cff">All Explore dashboards</a></p>
@@ -463,7 +466,10 @@ SCRIPT = """
       tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, valueFormatter: v => v == null ? '–' : v.toFixed(1) + '% of the year' }),
       xAxis: Object.assign({ type: 'category', data: MONTHS }, axisCommon, { splitLine: { show: false } }),
       yAxis: Object.assign({ type: 'value' }, axisCommon, { axisLabel: { color: C.muted, formatter: '{value}%' } }),
-      series: [{ name: 'Average ' + full[0] + ' to ' + last, type: 'bar', barWidth: '55%', data: avg.map(v => +v.toFixed(2)),
+      series: [{ name: 'Average ' + full[0] + ' to ' + last, type: 'bar', barWidth: '55%',
+                 // the two plate changes, labelled on the chart
+                 data: avg.map((v, i) => i === 0 || i === 6 ? { value: +v.toFixed(2), label: { show: true, position: 'top', distance: 16, color: C.text, fontSize: 12, fontWeight: 600,
+                   formatter: i === 0 ? 'New "1" plate' : 'New "2" plate' } } : +v.toFixed(2)),
                  itemStyle: { color: '#338ced', borderRadius: [3, 3, 0, 0] } },
                { name: last, type: 'line', data: share(last).map(v => +v.toFixed(2)), symbol: 'circle', symbolSize: 7, lineStyle: { width: 2 }, itemStyle: { color: '#e76624' } }]
     }), true);

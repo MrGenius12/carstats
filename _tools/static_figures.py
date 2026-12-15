@@ -18,6 +18,8 @@ CSS = """
   .cv-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
   .cv-figs h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 6px; }
   .cv-summary { font-size: 14px; line-height: 1.6; color: #c9d1d9; margin: 4px 0 0; max-width: 900px; }
+  #key-figures .cv-summary { max-width: none; border-left: 3px solid #338ced; background: rgba(51,140,237,.07); border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 8px 0 18px; }
+  #key-figures .cv-summary a { color: #58a6ff; white-space: nowrap; }
   .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   .cv-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 4px 6px; border-bottom: 1px solid #2a2f38; }
   .cv-table th:nth-child(-n+2), .cv-table td:nth-child(-n+2) { text-align: left; }
