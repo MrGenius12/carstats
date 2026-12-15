@@ -97,6 +97,10 @@ def build_data(src, seg):
 
 
 EXTRA_CSS = """
+  .cv-kpi { position: relative; }
+  .cv-spark { position: absolute; right: 18px; top: 18px; width: 36%; max-width: 130px; height: 40px; }
+  .cv-spark rect { transition: opacity .15s; }
+  @media (max-width: 900px) { .cv-spark { position: static; display: block; width: 100%; max-width: none; height: 26px; margin-top: 8px; } }
   .cv-switch { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; margin: 10px 0 2px; }
   .cv-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px; color: #8b949e; text-decoration: none; }
   .cv-switch a:hover { color: #fff; } .cv-switch a.active { background: #2F6FED; color: #fff; }
@@ -137,6 +141,7 @@ SCRIPT = """
   const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
+  const ACCENT = '__ACCENT__';
   const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
   const GREY = '#4b535e';
   let picked = null;  // year -> colour, in order picked
@@ -236,10 +241,32 @@ SCRIPT = """
       ['Electric share', ev.toFixed(1) + '%', evPrev === null ? null : ev - evPrev, evPrev === null ? period : 'pts vs ' + (year - 1), true],
       ['Latest month', lastRow ? fmt(sumRow(lastRow)) : '–', lastRow && sameLast ? pct(sumRow(lastRow), sumRow(sameLast)) : null, lastRow ? monthName(lastRow[0]) + ' vs ' + (year - 1) : '']
     ];
-    document.getElementById('cv-kpis').innerHTML = k.map(([l, v, d, note, pts]) => {
+    // mini bar charts: the same months in each of the last 8 years (last bar = the card's number),
+    // and for the top make, the top 5 makes of the period (first bar = the card's make)
+    const SP = 8, ys8 = Object.keys(D.years).sort().filter(y => +y <= +year).slice(-SP);
+    const perShort = lastM === 12 ? 'full year' : 'Jan' + (lastM > 1 ? ' to ' + MONTHS[lastM - 1] : '');
+    const spark = (vals, labels, col, hi, fmtV) => {
+      if (vals.length < 3 || !vals.some((v, i) => i !== hi && v)) return '';
+      const W = 120, H = 40, gap = 3, bw = (W - gap * (vals.length - 1)) / vals.length, mx = Math.max(...vals) || 1;
+      return '<svg class="cv-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + vals.map((v, i) => {
+        const h = Math.max(2, v / mx * (H - 2));
+        return '<rect x="' + (i * (bw + gap)).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + col + '" opacity="' + (i === hi ? 1 : 0.38) + '"><title>' + labels[i] + ': ' + fmtV(v) + '</title></rect>';
+      }).join('') + '</svg>';
+    };
+    const iE = D.engines.indexOf('Electric');
+    const lastMo = lastRow ? +lastRow[0].slice(5) : null;
+    const monthVal = y => { const r = D.monthly.find(r => r[0] === y + '-' + String(lastMo).padStart(2, '0')); return r ? sumRow(r) : 0; };
+    const top5 = Y.Make.slice(0, 5);
+    const sparks = [
+      spark(ys8.map(y => yearTotal(y, lastM)), ys8.map(y => y + ', ' + perShort), ACCENT, ys8.length - 1, fmt),
+      spark(top5.map(sumRow), top5.map(r => r[0]), ACCENT, 0, fmt),
+      spark(ys8.map(y => { const e = yearEngines(y, lastM), t = e.reduce((a, b) => a + b, 0); return t ? e[iE] / t * 100 : 0; }), ys8.map(y => y + ', ' + perShort), ENGINE_COLORS['Electric'], ys8.length - 1, v => v.toFixed(1) + '%'),
+      lastMo ? spark(ys8.map(monthVal), ys8.map(y => MONTHS[lastMo - 1] + ' ' + y), ACCENT, ys8.length - 1, fmt) : ''
+    ];
+    document.getElementById('cv-kpis').innerHTML = k.map(([l, v, d, note, pts], i) => {
       let dd = '<div class="d">' + note + '</div>';
       if (d !== null && isFinite(d)) dd = '<div class="d ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(1) + (pts ? ' ' : '% ') + note + '</div>';
-      return '<div class="cv-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + dd + '</div>';
+      return '<div class="cv-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + dd + (sparks[i] || '') + '</div>';
     }).join('');
 
     renderMonthly();
@@ -394,7 +421,7 @@ def build_page(seg, cfg, data):
     import hashlib
     ver = hashlib.md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]
     data_url = f"/site-assets/data/{seg}_cars.json?v={ver}"
-    s = s.replace("</body>", SCRIPT.replace("__DATA__", data_url) + "\n</body>", 1)
+    s = s.replace("</body>", SCRIPT.replace("__ACCENT__", "#e76624" if seg == "used" else "#338ced").replace("__DATA__", data_url) + "\n</body>", 1)
     out = os.path.join(BASE, cfg["path"], "index.html")
     open(out, "w", encoding="utf-8", newline="\n").write(s)
     return out
