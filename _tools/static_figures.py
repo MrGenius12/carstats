@@ -19,6 +19,9 @@ CSS = """
   .cv-figs h3 { font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 6px; }
   .cv-summary { font-size: 14px; line-height: 1.6; color: #c9d1d9; margin: 4px 0 0; max-width: 900px; }
   #key-figures .cv-summary { max-width: none; border-left: 3px solid #338ced; background: rgba(51,140,237,.07); border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 8px 0 18px; }
+  #key-figures h3 .cv-h-link { color: inherit; text-decoration: none; }
+  #key-figures h3 .cv-h-link::after { content: " →"; color: #58a6ff; }
+  #key-figures h3 .cv-h-link:hover { color: #58a6ff; text-decoration: underline; text-underline-offset: 3px; }
   #key-figures .cv-summary a { color: #58a6ff; white-space: nowrap; }
   .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   .cv-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 4px 6px; border-bottom: 1px solid #2a2f38; }
@@ -136,16 +139,17 @@ def summary(f, makes, counties, subject, verb):
     return " ".join(s)
 
 
-def table(title, rows, total, n, ev_index, link=None):
+def table(title, rows, total, n, ev_index, link=None, href=None):
     """Rank, name, registrations, share of total, electric share within the row. link(name) -> href or None."""
     body = []
     for i, r in enumerate(rows[:n], 1):
         t = total_row(r)
-        href = link(r[0]) if link else None
-        name = f'<a href="{href}">{escape(r[0])}</a>' if href else escape(r[0])
+        row_href = link(r[0]) if link else None
+        name = f'<a href="{row_href}">{escape(r[0])}</a>' if row_href else escape(r[0])
         body.append(f"<tr><td>{i}</td><td>{name}</td><td>{fmt(t)}</td>"
                     f"<td>{pct(t, total):.1f}%</td><td>{pct(r[ev_index], t):.1f}%</td></tr>")
-    return (f'<div><h3>{escape(title)}</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th>'
+    head = f'<a class="cv-h-link" href="{href}">{escape(title)}</a>' if href else escape(title)
+    return (f'<div><h3>{head}</h3><table class="cv-table"><thead><tr><th>#</th><th>Name</th>'
             f'<th>Registrations</th><th>Share</th><th>Electric</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>')
 
 
