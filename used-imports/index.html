@@ -769,6 +769,11 @@
   .cv-back { background: none; border: 1px solid #30363d; color: #58a6ff; border-radius: 6px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; margin-right: 6px; }
   .cv-back:hover { border-color: #58a6ff; }
   .cv-kpi { position: relative; }
+  a.cv-kpi-link { display: block; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+  a.cv-kpi-link:hover { border-color: #58a6ff; background: #1a2130; }
+  a.cv-kpi-link .l::after { content: " →"; color: #58a6ff; opacity: 0; transition: opacity .15s; }
+  a.cv-kpi-link:hover .l::after, a.cv-kpi-link:focus-visible .l::after { opacity: 1; }
+  @media (hover: none) { a.cv-kpi-link .l::after { opacity: .8; } }
   .cv-spark { position: absolute; right: 18px; top: 18px; width: 36%; max-width: 130px; height: 40px; }
   .cv-spark rect { transition: opacity .15s; }
   .cv-kpi.has-spark .v { max-width: calc(100% - min(36%, 130px) - 10px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1310,11 +1315,17 @@
       spark(ys8.map(y => { const e = yearEngines(y, lastM), t = e.reduce((a, b) => a + b, 0); return t ? e[iE] / t * 100 : 0; }), ys8.map(y => y + ', ' + perShort), ENGINE_COLORS['Electric'], ys8.length - 1, v => v.toFixed(1) + '%'),
       lastMo ? spark(ys8.map(monthVal), ys8.map(y => MONTHS[lastMo - 1] + ' ' + y), ACCENT, ys8.length - 1, fmt) : ''
     ];
+    // cards that lead somewhere: the top make's page, the electric dashboard, the month's report
+    const slug = n => n.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const hrefs = [null, Y.Make.length ? '/make/' + slug(Y.Make[0][0]) + '/' : null, '/electric/',
+      lastRow && lastRow[0] >= '2025-01' ? '/reports/' + lastRow[0] + '/' : null];
+    const hint = [null, 'See ' + (Y.Make.length ? nice(Y.Make[0][0]) : '') + ' in detail', 'Electric cars dashboard', 'Read the ' + (lastRow ? monthName(lastRow[0]) : '') + ' report'];
     document.getElementById('cv-kpis').innerHTML = k.map(([l, v, d, note, pts], i) => {
       let dd = '<div class="d">' + note + '</div>';
       if (d !== null && isFinite(d)) dd = '<div class="d ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(1) + (pts ? ' ' : '% ') + note + '</div>';
       const vc = 'v' + (String(v).length > 8 ? ' long' : '');
-      return '<div class="cv-kpi' + (sparks[i] ? ' has-spark' : '') + '"><div class="l">' + l + '</div><div class="' + vc + '" title="' + v + '">' + v + '</div>' + dd + (sparks[i] || '') + '</div>';
+      const tag = hrefs[i] ? 'a' : 'div', at = hrefs[i] ? ' href="' + hrefs[i] + '" title="' + hint[i] + '"' : '';
+      return '<' + tag + at + ' class="cv-kpi' + (sparks[i] ? ' has-spark' : '') + (hrefs[i] ? ' cv-kpi-link' : '') + '"><div class="l">' + l + '</div><div class="' + vc + '">' + v + '</div>' + dd + (sparks[i] || '') + '</' + tag + '>';
     }).join('');
 
     renderMonthly();
