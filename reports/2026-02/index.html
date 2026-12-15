@@ -787,6 +787,13 @@
   .rp-nav { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 4px; font-size: 14px; }
   .rp-nav a { color: #4f8cff; text-decoration: none; }
   .rp-src { font-size: 13px; color: #8b949e; margin-top: 14px; line-height: 1.5; }
+  .rp-wrap .sub { font-size: 12px; color: #8b949e; margin: -4px 0 8px; line-height: 1.4; }
+  .rp-figs { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)) !important; gap: 22px 28px; }
+  .rp-figs > div { overflow-x: auto; min-width: 0; }
+  .rp-figs td, .rp-figs th { white-space: nowrap; }
+  .rp-d { white-space: nowrap; }
+  @media (max-width: 520px) { .rp-figs { grid-template-columns: 1fr !important; } }
+  .rp-h { font-size: 18px; color: #e8eaed; margin: 22px 0 10px; }
   .rp-index { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .rp-index a { display: block; background: #161b22; border: 1px solid #2a2f38; border-radius: 10px; padding: 12px 14px; text-decoration: none; color: #e8eaed; }
   .rp-index a:hover { border-color: #2F6FED; }
