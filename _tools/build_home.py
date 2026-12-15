@@ -64,7 +64,15 @@ HOME_CSS = """
   .hm-com span { color: #4f8cff; white-space: nowrap; margin-left: 4px; }
   .hm-com:hover span { text-decoration: underline; }
   .hm-sum-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
-  .hm-sum-cols .cv-summary { max-width: none; }
+  #key-figures h2 { margin-bottom: 12px; }
+  @media (max-width: 900px) { .hf-col + .hf-col { margin-top: 18px; } }
+  .hf-col h3 { font-size: 14px; color: #e8eaed; margin: 0; padding-left: 10px; border-left: 3px solid; }
+  .hf-p { font-size: 12px; color: #8b949e; margin: 2px 0 6px 13px; }
+  .hf-col ul { list-style: none; margin: 0; padding: 0; }
+  .hf-col li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1f242c; font-size: 14px; line-height: 1.45; }
+  .hf-l { color: #8b949e; }
+  .hf-v { color: #e8eaed; font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) { .hf-col li { grid-template-columns: 1fr; gap: 2px; } }
   @media (max-width: 900px) { .hm-sum-cols { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
   .hm-period { font-size: 13px; color: #8b949e; margin: 0 0 10px; }
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
@@ -367,12 +375,28 @@ def build():
                    if fc["change"] is not None else "")
                 + ', plus used imports <span>Commercial vehicles →</span></a>')
 
-    texts = [
-        sf.summary(fn, new["years"][year]["Make"], new["years"][year]["County"], "new cars", "were registered in Ireland"),
-        sf.summary(fu, used["years"][year]["Make"], used["years"][year]["County"], "used cars",
-                   "were imported into Ireland and registered"),
-    ]
-    paras = "".join(f'<p class="cv-summary">{t}</p>' for t in texts)
+    def fact_col(title, key, f, makes, counties, verb, noun):
+        """One column of short labelled facts (easier to scan than a paragraph, still plain text for search)."""
+        ch = ""
+        if f["change"] is not None:
+            cls = "up" if f["change"] >= 0 else "down"
+            ch = f' <span class="hm-d {cls}">{"▲" if f["change"] >= 0 else "▼"} {abs(f["change"]):.1f}% on {f["year"] - 1}</span>'
+        rows = [(verb, f'{sf.fmt(f["cur"])} {noun}{ch}')]
+        if len(makes) > 2:
+            m0 = makes[0]
+            rows.append(("Top makes", f'{escape(sf.nice(m0[0]))} {sf.fmt(sf.total_row(m0))} ({sf.total_row(m0) / f["cur"] * 100:.1f}%), '
+                                      f'then {escape(sf.nice(makes[1][0]))} and {escape(sf.nice(makes[2][0]))}'))
+        ev = f'{f["ev_share"]:.1f}%' + (f' (a year earlier {f["ev_share_prev"]:.1f}%)' if f["ev_share_prev"] is not None else "")
+        rows.append(("Electric share", ev))
+        if counties:
+            c0 = counties[0]
+            rows.append(("Top county", f'{escape(c0[0])}, {sf.total_row(c0) / f["cur"] * 100:.1f}% of {noun}'))
+        lis = "".join(f'<li><span class="hf-l">{l}</span><span class="hf-v">{v}</span></li>' for l, v in rows)
+        return (f'<div class="hf-col"><h3 style="border-color:{COLOURS[key]}">{title}</h3>'
+                f'<p class="hf-p">{sf.period_short(f["year"], f["last_m"])}</p><ul>{lis}</ul></div>')
+
+    paras = (fact_col("New cars", "new", fn, new["years"][year]["Make"], new["years"][year]["County"], "Registered", "new cars")
+             + fact_col("Used imports", "used", fu, used["years"][year]["Make"], used["years"][year]["County"], "Imported", "used cars"))
     summary = sf.card(f"{year} in numbers", "", []).replace('<div class="cv-figs">', f'<div class="hm-sum-cols">{paras}</div><div class="cv-figs">', 1)
 
     # last 24 months for the charts
