@@ -119,7 +119,6 @@ BODY = """
       <select id="md-make" aria-label="Make"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <p class="lc-note">New private cars licensed for the first time, by model, from the CSO. SIMI no longer publishes models, so this is the most current model ranking for Ireland. Fuel is available from 2024. CSO figures differ slightly from SIMI registrations.</p>
     <div class="cv-kpis" id="cv-kpis">__KPIS__</div>
     <div class="cv-grid">
       <div class="cv-card tall"><h2>Top 20 models</h2><p class="sub" id="sub-top"></p><div class="cv-chart" id="ch-top"></div></div>
@@ -298,7 +297,7 @@ def static_parts(D):
     tables = (f'<div><h3>Top 20 new car models, {per}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{t1}</table></div>'
               f'<div><h3>Top 10 models, {month_name}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{t2}</table></div>'
               + (f'<div><h3>Top 10 electric models, {per}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{t3}</table></div>' if t3 else ""))
-    card = f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div></div>'
+    card = f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div><p class="lc-note" style="margin-top:12px">New private cars licensed for the first time, by model, from the CSO. SIMI no longer publishes models, so this is the most current model ranking for Ireland. Fuel is available from 2024. CSO figures differ slightly from SIMI registrations.</p></div>'
     kpis = "".join(f'<div class="cv-kpi"><div class="l">{l}</div><div class="v" style="font-size:22px">{escape(n)}</div><div class="d">{fmt(v)} cars</div></div>'
                    for l, (n, v) in zip(("Best seller", "Second", "Third"), ytd[:3]))
     if ev and ev[0][1]:

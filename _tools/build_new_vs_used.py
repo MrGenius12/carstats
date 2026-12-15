@@ -77,7 +77,6 @@ BODY = """
       <select id="cv-year" aria-label="Year"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <p class="lc-note">Every car added to Irish roads is either registered new or imported second hand, mostly from the UK and Japan, and registered here for the first time. This page puts the two side by side, for passenger cars.</p>
     <div class="cv-kpis" id="cv-kpis">__KPIS__</div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Cars added each year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>

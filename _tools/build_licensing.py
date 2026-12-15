@@ -133,7 +133,6 @@ BODY = """
       <select id="cv-year" aria-label="Year"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <p class="lc-note">CSO counts vehicles licensed for the first time in Ireland, by year. Used means second-hand vehicles imported and taxed here for the first time. The figures differ slightly from SIMI registrations.</p>
     <div class="cv-kpis" id="cv-kpis">__KPIS__</div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Vehicles licensed per year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>
@@ -371,7 +370,9 @@ def static_parts(D):
     mrows = "".join(f"<tr><td>{k + 1}</td><td>{escape(m)}</td><td>{fmt(n)}</td></tr>" for k, (m, n) in enumerate(D["models"][y][:10]))
     tables.insert(1, f'<div><h3>Top 10 new car models, {y}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{mrows}</table></div>')
     card = (f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + "</p><p class=\"cv-summary\">".join(texts)
-            + '</p><div class="cv-figs">' + "".join(tables) + "</div></div>")
+            + '</p><div class="cv-figs">' + "".join(tables) + "</div>"
+            '<p class="lc-note" style="margin-top:12px">CSO counts vehicles licensed for the first time in Ireland, by year. '
+            'Used means second-hand vehicles imported and taxed here for the first time. The figures differ slightly from SIMI registrations.</p></div>')
     c = D["classes"][0]
     f = c["fuel"]["new"][i]
     ft = sum(f) or 1

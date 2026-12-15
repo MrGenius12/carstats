@@ -84,7 +84,6 @@ BODY = """
       <select id="cv-year" aria-label="Year"></select>
       <div class="cv-note" id="cv-note"></div>
     </div>
-    <p class="lc-note">Electric means fully battery electric. Plug-in hybrids and hybrids are shown separately. Passenger car figures come from SIMI, motorcycles from the CSO.</p>
     <div class="cv-kpis" id="cv-kpis">__KPIS__</div>
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub" id="sub-share"></p><div class="cv-chart" id="ch-share"></div></div>
@@ -296,7 +295,7 @@ def static_parts(D):
     crow = "".join(f"<tr><td>{k + 1}</td><td>{escape(c)}</td><td>{s:.1f}%</td></tr>" for k, (c, s) in enumerate(cc[:10]))
     tables = (f'<div><h3>Top 10 electric makes, {sf.period_short(int(y), last_m)}</h3><table class="cv-table"><tr><th>#</th><th>Make</th><th>Electric</th><th>Of make</th></tr>{mrows}</table></div>'
               f'<div><h3>Highest electric share by county</h3><table class="cv-table"><tr><th>#</th><th>County</th><th>Share</th></tr>{crow}</table></div>')
-    card = (f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div></div>')
+    card = (f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div><p class="lc-note" style="margin-top:12px">Electric means fully battery electric. Plug-in hybrids and hybrids are shown separately. Passenger car figures come from SIMI, motorcycles from the CSO.</p></div>')
     kpis = (f'<div class="cv-kpi"><div class="l">Electric cars {y}</div><div class="v">{fmt(e)}</div><div class="d">{per}</div></div>'
             f'<div class="cv-kpi"><div class="l">Electric share</div><div class="v">{e / t * 100:.1f}%</div><div class="d">{ep / tp * 100:.1f}% in {int(y) - 1}</div></div>'
             f'<div class="cv-kpi"><div class="l">Plug-in share</div><div class="v">{(e + ph) / t * 100:.1f}%</div><div class="d">Electric and plug-in hybrid</div></div>'
