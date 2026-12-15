@@ -1285,7 +1285,7 @@
     const u = new URL(location); u.searchParams.set('type', cls); u.searchParams.set('st', st); u.searchParams.set('year', year); history.replaceState(null, '', u);
     setTimeout(render, 0);
   }
-  Promise.all([fetch('/site-assets/data/licensing.json?v=f9542eb2').then(r => r.json()),
+  Promise.all([fetch('/site-assets/data/licensing.json?v=19f670ac').then(r => r.json()),
     fetch('/site-assets/data/explore/ireland.geojson?v=1').then(r => r.json())])
     .then(([d, g]) => { D = d; echarts.registerMap('ireland', g); setup(); });
 })();
