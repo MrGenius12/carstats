@@ -354,7 +354,7 @@ def main():
     lead_txt = (f"{len(index_rows)} car makes registered in Ireland {words}: new cars, change on the same months of "
                 f"{year - 1}, market share, electric share and used imports. Pick a make for its models, counties and monthly trend.")
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="cv-card wide"><h2>All makes, {period}</h2><p class="sub">Sorted by new car registrations. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}<p class="sub" style="margin-top:10px">Brand logos from the open <a href="https://github.com/filippofilip95/car-logos-dataset" rel="nofollow noopener" style="color:#4f8cff">car-logos-dataset</a>. They are trademarks of their owners and are shown only to identify each make.</p><div style="height:8px"></div></div>
+    <div class="cv-card wide"><h2>All makes, {period}</h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}<p class="sub" style="margin-top:10px">Brand logos from the open <a href="https://github.com/filippofilip95/car-logos-dataset" rel="nofollow noopener" style="color:#4f8cff">car-logos-dataset</a>. They are trademarks of their owners and are shown only to identify each make.</p><div style="height:8px"></div></div>
   </div>"""
     s = page_head(tpl, "Car Registrations by Make in Ireland | CarStats.ie",
                   f"New car registrations and used imports in Ireland by make, {words}: market share, change on {year - 1} and electric share.",

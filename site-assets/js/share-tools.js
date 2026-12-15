@@ -240,5 +240,44 @@
       bar.appendChild(b);
     }
   }
+  // Sortable tables (table.mk-all on /make/ and /county/): click a heading to sort, click again to reverse.
+  // Numbers sort high to low first, names A to Z; '–' always goes last. The # column keeps the original rank.
+  function sortable() {
+    document.querySelectorAll('table.mk-all').forEach(t => {
+      const tb = t.tBodies[0]; if (!tb) return;
+      const rows0 = [...tb.rows];
+      const val = (tr, i) => { const s = tr.cells[i] ? tr.cells[i].textContent.trim() : '';
+        if (i === 0) return rows0.indexOf(tr);
+        const n = parseFloat(s.replace(/[,%+\s]/g, '').replace('−', '-'));
+        return isNaN(n) ? (/[a-z]/i.test(s) ? s.toLowerCase() : null) : n; };
+      const ths = [...t.tHead.rows[0].cells];
+      let col = 0, dir = 1;
+      ths.forEach((th, i) => {
+        th.classList.add('st-sort'); th.tabIndex = 0; th.setAttribute('role', 'button');
+        th.title = 'Sort by ' + th.textContent.trim();
+        const go = () => {
+          const numeric = typeof val(rows0[0], i) === 'number' && i !== 0;
+          dir = col === i ? -dir : (numeric ? -1 : 1); col = i;
+          const rows = rows0.slice().sort((a, b) => { const x = val(a, i), y = val(b, i);
+            if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
+            return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+          rows.forEach(r => tb.appendChild(r));
+          ths.forEach(h => { h.classList.remove('st-asc', 'st-desc'); h.removeAttribute('aria-sort'); });
+          th.classList.add(dir === 1 ? 'st-asc' : 'st-desc'); th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+        };
+        th.addEventListener('click', go);
+        th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      });
+      ths[2] && ths[2].classList.add('st-desc');   // default order: new cars, high to low
+    });
+    if (document.querySelector('table.mk-all') && !document.getElementById('st-sort-css')) {
+      const st = document.createElement('style'); st.id = 'st-sort-css';
+      st.textContent = 'th.st-sort{cursor:pointer;user-select:none;white-space:nowrap}th.st-sort:hover{color:#58a6ff}' +
+        'th.st-sort::after{content:"\\2195";opacity:.35;margin-left:4px;font-size:11px}' +
+        'th.st-asc::after{content:"\\25B2";opacity:1;color:#58a6ff}th.st-desc::after{content:"\\25BC";opacity:1;color:#58a6ff}';
+      document.head.appendChild(st);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sortable); else sortable();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

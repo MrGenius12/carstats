@@ -237,7 +237,7 @@ def main():
     table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>County</th><th>New cars</th>'
              f'<th>Change</th><th>Share</th><th>Electric</th><th>Used imports</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="cv-card wide"><h2>All counties, {period}</h2><p class="sub">Sorted by new car registrations. Change is on the same months of {year - 1}.</p>{table}<div style="height:8px"></div></div>
+    <div class="cv-card wide"><h2>All counties, {period}</h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is on the same months of {year - 1}.</p>{table}<div style="height:8px"></div></div>
   </div>"""
     s = page_head(tpl, "Car Registrations by County in Ireland | CarStats.ie",
                   f"New car registrations and used imports in each Irish county, {words}: share, change on {year - 1} and electric share.",
