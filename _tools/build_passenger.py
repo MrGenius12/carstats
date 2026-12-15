@@ -245,15 +245,25 @@ SCRIPT = """
     renderChips(); renderMonthly();
   }
 
-  // year on year, same months each year, stacked by engine type.
-  // Clicking a year opens the same chart month by month for that year; a click there (or "All years") goes back.
+  // year on year, same months each year, stacked by engine type. All years are always shown.
+  // Clicking a year makes it the year of the whole page (same as the year picker) and opens it month by month;
+  // a click on the month view (or "All years") goes back to the years, with the page's year highlighted.
   let yoyYear = null;
+  const latestYear = () => Object.keys(D.years).sort().pop();
+  function setYear(y, keepDrill) {
+    year = String(y);
+    if (!keepDrill) yoyYear = null;
+    const sel = document.getElementById('cv-year'); if (sel) sel.value = year;
+    const u = new URL(location); if (year === latestYear()) u.searchParams.delete('year'); else u.searchParams.set('year', year);
+    history.replaceState(null, '', u);
+    render();
+  }
   function renderYoy() {
-    const lastM = +D.years[year].through.slice(5), partial = lastM !== 12;
+    const LY = latestYear(), lastM = +D.years[LY].through.slice(5), partial = lastM !== 12;
     const el = document.getElementById('ch-yoy'), sub = document.getElementById('sub-yoy');
     const tipF = ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); if (!t) return '<b>' + ps[0].name + '</b>: no data yet';
       return '<b>' + ps[0].name + (yoyYear ? ' ' + yoyYear : '') + '</b>: ' + fmt(t) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>') +
-        '<br><span style="opacity:.7">' + (yoyYear ? 'Click to go back to all years' : 'Click to see ' + ps[0].name + ' by month') + '</span>'; };
+        '<br><span style="opacity:.7">' + (yoyYear ? 'Click to go back to all years' : 'Click to show ' + ps[0].name + ' on the whole page') + '</span>'; };
     let cats, data;
     if (yoyYear) {
       cats = MONTHS.map(m => m.slice(0, 3));
@@ -262,9 +272,12 @@ SCRIPT = """
       sub.innerHTML = '<button type="button" class="cv-back" id="yoy-back">← All years</button> ' + yoyYear + ' month by month, by engine type. Click the chart to go back';
       document.getElementById('yoy-back').onclick = () => { yoyYear = null; renderYoy(); };
     } else {
-      cats = Object.keys(D.years).sort().filter(y => y <= year);
-      data = i => cats.map(y => yearEngines(y, lastM)[i]);
-      sub.textContent = (partial ? 'January to ' + MONTHS[lastM - 1] + ' of each year' : 'Full years') + ', by engine type. Click a year to see it month by month';
+      cats = Object.keys(D.years).sort();
+      const hi = String(year) !== LY;   // highlight the page's year when it is not the latest
+      data = i => cats.map(y => ({ value: yearEngines(y, lastM)[i], itemStyle: { opacity: !hi || y === String(year) ? 1 : 0.35 } }));
+      sub.innerHTML = (partial ? 'January to ' + MONTHS[lastM - 1] + ' of each year' : 'Full years') + ', by engine type. Click a year to show it on the whole page' +
+        (hi ? ' · <b style="color:#e8eaed">Showing ' + year + '</b> <button type="button" class="cv-back" id="yoy-reset">Back to ' + LY + '</button>' : '');
+      if (hi) document.getElementById('yoy-reset').onclick = () => setYear(LY);
     }
     const ch = chart('ch-yoy');
     ch.setOption(Object.assign(base(), {
@@ -277,14 +290,14 @@ SCRIPT = """
     el.style.cursor = 'pointer';
     if (!el._drill) {
       el._drill = true;
-      // a click anywhere in a year's column (not only on a bar) opens that year
+      // a click anywhere in a year's column (not only on a bar) picks that year
       ch.getZr().on('click', ev => {
         const pt = [ev.offsetX, ev.offsetY];
         if (!ch.containPixel('grid', pt)) return;
         if (yoyYear) { yoyYear = null; renderYoy(); return; }   // in the month view any click goes back
         const xi = ch.convertFromPixel({ seriesIndex: 0 }, pt)[0];
         const ys = ch.getOption().xAxis[0].data;
-        if (ys[xi]) { yoyYear = ys[xi]; renderYoy(); }
+        if (ys[xi]) { yoyYear = ys[xi]; setYear(ys[xi], true); }
       });
     }
   }
@@ -439,7 +452,7 @@ SCRIPT = """
     [String(+year - 2), String(+year - 1), String(year)].filter(y => D.years[y]).forEach((y, i) => picked.set(y, YEAR_COLORS[i]));
     renderChips();
     document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.act || b.dataset.y); });
-    sel.addEventListener('change', e => { year = e.target.value; yoyYear = null; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
+    sel.addEventListener('change', e => setYear(e.target.value));
     render(); season();
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
   }
