@@ -108,17 +108,20 @@ def build():
   </div>
 
   <div class="cv-card wide">
-    <h2>Two sources, two moments</h2>
+    <h2>Where the data comes from</h2>
+    <p>Two official sources, each counting a different moment in a vehicle's life. CarStats.ie collects both automatically every month.</p>
     <div class="ad-two">
-      <div><h3>Registrations (SIMI)</h3>
+      <div><h3>Registrations: <a href="https://stats.simi.ie/" target="_blank" rel="noopener">SIMI</a></h3>
+        <p class="ad-note">Society of the Irish Motor Industry, the trade body of the Irish motor industry. It publishes registrations of new and used imported vehicles each month.</p>
         <ul>
           <li>Vehicles getting an Irish registration for the first time, new and used imports.</li>
           <li>The figure the industry and the media report as "car sales".</li>
           <li>Includes cars registered by dealers before they are sold.</li>
-          <li>Monthly, by make, model, engine type and county, out within days of the month end.</li>
+          <li>Monthly, by make, engine type and county, out within days of the month end.</li>
         </ul>
         <p class="ad-note">Used on: <a href="/new-cars/">New Cars</a>, <a href="/used-imports/">Used Imports</a>, <a href="/electric/">Electric</a>, <a href="/commercial/">Vans, trucks and buses</a>, <a href="/new-vs-used/">New vs used</a>, make and county pages.</p></div>
-      <div><h3>First licensing (CSO)</h3>
+      <div><h3>First licensing: <a href="https://www.cso.ie/en/methods/transport/vehiclelicensing" target="_blank" rel="noopener">CSO</a></h3>
+        <p class="ad-note">Central Statistics Office, Ireland's national statistics office. Its figures come from the national vehicle register kept by the Department of Transport.</p>
         <ul>
           <li>Vehicles taxed for use on public roads for the first time.</li>
           <li>Closer to cars actually going on the road.</li>
@@ -154,7 +157,7 @@ def build():
       <li><b>Plate periods:</b> cars registered from January to June carry a "1" plate (for example 261), from July to December a "2" plate (262). New car registrations peak in January and July. See <a href="/guides/registration-plates-explained/">Irish registration plates explained</a>.</li>
       <li><b>Engine types:</b> electric means fully battery electric. Plug-in hybrids and hybrids are counted separately.</li>
     </ul>
-    <p class="ad-note">Sources: <a href="https://stats.simi.ie/" target="_blank" rel="noopener">SIMI</a> (Society of the Irish Motor Industry) registration statistics and <a href="https://www.cso.ie/en/methods/transport/vehiclelicensing" target="_blank" rel="noopener">CSO vehicles licensed for the first time</a>. CarStats.ie is independent and not affiliated with either.</p>
+    <p class="ad-note">CarStats.ie is independent and not affiliated with SIMI or the CSO.</p>
   </div>
 </div>
 """
