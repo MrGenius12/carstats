@@ -97,6 +97,8 @@ def build_data(src, seg):
 
 
 EXTRA_CSS = """
+  .cv-back { background: none; border: 1px solid #30363d; color: #58a6ff; border-radius: 6px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; margin-right: 6px; }
+  .cv-back:hover { border-color: #58a6ff; }
   .cv-kpi { position: relative; }
   .cv-spark { position: absolute; right: 18px; top: 18px; width: 36%; max-width: 130px; height: 40px; }
   .cv-spark rect { transition: opacity .15s; }
@@ -226,6 +228,50 @@ SCRIPT = """
     renderChips(); renderMonthly();
   }
 
+  // year on year, same months each year, stacked by engine type.
+  // Clicking a year opens the same chart month by month for that year; "All years" goes back.
+  let yoyYear = null;
+  function renderYoy() {
+    const lastM = +D.years[year].through.slice(5), partial = lastM !== 12;
+    const el = document.getElementById('ch-yoy'), sub = document.getElementById('sub-yoy');
+    const tipF = ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); if (!t) return '<b>' + ps[0].name + '</b>: no data yet';
+      return '<b>' + ps[0].name + (yoyYear ? ' ' + yoyYear : '') + '</b>: ' + fmt(t) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>') +
+        (yoyYear ? '' : '<br><span style="opacity:.7">Click to see ' + ps[0].name + ' by month</span>'); };
+    let cats, data;
+    if (yoyYear) {
+      cats = MONTHS.map(m => m.slice(0, 3));
+      const rows = MONTHS.map((m, mi) => D.monthly.find(r => r[0] === yoyYear + '-' + String(mi + 1).padStart(2, '0')));
+      data = i => rows.map(r => r ? r[i + 1] : null);
+      sub.innerHTML = '<button type="button" class="cv-back" id="yoy-back">← All years</button> ' + yoyYear + ' month by month, by engine type';
+      document.getElementById('yoy-back').onclick = () => { yoyYear = null; renderYoy(); };
+    } else {
+      cats = Object.keys(D.years).sort().filter(y => y <= year);
+      data = i => cats.map(y => yearEngines(y, lastM)[i]);
+      sub.textContent = (partial ? 'January to ' + MONTHS[lastM - 1] + ' of each year' : 'Full years') + ', by engine type. Click a year to see it month by month';
+    }
+    const ch = chart('ch-yoy');
+    ch.setOption(Object.assign(base(), {
+      grid: { left: 56, right: 16, top: 10, bottom: 28 },
+      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow, formatter: tipF }),
+      xAxis: Object.assign({ type: 'category', data: cats }, axisCommon, { splitLine: { show: false }, axisLabel: Object.assign({}, axisCommon.axisLabel, { hideOverlap: true, interval: yoyYear ? 'auto' : (el.clientWidth < 500 ? 3 : 'auto') }) }),
+      yAxis: Object.assign({ type: 'value' }, axisCommon),
+      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 }, data: data(i) }))
+    }), true);
+    el.style.cursor = yoyYear ? '' : 'pointer';
+    if (!el._drill) {
+      el._drill = true;
+      // a click anywhere in a year's column (not only on a bar) opens that year
+      ch.getZr().on('click', ev => {
+        if (yoyYear) return;
+        const pt = [ev.offsetX, ev.offsetY];
+        if (!ch.containPixel('grid', pt)) return;
+        const xi = ch.convertFromPixel({ seriesIndex: 0 }, pt)[0];
+        const ys = ch.getOption().xAxis[0].data;
+        if (ys[xi]) { yoyYear = ys[xi]; renderYoy(); }
+      });
+    }
+  }
+
   function render() {
     const Y = D.years[year], through = Y.through, lastM = +through.slice(5), partial = lastM !== 12;
     const period = partial ? 'Jan to ' + MONTHS[lastM - 1] + ' ' + year : 'Full year ' + year;
@@ -276,18 +322,7 @@ SCRIPT = """
 
     renderMonthly();
 
-    // year on year, same months each year, stacked by engine type
-    const allY = Object.keys(D.years).sort().filter(y => y <= year);
-    document.getElementById('sub-yoy').textContent = (partial ? 'January to ' + MONTHS[lastM - 1] + ' of each year' : 'Full years') + ', by engine type';
-    chart('ch-yoy').setOption(Object.assign(base(), {
-      grid: { left: 56, right: 16, top: 10, bottom: 28 },
-      tooltip: Object.assign(tip(), { trigger: 'axis', axisPointer: shadow,
-        formatter: ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(t) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>'); } }),
-      xAxis: Object.assign({ type: 'category', data: allY }, axisCommon, { splitLine: { show: false }, axisLabel: Object.assign({}, axisCommon.axisLabel, { hideOverlap: true, interval: document.getElementById('ch-yoy').clientWidth < 500 ? 3 : 'auto' }) }),
-      yAxis: Object.assign({ type: 'value' }, axisCommon),
-      series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 },
-        data: allY.map(y => yearEngines(y, lastM)[i]) }))
-    }), true);
+    renderYoy();
 
     hbar('ch-make', Y.Make, 10, cur, 'make');
     document.getElementById('sub-make').textContent = period + ', by engine type';
@@ -308,7 +343,7 @@ SCRIPT = """
     }
 
     // engine mix, last 10 years, 100% stacked
-    const last10 = allY.slice(-10);
+    const last10 = Object.keys(D.years).sort().filter(y => y <= year).slice(-10);
     const mix = last10.map(y => { const t = yearEngines(y, +D.years[y].through.slice(5)); const s = t.reduce((a, b) => a + b, 0) || 1; return t.map(v => v / s * 100); });
     chart('ch-engine').setOption(Object.assign(base(), {
       grid: { left: 8, right: 16, top: 4, bottom: 4, containLabel: true },
@@ -353,7 +388,7 @@ SCRIPT = """
     [String(+year - 2), String(+year - 1), String(year)].filter(y => D.years[y]).forEach((y, i) => picked.set(y, YEAR_COLORS[i]));
     renderChips();
     document.getElementById('cv-years').addEventListener('click', e => { const b = e.target.closest('button'); if (b) togglePick(b.dataset.act || b.dataset.y); });
-    sel.addEventListener('change', e => { year = e.target.value; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
+    sel.addEventListener('change', e => { year = e.target.value; yoyYear = null; const u = new URL(location); u.searchParams.set('year', year); history.replaceState(null, '', u); render(); });
     render(); season();
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
   }
