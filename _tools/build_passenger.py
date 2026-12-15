@@ -290,9 +290,9 @@ SCRIPT = """
     const btn = document.getElementById('more-' + kind), h = document.getElementById('h-' + kind);
     const all = rows.length, open = expanded[kind] && all > 10;
     hbar('ch-' + kind, rows, open ? all : 10, total, kind);
-    h.textContent = (open ? (kind === 'model' && all >= MODELS_MAX ? 'Top ' + all + ' ' : 'All ' + all + ' ') : 'Top 10 ') + NOUN[kind];
+    h.textContent = (open ? (kind === 'model' ? 'Top ' + all + ' ' : 'All ' + all + ' ') : 'Top 10 ') + NOUN[kind];
     btn.hidden = all <= 10;
-    btn.textContent = open ? 'Show top 10 only' : (kind === 'model' && all >= MODELS_MAX ? 'Show top ' + all + ' models' : 'Show all ' + all + ' ' + NOUN[kind]);
+    btn.textContent = open ? 'Show top 10 only' : (kind === 'model' ? 'Show top ' + all + ' models' : 'Show all ' + all + ' ' + NOUN[kind]);
     btn.onclick = () => {
       expanded[kind] = !expanded[kind];
       renderTop(kind, rows, total);
