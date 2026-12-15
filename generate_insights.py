@@ -262,7 +262,7 @@ NAV_DD_CSS = '''  /* sticky-header */ @media (min-width: 641px) { header { posit
   .nav-dd.open .nav-dd-menu { display: block; }
   @media (hover: hover) { .nav-dd:hover .nav-dd-menu { display: block; } }'''
 
-NAV_DD_JS = '''<script src="/site-assets/js/search.js?v=fe516ba1" defer></script>
+NAV_DD_JS = '''<script src="/site-assets/js/search.js?v=8ed3522d" defer></script>
 <script id="nav-dd-js">
 (function() {
   var dd = document.querySelector('.nav-dd');

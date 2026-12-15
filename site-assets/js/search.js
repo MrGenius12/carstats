@@ -12,6 +12,7 @@
   let IDX = null, loading = null, box, input, list, sel = 0, items = [], lastSent = '', sendT = null;
 
   const css = `
+  header nav{align-items:center}  /* plain links and dropdowns on one line on every page */
   .cs-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid #2a2f38;color:#8b949e;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer;margin-left:4px}
   .cs-btn:hover{color:#e8eaed;border-color:#58a6ff}.cs-btn svg{width:15px;height:15px}
   .cs-btn kbd{font:inherit;font-size:11px;border:1px solid #2a2f38;border-radius:4px;padding:0 5px;color:#6e7681}
