@@ -49,6 +49,7 @@ jobs:
           python _tools/build_home.py
           python _tools/build_answers.py
           python _tools/build_related.py
+          python _tools/build_search_index.py
           python update_sitemap.py
       - name: Remove credentials
         if: always()
