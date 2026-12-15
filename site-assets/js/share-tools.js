@@ -28,6 +28,9 @@
     .st-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #161b22; color: #e8eaed; border: 1px solid #2F6FED;
       border-radius: 8px; padding: 9px 14px; font-size: 13px; z-index: 9999; opacity: 0; transition: opacity .2s; pointer-events: none; }
     .st-toast.on { opacity: 1; }
+    .cv-mini-legend > span { cursor: pointer; user-select: none; border-radius: 4px; }
+    .cv-mini-legend > span:hover { color: #e8eaed; }
+    .cv-mini-legend > span.st-off { opacity: .4; text-decoration: line-through; }
     .st-modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
     .st-box { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 18px; width: min(560px, 100%); color: #e8eaed; }
     .st-box h3 { margin: 0 0 4px; font-size: 16px; }
@@ -167,7 +170,49 @@
     return true;
   }
 
+  // Legend chips above a chart switch its series on and off (engine types, new and used...).
+  // The hidden set lives on the card, so it survives the page re-drawing the chart or the legend.
+  function chartsIn(card) {
+    return [].map.call(card.querySelectorAll('.cv-chart, #ex-chart'), el => window.echarts && echarts.getInstanceByDom(el)).filter(Boolean);
+  }
+  function seriesNames(inst) { return ((inst.getOption() || {}).series || []).map(x => x.name).filter(Boolean); }
+  function applyHidden(card, inst) {
+    const names = seriesNames(inst); if (!names.length) return;
+    const sel = {}; names.forEach(n => sel[n] = !card._stHidden.has(n));
+    const lg = (inst.getOption() || {}).legend;
+    inst._stOrigSet.call(inst, { legend: (lg && lg.length) ? { selected: sel } : { show: false, selected: sel } });
+  }
+  function hook(card, inst) {
+    if (inst._stOrigSet) return;
+    inst._stOrigSet = inst.setOption;
+    inst.setOption = function () {
+      const r = inst._stOrigSet.apply(inst, arguments);
+      if (card._stHidden && card._stHidden.size) applyHidden(card, inst);
+      return r;
+    };
+  }
+  function syncChips(card) {
+    card.querySelectorAll('.cv-mini-legend > span').forEach(sp => sp.classList.toggle('st-off', !!card._stHidden && card._stHidden.has(sp.textContent.trim())));
+  }
+  function legendToggle() {
+    document.addEventListener('click', e => {
+      const sp = e.target.closest && e.target.closest('.cv-mini-legend > span'); if (!sp) return;
+      const card = sp.closest('.cv-card, .ex-card') || sp.parentElement.parentElement;
+      const name = sp.textContent.trim(), charts = chartsIn(card);
+      if (!charts.some(c => seriesNames(c).includes(name))) return;
+      card._stHidden = card._stHidden || new Set();
+      if (card._stHidden.has(name)) card._stHidden.delete(name); else card._stHidden.add(name);
+      charts.forEach(c => { hook(card, c); applyHidden(card, c); });
+      syncChips(card);
+      if (!card._stObs) {   // the page may rebuild the legend chips: keep their on/off look
+        card._stObs = new MutationObserver(() => syncChips(card));
+        card.querySelectorAll('.cv-mini-legend').forEach(lg => card._stObs.observe(lg, { childList: true }));
+      }
+    });
+  }
+
   function init() {
+    legendToggle();
     const charts = document.querySelectorAll('.cv-chart, #ex-chart');
     if (!charts.length) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
