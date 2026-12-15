@@ -24,6 +24,7 @@ import static_figures as sf  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(BASE, "_tools", "page_template.html")
+MODELS_MAX = 50   # models kept per year for the "Show top 50 models" list
 
 SECTIONS = {
     "new": dict(
@@ -86,17 +87,22 @@ def build_data(src, seg):
         name = (r["make"] + " " + r["model"]).strip().upper()
         models_acc[r["year"]][name][ENGINES.index(group_engine(r["engine_type"]))] += int(r["registrations"])
         model_through[r["year"]] = r["data_through"][:7]
-    models = {y: sorted(([k] + v for k, v in it.items()), key=lambda r: -sum(r[1:]))[:10] for y, it in models_acc.items()}
+    models = {y: sorted(([k] + v for k, v in it.items()), key=lambda r: -sum(r[1:]))[:MODELS_MAX] for y, it in models_acc.items()}
     years = sorted(through)
     return {
         "engines": ENGINES, "monthly": m_rows, "latest_month": m_rows[-1][0],
         "logos": json.load(open(os.path.join(BASE, "site-assets", "data", "make_logos.json"), encoding="utf-8")),
-        "years": {y: {"through": through[y], "Make": makes.get(y, [])[:10], "County": counties.get(y, [])[:12],
+        "years": {y: {"through": through[y], "Make": makes.get(y, []), "County": counties.get(y, [])[:12],
                       "Model": models.get(y, []), "model_through": model_through.get(y)} for y in years},
     }
 
 
 EXTRA_CSS = """
+  .cv-h-link { color: inherit; text-decoration: none; }
+  .cv-h-link[href]::after { content: " →"; color: #58a6ff; }
+  .cv-h-link[href]:hover { color: #58a6ff; text-decoration: underline; text-underline-offset: 3px; }
+  .cv-more { display: block; margin: 6px auto 0; background: none; border: 1px solid #30363d; color: #58a6ff; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+  .cv-more:hover { border-color: #58a6ff; }
   .cv-back { background: none; border: 1px solid #30363d; color: #58a6ff; border-radius: 6px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; margin-right: 6px; }
   .cv-back:hover { border-color: #58a6ff; }
   .cv-kpi { position: relative; }
@@ -125,8 +131,8 @@ BODY = """
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Registrations by month</h2><p class="sub" id="sub-month"></p><div class="cv-years" id="cv-years" aria-label="Years to compare"></div><div class="cv-chart" id="ch-month"></div></div>
       <div class="cv-card wide"><h2>Year on year</h2><p class="sub" id="sub-yoy"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-yoy"></div></div>
-      <div class="cv-card"><h2>Top 10 makes</h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div></div>
-      <div class="cv-card"><h2>Top 10 models <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div></div>
+      <div class="cv-card"><h2><a class="cv-h-link" href="/make/" id="h-make">Top 10 makes</a></h2><p class="sub" id="sub-make"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-make"></div><button type="button" class="cv-more" id="more-make" hidden></button></div>
+      <div class="cv-card"><h2><a class="cv-h-link" href="/models/" id="h-model">Top 10 models</a> <span class="cv-badge" id="badge-model" hidden></span></h2><p class="sub" id="sub-model"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-model"></div><button type="button" class="cv-more" id="more-model" hidden></button></div>
       <div class="cv-card"><h2>Engine type by year</h2><p class="sub">Share of registrations, last 10 years</p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-engine"></div></div>
       <div class="cv-card"><h2>Top 12 counties</h2><p class="sub" id="sub-county"></p><div class="cv-mini-legend"></div><div class="cv-chart" id="ch-county"></div></div>
       <div class="cv-card wide"><h2>When in the year cars are registered</h2><p class="sub" id="sub-season"></p><div class="cv-chart" id="ch-season"></div>
@@ -146,7 +152,7 @@ SCRIPT = """
   const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
-  const ACCENT = '__ACCENT__';
+  const ACCENT = '__ACCENT__', SEG = '__SEG__', MODELS_MAX = __MODELS_MAX__;
   const nice = s => s.toLowerCase().replace(/(^|[\\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\\bBmw\\b/, 'BMW').replace(/\\bByd\\b/, 'BYD').replace(/\\bMg\\b/, 'MG').replace(/\\bDs\\b/, 'DS');
   const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
   const GREY = '#4b535e';
@@ -172,16 +178,21 @@ SCRIPT = """
     return best ? L[best] : null; };
   function hbar(id, rows, n, total, kind) {
     rows = rows.slice(0, n).reverse();
+    const N = rows.length, el = document.getElementById(id);
+    // expanded lists grow the card downwards (no scroll box inside the page); 28px a row
+    el.style.height = n > 12 ? (N * 28 + 8) + 'px' : '';
+    if (charts[id]) charts[id].resize();
     let ylab = { color: C.text, width: 175, overflow: 'truncate' }, gutter = 0;
     if (kind) {
       // logo first, then the name, left-aligned in a fixed gutter (containLabel does not measure rich labels)
       const narrow = document.getElementById(id).clientWidth < 520;
       const max = kind === 'model' ? (narrow ? 14 : 22) : 14;
       const longest = Math.min(max, Math.max(...rows.map(r => r[0].length)));
-      gutter = 27 + 8 + Math.ceil(longest * 8.2) + 14;
-      const rich = { t: { color: C.text, fontSize: 12, padding: [0, 0, 0, 8] } };
+      const rw = N >= 10 ? 26 : 18;   // rank column
+      gutter = rw + 27 + 8 + Math.ceil(longest * 8.2) + 14;
+      const rich = { t: { color: C.text, fontSize: 12, padding: [0, 0, 0, 8] }, r: { color: C.muted, fontSize: 12, width: rw, align: 'left' } };
       rows.forEach((r, j) => { const s = logoFor(r[0], kind); rich['l' + j] = s ? { width: 27, height: 18, backgroundColor: { image: '/site-assets/img/makes/' + s + '.webp' } } : { width: 27 }; });
-      ylab = { color: C.text, align: 'left', margin: gutter - 4, formatter: (v, j) => `{l${j}|}{t|${v.length > max ? v.slice(0, max - 1) + '…' : v}}`, rich };
+      ylab = { color: C.text, align: 'left', margin: gutter - 4, formatter: (v, j) => `{r|${N - j}}{l${j}|}{t|${v.length > max ? v.slice(0, max - 1) + '…' : v}}`, rich };
     }
     chart(id).setOption(Object.assign(base(), {
       grid: gutter ? { left: gutter, right: 100, top: 4, bottom: 4 } : { left: 8, right: 100, top: 4, bottom: 4, containLabel: true },
@@ -272,6 +283,24 @@ SCRIPT = """
     }
   }
 
+  // Top 10 makes / models with a "Show all" button that grows the chart; the heading links to the full page
+  const expanded = { make: false, model: false };
+  const NOUN = { make: 'makes', model: 'models' };
+  function renderTop(kind, rows, total) {
+    const btn = document.getElementById('more-' + kind), h = document.getElementById('h-' + kind);
+    const all = rows.length, open = expanded[kind] && all > 10;
+    hbar('ch-' + kind, rows, open ? all : 10, total, kind);
+    h.textContent = (open ? (kind === 'model' && all >= MODELS_MAX ? 'Top ' + all + ' ' : 'All ' + all + ' ') : 'Top 10 ') + NOUN[kind];
+    btn.hidden = all <= 10;
+    btn.textContent = open ? 'Show top 10 only' : (kind === 'model' && all >= MODELS_MAX ? 'Show top ' + all + ' models' : 'Show all ' + all + ' ' + NOUN[kind]);
+    btn.onclick = () => {
+      expanded[kind] = !expanded[kind];
+      renderTop(kind, rows, total);
+      if (!expanded[kind]) btn.closest('.cv-card').scrollIntoView({ block: 'nearest' });
+    };
+  }
+  if (SEG === 'used') { const hm = document.getElementById('h-model'); hm.removeAttribute('href'); hm.classList.add('plain'); }
+
   function render() {
     const Y = D.years[year], through = Y.through, lastM = +through.slice(5), partial = lastM !== 12;
     const period = partial ? 'Jan to ' + MONTHS[lastM - 1] + ' ' + year : 'Full year ' + year;
@@ -324,14 +353,14 @@ SCRIPT = """
 
     renderYoy();
 
-    hbar('ch-make', Y.Make, 10, cur, 'make');
+    renderTop('make', Y.Make, cur);
     document.getElementById('sub-make').textContent = period + ', by engine type';
     hbar('ch-county', Y.County, 12, cur);
     document.getElementById('sub-county').textContent = period + ', by engine type';
     const badge = document.getElementById('badge-model');
     const mt = Y.model_through;
     if (Y.Model.length) {
-      hbar('ch-model', Y.Model, 10, mt ? yearTotal(year, +mt.slice(5)) : null, 'model');
+      renderTop('model', Y.Model, mt ? yearTotal(year, +mt.slice(5)) : null);
       const mPartial = mt && mt.slice(5) !== '12';
       document.getElementById('sub-model').textContent = (mPartial ? 'Jan to ' + MONTHS[+mt.slice(5) - 1] + ' ' + year : 'Full year ' + year) + ', by engine type';
       badge.hidden = !(mt && mt < through);
@@ -461,7 +490,7 @@ def build_page(seg, cfg, data):
     import hashlib
     ver = hashlib.md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]
     data_url = f"/site-assets/data/{seg}_cars.json?v={ver}"
-    s = s.replace("</body>", SCRIPT.replace("__ACCENT__", "#e76624" if seg == "used" else "#338ced").replace("__DATA__", data_url) + "\n</body>", 1)
+    s = s.replace("</body>", SCRIPT.replace("__ACCENT__", "#e76624" if seg == "used" else "#338ced").replace("__SEG__", seg).replace("__MODELS_MAX__", str(MODELS_MAX)).replace("__DATA__", data_url) + "\n</body>", 1)
     out = os.path.join(BASE, cfg["path"], "index.html")
     open(out, "w", encoding="utf-8", newline="\n").write(s)
     return out
