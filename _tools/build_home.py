@@ -78,6 +78,11 @@ HOME_CSS = """
   .hm-doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 0 0 12px; }
   .hm-door { background: #161b22; border: 1px solid #2a2f38; border-radius: 12px; padding: 12px 14px; min-width: 0; }
   .hm-door-t { display: block; font-size: 13px; font-weight: 600; color: #e8eaed; margin: 0 0 8px; }
+  .hm-lg { font: inherit; font-size: 13px; color: #c9d1d9; background: #0f1419; border: 1px solid #2a2f38; border-radius: 999px;
+    padding: 4px 10px; margin: 0 6px 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .hm-lg i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .hm-lg:hover { border-color: #2F6FED; }
+  .hm-lg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
   .hm-h-link { color: inherit; text-decoration: none; }
   .hm-h-link span { color: #8b949e; font-weight: 400; margin-left: 4px; transition: color .15s; }
   .hm-h-link:hover, .hm-h-link:hover span { color: #4f8cff; }
@@ -415,7 +420,8 @@ def build():
 
     faq = build_answers.answers()
     latest = sf.SHORT[int(new["latest_month"][5:7]) - 1] + " " + new["latest_month"][:4]
-    legend = "".join(f'<span><i style="background:{s["color"]}"></i>{s["name"]}</span>' for s in chart_data["series"])
+    legend = "".join(f'<button type="button" class="hm-lg" data-s="{escape(s["name"])}" aria-pressed="true" title="Show or hide {escape(s["name"]).lower()}">'
+                     f'<i style="background:{s["color"]}"></i>{s["name"]}</button>' for s in chart_data["series"])
     body = f"""{START}
   <div class="cv-wrap" id="dashboard">
     <p class="hm-period">{sf.period_short(fn['year'], fn['last_m'])}, compared with the same months of {fn['year'] - 1}</p>
@@ -423,7 +429,7 @@ def build():
     {com_line}
     <div class="hm-doors">{find_box()}{ask_row()}</div>
     <div class="cv-grid">
-      <div class="cv-card wide"><h2><a class="hm-h-link" href="/new-vs-used/">Cars registered by month <span>→</span></a></h2><p class="sub">Last 24 months, passenger cars: new and used imports stacked</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
+      <div class="cv-card wide"><h2><a class="hm-h-link" href="/new-vs-used/">Cars registered by month <span>→</span></a></h2><p class="sub">Last 24 months, passenger cars: new and used imports stacked. Click New cars or Used imports to show one</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-market"></div></div>
       <div class="cv-card wide"><h2><a class="hm-h-link" href="/electric/">Electric share by month <span>→</span></a></h2><p class="sub">Fully electric cars as a share of each month&#39;s new cars and used imports. December peaks are real but small: few cars are registered that month, as buyers wait for the new January plate</p><div class="cv-mini-legend">{legend}</div><div class="cv-chart" id="ch-ev"></div></div>
       {movers()}
       <div class="hm-more"><h2>More on CarStats.ie</h2><div class="hm-links">{section_links()}</div></div>
@@ -462,6 +468,16 @@ def build():
     yAxis: Object.assign({ type: 'value', axisLabel: { color: C.muted, formatter: '{value}%' } }, axis, { axisLabel: { color: C.muted, formatter: '{value}%' } }),
     series: D.series.map(s => ({ name: s.name, type: 'line', data: s.ev, symbol: 'circle', symbolSize: 8, showSymbol: false,
       lineStyle: { width: 2 }, itemStyle: { color: s.color } })) });
+  // legend chips switch new cars and used imports on and off, per chart
+  [a, b].forEach(c => c.setOption({ legend: { show: false } }));
+  document.querySelectorAll('.cv-mini-legend').forEach((lg, i) => {
+    const c = [a, b][i]; if (!c) return;
+    lg.querySelectorAll('.hm-lg').forEach(btn => btn.addEventListener('click', () => {
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.dispatchAction({ type: on ? 'legendSelect' : 'legendUnSelect', name: btn.dataset.s });
+    }));
+  });
   window.addEventListener('resize', () => { a.resize(); b.resize(); });
 })();
 </script>
