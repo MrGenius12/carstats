@@ -1127,6 +1127,7 @@
   const C = { text: '#e8eaed', muted: '#8b949e', grid: '#232a33', surface: '#161b22' };
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
+  const makeCache = {};
   const ACCENT = '#e76624', SEG = 'used', MODELS_MAX = 50;
   const nice = s => s.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bBmw\b/, 'BMW').replace(/\bByd\b/, 'BYD').replace(/\bMg\b/, 'MG').replace(/\bDs\b/, 'DS');
   const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
@@ -1310,10 +1311,9 @@
     const iE = D.engines.indexOf('Electric');
     const lastMo = lastRow ? +lastRow[0].slice(5) : null;
     const monthVal = y => { const r = D.monthly.find(r => r[0] === y + '-' + String(lastMo).padStart(2, '0')); return r ? sumRow(r) : 0; };
-    const top5 = Y.Make.slice(0, 5);
     const sparks = [
       spark(ys8.map(y => yearTotal(y, lastM)), ys8.map(y => y + ', ' + perShort), ACCENT, ys8.length - 1, fmt),
-      spark(top5.map(sumRow), top5.map(r => r[0]), ACCENT, 0, fmt),
+      '<span class="cv-spark-slot" id="spark-top"></span>',   // filled below from the make's own data: same months, last 8 years
       spark(ys8.map(y => { const e = yearEngines(y, lastM), t = e.reduce((a, b) => a + b, 0); return t ? e[iE] / t * 100 : 0; }), ys8.map(y => y + ', ' + perShort), ENGINE_COLORS['Electric'], ys8.length - 1, v => v.toFixed(1) + '%'),
       lastMo ? spark(ys8.map(monthVal), ys8.map(y => MONTHS[lastMo - 1] + ' ' + y), ACCENT, ys8.length - 1, fmt) : ''
     ];
@@ -1329,6 +1329,17 @@
       const tag = hrefs[i] ? 'a' : 'div', at = hrefs[i] ? ' href="' + hrefs[i] + '" title="' + hint[i] + '"' : '';
       return '<' + tag + at + ' class="cv-kpi' + (sparks[i] ? ' has-spark' : '') + (hrefs[i] ? ' cv-kpi-link' : '') + '"><div class="l">' + l + '</div><div class="' + vc + '">' + v + '</div>' + dd + (sparks[i] || '') + '</' + tag + '>';
     }).join('');
+
+    // top make: its registrations in the same months of each of the last 8 years (like the other cards)
+    if (Y.Make.length) {
+      const mk = Y.Make[0][0], url = '/site-assets/data/makes/' + slug(mk) + '.json';
+      const fill = md => { const el = document.getElementById('spark-top'); if (!el || !md) return;
+        const mon = ((md.segs || {})[SEG] || {}).monthly || [];
+        const tot = y => mon.filter(r => r[0].slice(0, 4) === y && +r[0].slice(5) <= lastM).reduce((a, r) => a + sumRow(r), 0);
+        el.outerHTML = spark(ys8.map(tot), ys8.map(y => nice(mk) + ', ' + y + ', ' + perShort), ACCENT, ys8.length - 1, fmt) || ''; };
+      (makeCache[url] ? Promise.resolve(makeCache[url]) : fetch(url).then(r => r.ok ? r.json() : null).then(d => (makeCache[url] = d)))
+        .then(fill).catch(() => {});
+    }
 
     renderMonthly();
 
