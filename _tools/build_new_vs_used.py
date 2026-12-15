@@ -121,8 +121,8 @@ SCRIPT = r"""
     const kp = [
       ['Cars added ' + yl(year), fmt(t), ch, 'vs ' + (lm !== 12 ? 'same months ' : '') + (year - 1)],
       ['Share of used imports', pc(u, t), null, pt ? pc(pu, pt) + ' in ' + (year - 1) : ''],
-      ['Most imported make', imp.length ? nice(imp[0][0]) : '–', null, imp.length ? imp[0][1].toFixed(0) + '% of its cars are imports' : ''],
-      ['Highest import share', cs.length ? cs[0][0] : '–', null, cs.length ? cs[0][1].toFixed(1) + '% of cars in the county' : '']
+      ['Highest import share, make', imp.length ? nice(imp[0][0]) : '–', null, imp.length ? imp[0][1].toFixed(0) + '% of its cars are imports' : ''],
+      ['Highest import share, county', cs.length ? cs[0][0] : '–', null, cs.length ? cs[0][1].toFixed(1) + '% of cars in the county' : '']
     ];
     document.getElementById('cv-kpis').innerHTML = kp.map(([l, v, d, note]) => {
       let x = '<div class="d">' + note + '</div>';
@@ -252,20 +252,20 @@ def static_parts(D):
         f"{fmt(n + u)} cars were added to Irish roads {per}: {fmt(n)} new and {fmt(u)} used imports. "
         f"Used imports were {u / (n + u) * 100:.1f}% of the total, against {pu / (pn + pu) * 100:.1f}% in the same months of {int(y) - 1}.",
         f"The highest full-year share of imports was in {peak}, {pk[1] / sum(pk) * 100:.1f}% ({fmt(pk[1])} used imports).",
-        "Among makes with at least 1,000 cars, the most imported were " + ", ".join(f"{escape(sf.nice(m))} ({p:.0f}% used)" for m, p, _, _ in imp[:3])
+        "Among makes with at least 1,000 cars, the highest shares of used imports were " + ", ".join(f"{escape(sf.nice(m))} ({p:.0f}% used)" for m, p, _, _ in imp[:3])
         + ", and the most bought new " + ", ".join(f"{escape(sf.nice(m))} ({100 - p:.0f}% new)" for m, p, _, _ in imp[-3:][::-1]) + ".",
         f"By county, used imports made up the largest share in {cs[0][0]} ({cs[0][1]:.1f}%) and {cs[1][0]} ({cs[1][1]:.1f}%), the smallest in {cs[-1][0]} ({cs[-1][1]:.1f}%).",
     ]
     mrows = "".join(f"<tr><td>{k + 1}</td><td>{escape(sf.nice(m))}</td><td>{fmt(a)}</td><td>{fmt(b)}</td><td>{p:.1f}%</td></tr>" for k, (m, p, a, b) in enumerate(imp[:10]))
     crow = "".join(f"<tr><td>{k + 1}</td><td>{escape(c)}</td><td>{p:.1f}%</td></tr>" for k, (c, p) in enumerate(cs[:10]))
-    tables = (f'<div><h3>Most imported makes, {sf.period_short(int(y), lm)}</h3><table class="cv-table"><tr><th>#</th><th>Make</th><th>New</th><th>Used</th><th>Used share</th></tr>{mrows}</table></div>'
+    tables = (f'<div><h3>Highest share of used imports by make, {sf.period_short(int(y), lm)}</h3><table class="cv-table"><tr><th>#</th><th>Make</th><th>New</th><th>Used</th><th>Used share</th></tr>{mrows}</table></div>'
               f'<div><h3>Highest share of used imports by county</h3><table class="cv-table"><tr><th>#</th><th>County</th><th>Used share</th></tr>{crow}</table></div>')
     card = f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div></div>'
     ch = ((n + u) - (pn + pu)) / (pn + pu) * 100
     kpis = (f'<div class="cv-kpi"><div class="l">Cars added {y}</div><div class="v">{fmt(n + u)}</div><div class="d">{"▲" if ch >= 0 else "▼"} {abs(ch):.1f}% vs same months {int(y) - 1}</div></div>'
             f'<div class="cv-kpi"><div class="l">Share of used imports</div><div class="v">{u / (n + u) * 100:.1f}%</div><div class="d">{pu / (pn + pu) * 100:.1f}% in {int(y) - 1}</div></div>'
-            f'<div class="cv-kpi"><div class="l">Most imported make</div><div class="v">{escape(sf.nice(imp[0][0]))}</div><div class="d">{imp[0][1]:.0f}% of its cars are imports</div></div>'
-            f'<div class="cv-kpi"><div class="l">Highest import share</div><div class="v">{escape(cs[0][0])}</div><div class="d">{cs[0][1]:.1f}% of cars in the county</div></div>')
+            f'<div class="cv-kpi"><div class="l">Highest import share, make</div><div class="v">{escape(sf.nice(imp[0][0]))}</div><div class="d">{imp[0][1]:.0f}% of its cars are imports</div></div>'
+            f'<div class="cv-kpi"><div class="l">Highest import share, county</div><div class="v">{escape(cs[0][0])}</div><div class="d">{cs[0][1]:.1f}% of cars in the county</div></div>')
     lead = f"{fmt(n + u)} cars were added to Irish roads {per}, {u / (n + u) * 100:.1f}% of them used imports."
     return kpis, card, lead
 
