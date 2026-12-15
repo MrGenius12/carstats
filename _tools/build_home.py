@@ -60,6 +60,7 @@ HOME_CSS = """
   .hm-link span { font-size: 12px; color: #8b949e; line-height: 1.4; }
   @media (max-width: 1100px) { .hm-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .hm-com { display: block; font-size: 13px; color: #8b949e; text-decoration: none; margin: -2px 0 12px; }
+  .hm-com b.hm-d { font-weight: 400; }
   .hm-com span { color: #4f8cff; white-space: nowrap; margin-left: 4px; }
   .hm-com:hover span { text-decoration: underline; }
   .hm-sum-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
@@ -362,7 +363,8 @@ def build():
     lcv = seg_f["lcv"]
     com_line = (f'<a class="hm-com" href="/commercial/">Vans, trucks and buses have their own section: {sf.fmt(fc["cur"])} new '
                 f'{sf.period_short(fc["year"], fc["last_m"])}'
-                + (f' ({"▲" if fc["change"] >= 0 else "▼"} {abs(fc["change"]):.1f}%)' if fc["change"] is not None else "")
+                + (f' (<b class="hm-d {"up" if fc["change"] >= 0 else "down"}">{"▲" if fc["change"] >= 0 else "▼"} {abs(fc["change"]):.1f}%</b>)'
+                   if fc["change"] is not None else "")
                 + ', plus used imports <span>Commercial vehicles →</span></a>')
 
     texts = [
