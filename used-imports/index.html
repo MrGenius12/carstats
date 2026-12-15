@@ -1267,10 +1267,10 @@
       document.getElementById('yoy-back').onclick = () => { yoyYear = null; renderYoy(); };
     } else {
       cats = Object.keys(D.years).sort();
-      const hi = String(year) !== LY;   // highlight the page's year when it is not the latest
-      data = i => cats.map(y => ({ value: yearEngines(y, lastM)[i], itemStyle: { opacity: !hi || y === String(year) ? 1 : 0.35 } }));
+      const hi = String(year) !== LY;   // the page's year is always highlighted; "Back to" only when it is not the latest
+      data = i => cats.map(y => ({ value: yearEngines(y, lastM)[i], itemStyle: { opacity: y === String(year) ? 1 : 0.55 } }));
       sub.innerHTML = (partial ? 'January to ' + MONTHS[lastM - 1] + ' of each year' : 'Full years') + ', by engine type. Click a year to show it on the whole page' +
-        (hi ? ' · <b style="color:#e8eaed">Showing ' + year + '</b> <button type="button" class="cv-back" id="yoy-reset">Back to ' + LY + '</button>' : '');
+        ' · <b style="color:#e8eaed">Showing ' + year + '</b>' + (hi ? ' <button type="button" class="cv-back" id="yoy-reset">Back to ' + LY + '</button>' : '');
       if (hi) document.getElementById('yoy-reset').onclick = () => setYear(LY);
     }
     const ch = chart('ch-yoy');
