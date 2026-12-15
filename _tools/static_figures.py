@@ -104,7 +104,7 @@ def kpi_cards(f, top):
     return "".join([
         card("Registrations YTD" if partial else f"Registrations {f['year']}", fmt(f["cur"]),
              f"vs {'same months ' if partial else ''}{f['year'] - 1}", f["change"]),
-        card("Top make", escape(top[0][0]) if top else "–", f"{fmt(total_row(top[0]))} registrations" if top else ""),
+        card("Top make", escape(nice(top[0][0])) if top else "–", f"{fmt(total_row(top[0]))} registrations" if top else ""),
         card("Electric share", f"{f['ev_share']:.1f}%", period_short(f["year"], f["last_m"])),
         card("Latest month", fmt(f["latest"]), f"{SHORT[int(ym[5:7]) - 1]} {ym[:4]}"),
     ])

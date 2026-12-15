@@ -100,7 +100,10 @@ EXTRA_CSS = """
   .cv-kpi { position: relative; }
   .cv-spark { position: absolute; right: 18px; top: 18px; width: 36%; max-width: 130px; height: 40px; }
   .cv-spark rect { transition: opacity .15s; }
-  @media (max-width: 900px) { .cv-spark { position: static; display: block; width: 100%; max-width: none; height: 26px; margin-top: 8px; } }
+  .cv-kpi.has-spark .v { max-width: calc(100% - min(36%, 130px) - 10px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-kpi .v.long { font-size: 22px; padding-top: 4px; }
+  @media (max-width: 1150px) { .cv-kpi.has-spark .v { max-width: none; } }
+  @media (max-width: 1150px) { .cv-spark { position: static; display: block; width: 100%; max-width: none; height: 26px; margin-top: 8px; } }
   .cv-switch { display: inline-flex; gap: 4px; padding: 3px; background: #161b22; border: 1px solid #2a2f38; border-radius: 8px; margin: 10px 0 2px; }
   .cv-switch a { font-size: 13px; padding: 5px 12px; border-radius: 6px; color: #8b949e; text-decoration: none; }
   .cv-switch a:hover { color: #fff; } .cv-switch a.active { background: #2F6FED; color: #fff; }
@@ -142,6 +145,7 @@ SCRIPT = """
   const ENGINE_COLORS = { 'Petrol': '#e76624', 'Diesel': '#338ced', 'Gas and other': '#6e7681',
     'Hybrid': '#e24d8b', 'Plug-in hybrid': '#d28e05', 'Electric': '#00a888' };
   const ACCENT = '__ACCENT__';
+  const nice = s => s.toLowerCase().replace(/(^|[\\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\\bBmw\\b/, 'BMW').replace(/\\bByd\\b/, 'BYD').replace(/\\bMg\\b/, 'MG').replace(/\\bDs\\b/, 'DS');
   const YEAR_COLORS = ['#338ced', '#e76624', '#00a888', '#e24d8b', '#d28e05', '#9d7bea'];
   const GREY = '#4b535e';
   let picked = null;  // year -> colour, in order picked
@@ -237,7 +241,7 @@ SCRIPT = """
     const pct = (a, b) => b ? (a - b) / b * 100 : null;
     const k = [
       [partial ? 'Registrations YTD' : 'Registrations ' + year, fmt(cur), pct(cur, prev), 'vs ' + (partial ? 'same months ' : '') + (year - 1)],
-      ['Top make', Y.Make.length ? Y.Make[0][0] : '–', null, Y.Make.length ? fmt(sumRow(Y.Make[0])) + ' registrations' : ''],
+      ['Top make', Y.Make.length ? nice(Y.Make[0][0]) : '–', null, Y.Make.length ? fmt(sumRow(Y.Make[0])) + ' registrations' : ''],
       ['Electric share', ev.toFixed(1) + '%', evPrev === null ? null : ev - evPrev, evPrev === null ? period : 'pts vs ' + (year - 1), true],
       ['Latest month', lastRow ? fmt(sumRow(lastRow)) : '–', lastRow && sameLast ? pct(sumRow(lastRow), sumRow(sameLast)) : null, lastRow ? monthName(lastRow[0]) + ' vs ' + (year - 1) : '']
     ];
@@ -266,7 +270,8 @@ SCRIPT = """
     document.getElementById('cv-kpis').innerHTML = k.map(([l, v, d, note, pts], i) => {
       let dd = '<div class="d">' + note + '</div>';
       if (d !== null && isFinite(d)) dd = '<div class="d ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(1) + (pts ? ' ' : '% ') + note + '</div>';
-      return '<div class="cv-kpi"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + dd + (sparks[i] || '') + '</div>';
+      const vc = 'v' + (String(v).length > 8 ? ' long' : '');
+      return '<div class="cv-kpi' + (sparks[i] ? ' has-spark' : '') + '"><div class="l">' + l + '</div><div class="' + vc + '" title="' + v + '">' + v + '</div>' + dd + (sparks[i] || '') + '</div>';
     }).join('');
 
     renderMonthly();
