@@ -151,6 +151,13 @@ CSS = """
   .rp-nav { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 4px; font-size: 14px; }
   .rp-nav a { color: #4f8cff; text-decoration: none; }
   .rp-src { font-size: 13px; color: #8b949e; margin-top: 14px; line-height: 1.5; }
+  .rp-wrap .sub { font-size: 12px; color: #8b949e; margin: -4px 0 8px; line-height: 1.4; }
+  .rp-figs { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)) !important; gap: 22px 28px; }
+  .rp-figs > div { overflow-x: auto; min-width: 0; }
+  .rp-figs td, .rp-figs th { white-space: nowrap; }
+  .rp-d { white-space: nowrap; }
+  @media (max-width: 520px) { .rp-figs { grid-template-columns: 1fr !important; } }
+  .rp-h { font-size: 18px; color: #e8eaed; margin: 22px 0 10px; }
   .rp-index { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .rp-index a { display: block; background: #161b22; border: 1px solid #2a2f38; border-radius: 10px; padding: 12px 14px; text-decoration: none; color: #e8eaed; }
   .rp-index a:hover { border-color: #2F6FED; }
@@ -158,7 +165,7 @@ CSS = """
 """
 
 
-def page(path, title, h1, lead_html, body, desc, crumb, article=None):
+def page(path, title, h1, lead_html, body, desc, crumb, article=None, noindex=False):
     s = open(TEMPLATE, encoding="utf-8").read()
     url = "https://carstats.ie" + path
     s = re.sub(r"<title>.*?</title>", f"<title>{escape(title)}</title>", s, count=1)
@@ -180,6 +187,8 @@ def page(path, title, h1, lead_html, body, desc, crumb, article=None):
                "dateModified": article, "author": {"@type": "Organization", "name": "CarStats.ie"}, "publisher": {"@type": "Organization", "name": "YeS Analytics"},
                "mainEntityOfPage": url}
         s = s.replace("</head>", '<script type="application/ld+json">' + json.dumps(art) + "</script>\n</head>", 1)
+    if noindex:
+        s = s.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
     s = s.replace("</style>", PAGE_CSS + sf.CSS + CSS + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>', f'<div class="breadcrumb">{crumb}</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)', lambda m: m.group(1) + escape(h1) + m.group(2) + lead_html + m.group(3), s, count=1, flags=re.S)
@@ -218,15 +227,20 @@ def main():
              f"Ireland's car market in {name}", escape(lead), nav + body + src + nav, lead,
              f'<a href="/">CarStats.ie</a> / <a href="/reports/">Reports</a> / {name}', article=pub)
         index.append((ym, name, kp))
+    import build_annual
+    years = build_annual.build_all(ctx, page)
+    ann = ("<h2 class=\"rp-h\">Annual reports</h2><ul class=\"rp-index\">" + "".join(
+        f'<li><a href="/reports/{y}/">{y}: the year in review<span>{sf.fmt(kp["n"])} new cars, {sf.fmt(kp["u"])} used imports, {kp["ev"]:.1f}% electric</span></a></li>'
+        for y, h1, kp in years) + "</ul><h2 class=\"rp-h\">Monthly reports</h2>") if years else ""
     lst = "".join(f'<li><a href="/reports/{ym}/">{name}<span>{sf.fmt(kp["n"])} new cars, {sf.fmt(kp["u"])} used imports, {kp["ev"]:.1f}% electric</span></a></li>'
                   for ym, name, kp in reversed(index))
     latest = index[-1]
     page("/reports/", "Monthly Irish Car Market Reports | CarStats.ie", "Monthly market reports",
-         "The Irish car market month by month: new cars, used imports, electric share, top makes and models, in one page per month.",
-         f'<ul class="rp-index">{lst}</ul>',
+         "The Irish car market year by year and month by month: new cars, used imports, electric share, top makes and models.",
+         f'{ann}<ul class="rp-index">{lst}</ul>',
          f"Monthly reports on the Irish car market. Latest: {latest[1]}, {sf.fmt(latest[2]['n'])} new cars and {latest[2]['ev']:.1f}% electric.",
          '<a href="/">CarStats.ie</a> / Reports')
-    print("built", len(index), "monthly reports and /reports/, latest", latest[1])
+    print("built", len(index), "monthly reports,", len(years), "annual reports and /reports/, latest", latest[1])
 
 
 if __name__ == "__main__":
