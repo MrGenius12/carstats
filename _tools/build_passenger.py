@@ -229,20 +229,20 @@ SCRIPT = """
   }
 
   // year on year, same months each year, stacked by engine type.
-  // Clicking a year opens the same chart month by month for that year; "All years" goes back.
+  // Clicking a year opens the same chart month by month for that year; a click there (or "All years") goes back.
   let yoyYear = null;
   function renderYoy() {
     const lastM = +D.years[year].through.slice(5), partial = lastM !== 12;
     const el = document.getElementById('ch-yoy'), sub = document.getElementById('sub-yoy');
     const tipF = ps => { const t = ps.reduce((a, p) => a + (p.value || 0), 0); if (!t) return '<b>' + ps[0].name + '</b>: no data yet';
       return '<b>' + ps[0].name + (yoyYear ? ' ' + yoyYear : '') + '</b>: ' + fmt(t) + '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / t * 100).toFixed(1) + '%)').join('<br>') +
-        (yoyYear ? '' : '<br><span style="opacity:.7">Click to see ' + ps[0].name + ' by month</span>'); };
+        '<br><span style="opacity:.7">' + (yoyYear ? 'Click to go back to all years' : 'Click to see ' + ps[0].name + ' by month') + '</span>'; };
     let cats, data;
     if (yoyYear) {
       cats = MONTHS.map(m => m.slice(0, 3));
       const rows = MONTHS.map((m, mi) => D.monthly.find(r => r[0] === yoyYear + '-' + String(mi + 1).padStart(2, '0')));
       data = i => rows.map(r => r ? r[i + 1] : null);
-      sub.innerHTML = '<button type="button" class="cv-back" id="yoy-back">← All years</button> ' + yoyYear + ' month by month, by engine type';
+      sub.innerHTML = '<button type="button" class="cv-back" id="yoy-back">← All years</button> ' + yoyYear + ' month by month, by engine type. Click the chart to go back';
       document.getElementById('yoy-back').onclick = () => { yoyYear = null; renderYoy(); };
     } else {
       cats = Object.keys(D.years).sort().filter(y => y <= year);
@@ -257,14 +257,14 @@ SCRIPT = """
       yAxis: Object.assign({ type: 'value' }, axisCommon),
       series: D.engines.map((e, i) => ({ name: e, type: 'bar', stack: 'y', barWidth: '60%', itemStyle: { color: ENGINE_COLORS[e], borderColor: C.surface, borderWidth: 1 }, data: data(i) }))
     }), true);
-    el.style.cursor = yoyYear ? '' : 'pointer';
+    el.style.cursor = 'pointer';
     if (!el._drill) {
       el._drill = true;
       // a click anywhere in a year's column (not only on a bar) opens that year
       ch.getZr().on('click', ev => {
-        if (yoyYear) return;
         const pt = [ev.offsetX, ev.offsetY];
         if (!ch.containPixel('grid', pt)) return;
+        if (yoyYear) { yoyYear = null; renderYoy(); return; }   // in the month view any click goes back
         const xi = ch.convertFromPixel({ seriesIndex: 0 }, pt)[0];
         const ys = ch.getOption().xAxis[0].data;
         if (ys[xi]) { yoyYear = ys[xi]; renderYoy(); }
