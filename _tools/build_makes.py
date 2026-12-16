@@ -355,8 +355,8 @@ def main():
                                    year, last_m, "/make/", min_prev=20, logos=True, ev_col=EV)
     table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>Make</th><th>New cars</th>'
              f'<th>Change</th><th>Share</th><th>Electric</th><th>Used imports</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
-    lead_txt = (f"{len(index_rows)} car makes registered in Ireland {words}: new cars, change on the same months of "
-                f"{year - 1}, market share, electric share and used imports. Pick a make for its models, counties and monthly trend.")
+    # short lead (one line); the columns are named in the table itself, the long version stays in the meta description
+    lead_txt = f"{len(index_rows)} car makes registered in Ireland {words}. Pick a make for its models, counties and monthly trend."
     body = f"""<div class="cv-wrap" id="dashboard">
     <div class="cv-card wide"><h2>All makes, <span id="idx-period">{period}</span></h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}{idx_json}<div style="height:8px"></div></div>
   </div>"""

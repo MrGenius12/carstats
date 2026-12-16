@@ -297,7 +297,7 @@ def static_parts(D):
     tables = (f'<div><h3>Top 20 new car models, {per}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{t1}</table></div>'
               f'<div><h3>Top 10 models, {month_name}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{t2}</table></div>'
               + (f'<div><h3>Top 10 electric models, {per}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{t3}</table></div>' if t3 else ""))
-    card = f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div><p class="lc-note" style="margin-top:12px">New private cars licensed for the first time, by model, from the CSO. SIMI no longer publishes models, so this is the most current model ranking for Ireland. Fuel is available from 2024. CSO figures differ slightly from SIMI registrations.</p></div>'
+    card = f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + " ".join(texts) + f'</p><div class="cv-figs">{tables}</div><p class="lc-note" style="margin-top:12px">New private cars licensed (taxed) for the first time, by model, from the CSO. SIMI no longer publishes models, so this is the most current model ranking for Ireland. Fuel is available from 2024. CSO figures differ slightly from SIMI registrations.</p></div>'
     kpis = "".join(f'<div class="cv-kpi"><div class="l">{l}</div><div class="v" style="font-size:22px">{escape(n)}</div><div class="d">{fmt(v)} cars</div></div>'
                    for l, (n, v) in zip(("Best seller", "Second", "Third"), ytd[:3]))
     if ev and ev[0][1]:
@@ -331,7 +331,7 @@ def main():
     s = s.replace("</style>", PAGE_CSS + sf.CSS + EXTRA_CSS + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>', '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Car Models</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-               r"\1Best-Selling Car Models\2Every new car model in Ireland ranked month by month since 2014, with electric and hybrid models. CSO figures for cars taxed for the first time. <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>About the data</a>\3",
+               r"\1Best-Selling Car Models\2Every new car model in Ireland ranked month by month since 2014 (CSO data). <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>About the data</a>\3",
                s, count=1, flags=re.S)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')

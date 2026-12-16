@@ -371,7 +371,7 @@ def static_parts(D):
     tables.insert(1, f'<div><h3>Top 10 new car models, {y}</h3><table class="cv-table"><tr><th>#</th><th>Model</th><th>Cars</th></tr>{mrows}</table></div>')
     card = (f'<div class="cv-card wide"><h2>{y} in numbers</h2><p class="cv-summary">' + "</p><p class=\"cv-summary\">".join(texts)
             + '</p><div class="cv-figs">' + "".join(tables) + "</div>"
-            '<p class="lc-note" style="margin-top:12px">CSO counts vehicles licensed for the first time in Ireland, by year. '
+            '<p class="lc-note" style="margin-top:12px">CSO counts vehicles licensed for the first time in Ireland, by year. Licensing means motor tax paid for the first time, so the vehicle is on the road. '
             'Used means second-hand vehicles imported and taxed here for the first time. The figures differ slightly from SIMI registrations.</p></div>')
     c = D["classes"][0]
     f = c["fuel"]["new"][i]
@@ -417,7 +417,7 @@ def main():
     s = re.sub(r'<div class="breadcrumb">.*?</div>',
                '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Vehicle Licensing</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-               r"\1Vehicle Licensing\2Every vehicle licensed for the first time in Ireland, from cars to motorcycles and tractors. Licensing means motor tax paid for the first time, so the vehicle is on the road (CSO data). <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>How this differs from registrations</a>\3",
+               r"\1Vehicle Licensing\2Every vehicle licensed for the first time in Ireland, from cars to motorcycles and tractors (CSO data). <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>How this differs from registrations</a>\3",
                s, count=1, flags=re.S)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')

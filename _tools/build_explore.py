@@ -361,8 +361,8 @@ def main():
                   "Interactive dashboards of Irish car registrations with filters by make, model, engine type, transmission and county.",
                   f"{SITE}/explore/", [("CarStats.ie", "/"), ("Explore", "/explore/")])
     s = s.replace("</style>", INDEX_CSS + "</style>", 1)
-    s = set_heading(s, "Explore", "Dashboards with filters by make, model, engine type, transmission and county, "
-                    "for new cars and used imports. Detailed data to September 2026.")
+    s = set_heading(s, "Explore", "Filter new cars and used imports by make, model, engine type, transmission and county. "
+                    "Detailed data to September 2026.")
     s = set_body(s, body)
     open(os.path.join(BASE, "explore", "index.html"), "w", encoding="utf-8", newline="\n").write(s)
 
