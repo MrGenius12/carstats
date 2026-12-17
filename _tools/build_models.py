@@ -9,6 +9,10 @@ private cars by make and model every month (TEM20, since 2014) and by fuel
 
 Usage (from the repo root):
     python _tools/build_models.py <dir with the CSV export>
+    python _tools/build_models.py --json   # rebuild the page from the committed models.json
+
+The page targets "most popular car in Ireland" searches: title, lead and an FAQ
+(with FAQPage schema) are filled from the latest data on every build.
 """
 
 import csv
@@ -99,6 +103,8 @@ def build_data(src):
 
 EXTRA_CSS = """
   .cv-card.tall .cv-chart { height: 620px; }
+  .md-faq h3 { font-size: 14px; font-weight: 600; color: #e8eaed; margin: 14px 0 4px; }
+  .md-faq p { font-size: 14px; line-height: 1.6; color: #c9d1d9; max-width: 900px; margin: 0; }
   .lc-note { font-size: 13px; color: #8b949e; margin: -4px 2px 14px; max-width: 900px; line-height: 1.5; }
   .md-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   .md-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 6px; border-bottom: 1px solid #2a2f38; }
@@ -302,20 +308,49 @@ def static_parts(D):
                    for l, (n, v) in zip(("Best seller", "Second", "Third"), ytd[:3]))
     if ev and ev[0][1]:
         kpis += f'<div class="cv-kpi"><div class="l">Top electric model</div><div class="v" style="font-size:22px">{escape(ev[0][0])}</div><div class="d">{fmt(ev[0][1])} cars</div></div>'
-    lead = f"The best-selling new car in Ireland {sf.period_words(int(y), lm)} was the {ytd[0][0]} ({fmt(ytd[0][1])} cars)."
-    return kpis, card, lead
+    pw = sf.period_words(int(y), lm)
+    lead = (f"The most popular new car in Ireland {pw} was the {ytd[0][0]} ({fmt(ytd[0][1])} cars), "
+            f"ahead of the {ytd[1][0]} and the {ytd[2][0]}.")
+    top10 = ", ".join(f"{k + 1}. {n}" for k, (n, _) in enumerate(ytd[:10]))
+    faq = [
+        ("What is the most popular car in Ireland?",
+         f"The {ytd[0][0]} is the most popular new car in Ireland {pw}, with {fmt(ytd[0][1])} new cars licensed. "
+         f"The {ytd[1][0]} ({fmt(ytd[1][1])}) and the {ytd[2][0]} ({fmt(ytd[2][1])}) are second and third."),
+        (f"What are the 10 most popular cars in Ireland in {y}?",
+         f"Ranked by new cars licensed {pw}: {top10}."),
+    ]
+    if ev and ev[0][1]:
+        faq.append(("What is the most popular electric car in Ireland?",
+                    f"The {ev[0][0]} is the most popular electric model {pw} ({fmt(ev[0][1])} cars), followed by the {ev[1][0]} ({fmt(ev[1][1])})."))
+    faq += [
+        (f"What was the best-selling car in Ireland in {month_name}?",
+         f"The {mon[0][0]}, with {fmt(mon[0][1])} new cars licensed, ahead of the {mon[1][0]} ({fmt(mon[1][1])})."),
+        ("Where do these figures come from?",
+         "From the CSO, which publishes new private cars licensed (taxed) for the first time by make and model every month. "
+         "SIMI no longer publishes a model ranking, so this is the most current one for Ireland. CSO figures differ slightly from SIMI registrations."),
+    ]
+    card += ('<div class="cv-card wide md-faq"><h2>FAQ</h2>'
+             + "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in faq) + "</div>")
+    return kpis, card, lead, faq
+
+
+def load_json():
+    D = json.load(open(os.path.join(DATA, "models.json"), encoding="utf-8"))
+    for md in D["models"]:
+        md["f"] = {int(k): v for k, v in md["f"].items()}   # fuel index keys are ints in build_data
+    return D
 
 
 def main():
-    D = build_data(sys.argv[1])
-    kpis, figures, lead = static_parts(D)
+    D = load_json() if sys.argv[1] == "--json" else build_data(sys.argv[1])
+    kpis, figures, lead, faq = static_parts(D)
     blob = json.dumps(D, separators=(",", ":"))
     path = os.path.join(DATA, "models.json")
     open(path, "w", encoding="utf-8").write(blob)
     s = open(TEMPLATE, encoding="utf-8").read()
-    title = "Best-Selling New Car Models in Ireland, Month by Month | CarStats.ie"
+    title = f"Most Popular Cars in Ireland {D['months'][-1][:4]}: Best-Selling New Car Models"
     url = f"https://carstats.ie/{SECTION}/"
-    desc = lead + " Every new car model in Ireland ranked by month and year since 2014, with electric and hybrid models, based on CSO data."
+    desc = lead + " Every new car model ranked by month and year since 2014, including electric and hybrid, from CSO data."
     s = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", s, count=1)
     s = re.sub(r'(<link rel="canonical" href=")[^"]*(")', rf"\g<1>{url}\2", s, count=1)
     for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
@@ -328,10 +363,13 @@ def main():
         {"@type": "ListItem", "position": 2, "name": "Car Models", "item": url}]}
     s = re.sub(r'<script type="application/ld\+json">\s*\{\s*"@context": "https://schema.org",\s*"@type": "BreadcrumbList".*?</script>',
                lambda m: '<script type="application/ld+json">\n' + json.dumps(ld, indent=2) + "\n</script>", s, count=1, flags=re.S)
+    fq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
+    s = s.replace("</head>", '<script type="application/ld+json">' + json.dumps(fq) + "</script>\n</head>", 1)
     s = s.replace("</style>", PAGE_CSS + sf.CSS + EXTRA_CSS + "</style>", 1)
     s = re.sub(r'<div class="breadcrumb">.*?</div>', '<div class="breadcrumb"><a href="/">CarStats.ie</a> / Car Models</div>', s, count=1, flags=re.S)
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)',
-               r"\1Best-Selling Car Models\2Every new car model in Ireland ranked month by month since 2014 (CSO data). <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>About the data</a>\3",
+               r"\1Most Popular Cars in Ireland\2Every new car model in Ireland ranked month by month since 2014 (CSO data). <a href='/about-the-data/' style='color:#4f8cff;text-decoration:none'>About the data</a>\3",
                s, count=1, flags=re.S)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
