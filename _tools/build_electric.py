@@ -312,7 +312,7 @@ def main():
     open(path, "w", encoding="utf-8").write(blob)
 
     s = open(TEMPLATE, encoding="utf-8").read()
-    title = "Electric Cars in Ireland: Sales, Share, Makes, Models and Counties | CarStats.ie"
+    title = "Electric Car Sales in Ireland: EV Registrations, Share, Makes and Models | CarStats.ie"
     url = f"https://carstats.ie/{SECTION}/"
     desc = lead + " Monthly electric car registrations in Ireland, new and used imports, by make, model and county, plus electric vans, buses and motorcycles."
     s = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", s, count=1)

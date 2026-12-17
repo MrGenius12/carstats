@@ -323,12 +323,12 @@ def main():
       <div class="cv-card wide"><h2>Other makes</h2><p class="sub"><a href="/make/" style="color:#4f8cff">← Back to all makes</a></p><div class="mk-others">{others(k)}</div><div style="height:10px"></div></div>
     </div>
   </div>"""
-        title = f"{name} Registrations in Ireland: New and Imported, by Model | CarStats.ie"
+        title = f"{name} Sales in Ireland: New Car Registrations and Imports by Model | CarStats.ie"
         desc = (sf.meta_lead(fig["new"], f"new {name} cars", "were registered in Ireland") if "new" in fig and fig["new"]["cur"]
                 else f"Used {name} cars imported into Ireland.") + f" {name} sales by year and month, models, electric share and counties."
         url = f"{SITE}/make/{slug}/"
         s = page_head(tpl, title, desc, url, [("CarStats.ie", "/"), ("Makes", "/make/"), (name, f"/make/{slug}/")])
-        s = set_heading(s, f"{name} registrations in Ireland",
+        s = set_heading(s, f"{name} sales in Ireland",
                         f"New {escape(name)} cars registered and used {escape(name)} cars imported into Ireland, updated every month.",
                         logo(slug, "mk-logo", 54, 36))
         s = set_body(s, body)
@@ -360,10 +360,10 @@ def main():
     body = f"""<div class="cv-wrap" id="dashboard">
     <div class="cv-card wide"><h2>All makes, <span id="idx-period">{period}</span></h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is shown where the make had at least 20 registrations a year earlier.</p>{table}{idx_json}<div style="height:8px"></div></div>
   </div>"""
-    s = page_head(tpl, "Car Registrations by Make in Ireland | CarStats.ie",
+    s = page_head(tpl, "Best-Selling Car Brands in Ireland: Sales by Make | CarStats.ie",
                   f"New car registrations and used imports in Ireland by make, {words}: market share, change on {year - 1} and electric share.",
                   f"{SITE}/make/", [("CarStats.ie", "/"), ("Makes", "/make/")])
-    s = set_heading(s, "Car registrations by make", escape(lead_txt))
+    s = set_heading(s, "Best-selling car brands in Ireland", escape(lead_txt))
     s = set_body(s, body)
     open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8", newline="\n").write(s)
 
