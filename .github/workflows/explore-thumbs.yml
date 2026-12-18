@@ -44,6 +44,7 @@ jobs:
           python _tools/build_explore.py
           python _tools/explore_thumbs.py
           python _tools/build_explore.py
+          python _tools/next_update.py
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
