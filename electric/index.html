@@ -864,9 +864,10 @@
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub" id="sub-share"></p><div class="cv-chart" id="ch-share"></div></div>
       <div class="cv-card wide"><h2>Electric cars per year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>
       <div class="cv-card"><h2>Top electric makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
-      <div class="cv-card"><h2>Top electric models</h2><p class="sub" id="sub-models"></p><div class="cv-chart" id="ch-models"></div></div>
+      <div class="cv-card"><h2>Top new electric models</h2><p class="sub" id="sub-cso"></p><div class="cv-chart" id="ch-cso"></div><p class="lc-note" id="note-cso" hidden></p></div>
       <div class="cv-card map"><h2>Electric share by county</h2><p class="sub" id="sub-map"></p><div class="cv-chart" id="ch-map"></div></div>
       <div class="cv-card map"><h2>Electric makes over the years</h2><p class="sub" id="sub-trend"></p><div class="cv-chart" id="ch-trend"></div></div>
+      <div class="cv-card wide"><h2>Electric models, SIMI archive</h2><p class="sub" id="sub-models"></p><div class="cv-chart" id="ch-models"></div></div>
       <div class="cv-card wide"><h2>Beyond cars: vans, trucks, buses and motorcycles</h2><p class="sub">Electric share of new vehicles each year. YTD marks a part year</p><div class="cv-chart" id="ch-beyond"></div></div>
       <div class="cv-card wide"><h2>2026 in numbers</h2><p class="cv-summary">36,747 new fully electric cars were registered in Ireland from January to November 2026, 27.8% of all new cars (the same months of 2025: 23,430, 18.8%). With plug-in hybrids the share is 43.3%. 9,817 used electric cars were imported, 11.3% of all used imports. The top electric makes were Kia (4,160), Volkswagen (4,079), Hyundai (3,810), Tesla (3,244), Skoda (2,517). The highest electric share was in Wicklow (41.3%) and Kildare (37.0%), the lowest in Leitrim (17.2%).</p><div class="cv-figs"><div><h3>Top 10 electric makes, Jan to Nov 2026</h3><table class="cv-table"><tr><th>#</th><th>Make</th><th>Electric</th><th>Of make</th></tr><tr><td>1</td><td>Kia</td><td>4,160</td><td>41.0%</td></tr><tr><td>2</td><td>Volkswagen</td><td>4,079</td><td>26.7%</td></tr><tr><td>3</td><td>Hyundai</td><td>3,810</td><td>35.0%</td></tr><tr><td>4</td><td>Tesla</td><td>3,244</td><td>100.0%</td></tr><tr><td>5</td><td>Skoda</td><td>2,517</td><td>19.4%</td></tr><tr><td>6</td><td>BYD</td><td>2,391</td><td>52.0%</td></tr><tr><td>7</td><td>Toyota</td><td>2,115</td><td>11.7%</td></tr><tr><td>8</td><td>MG</td><td>1,914</td><td>66.4%</td></tr><tr><td>9</td><td>Renault</td><td>1,690</td><td>41.8%</td></tr><tr><td>10</td><td>BMW</td><td>1,643</td><td>30.9%</td></tr></table></div><div><h3>Highest electric share by county</h3><table class="cv-table"><tr><th>#</th><th>County</th><th>Share</th></tr><tr><td>1</td><td>Wicklow</td><td>41.3%</td></tr><tr><td>2</td><td>Kildare</td><td>37.0%</td></tr><tr><td>3</td><td>Meath</td><td>36.1%</td></tr><tr><td>4</td><td>Laois</td><td>33.2%</td></tr><tr><td>5</td><td>Wexford</td><td>31.6%</td></tr><tr><td>6</td><td>Westmeath</td><td>31.0%</td></tr><tr><td>7</td><td>Carlow</td><td>29.3%</td></tr><tr><td>8</td><td>Louth</td><td>29.0%</td></tr><tr><td>9</td><td>Kilkenny</td><td>28.6%</td></tr><tr><td>10</td><td>Cork</td><td>28.3%</td></tr></table></div></div><p class="lc-note" style="margin-top:12px">Electric means fully battery electric. Plug-in hybrids and hybrids are shown separately. Passenger car figures come from SIMI, motorcycles from the CSO.</p></div>
     </div>
@@ -1187,7 +1188,22 @@
     document.getElementById('sub-make').textContent = period(year, th) + ', ' + (st === 'new' ? 'new cars' : 'used imports') + '. In brackets: share of the make\'s own registrations that are electric';
     hbar('ch-make', mk.slice(0, 15).map(r => [nice(r[0]), r[1], r[0], r[2]]), true, r => '<b>' + r[0] + '</b>: ' + fmt(r[1]) + ' electric of ' + fmt(r[3]) + ' (' + pc(r[1], r[3]) + ')');
 
-    // models (archive)
+    // new electric models, CSO (new cars licensed; model and fuel detail from Jan 2024)
+    const CM = D.cso_models, cm = (CM.years[year] || []).slice(0, 15), cEl = document.getElementById('ch-cso'), cNote = document.getElementById('note-cso');
+    const cLast = CM.latest, cPer = year === cLast.slice(0, 4) ? (+cLast.slice(5) === 12 ? year : 'Jan to ' + MONTHS[+cLast.slice(5) - 1] + ' ' + year) : year;
+    const cLink = ' <a href="/models/?fuel=Electric&year=' + year + '" style="color:#4f8cff">All electric models</a>';
+    if (cm.length) {
+      cEl.hidden = false; cNote.hidden = true;
+      chart('ch-cso').resize();   // the card may have been hidden (a year before 2024)
+      document.getElementById('sub-cso').innerHTML = cPer + ', new cars licensed, CSO data.' + (st === 'used' ? ' The CSO gives models for new cars only.' : '') + cLink;
+      hbar('ch-cso', cm.map(r => [r[0], r[1]]), false, r => '<b>' + r[0] + '</b>: ' + fmt(r[1]) + ' new electric cars licensed');
+    } else {
+      cEl.hidden = true; cNote.hidden = false;
+      document.getElementById('sub-cso').textContent = year + ', new cars licensed, CSO data';
+      cNote.innerHTML = 'The CSO publishes new cars by model and fuel from ' + MONTHS[+CM.from.slice(5) - 1] + ' ' + CM.from.slice(0, 4) + '. For ' + year + ' see the SIMI archive below.' + (st === 'used' ? ' The CSO gives models for new cars only.' : '');
+    }
+
+    // models (SIMI archive)
     const mrows = (D.models[st][year] || []).slice(0, 15);
     const mt = D.models.through;
     document.getElementById('sub-models').textContent = mrows.length ? (year === mt.slice(0, 4) ? 'Jan to ' + MONTHS[+mt.slice(4) - 1] + ' ' + year : year) + '. Model detail ends in ' + MONTHS[+mt.slice(4) - 1] + ' ' + mt.slice(0, 4) : 'Model detail is available up to ' + MONTHS[+mt.slice(4) - 1] + ' ' + mt.slice(0, 4);
@@ -1258,7 +1274,7 @@
     const u = new URL(location); st === 'used' ? u.searchParams.set('st', 'used') : u.searchParams.delete('st'); u.searchParams.set('year', year); history.replaceState(null, '', u);
     setTimeout(render, 0);
   }
-  Promise.all([fetch('/site-assets/data/electric.json?v=a9070c2d').then(r => r.json()),
+  Promise.all([fetch('/site-assets/data/electric.json?v=d14d95e0').then(r => r.json()),
     fetch('/site-assets/data/explore/ireland.geojson?v=1').then(r => r.json())])
     .then(([d, g]) => { D = d; echarts.registerMap('ireland', g); setup(); });
 })();
