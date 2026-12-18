@@ -54,6 +54,22 @@ def build_data():
     out["years"] = sorted(new["years"], key=int)
     out["models"] = {"new": mod["new"], "used": mod["used"], "through": mod["new_through"]}
 
+    # new electric models from the CSO (new cars licensed by model and fuel, TEM28, monthly from fuel_from = Jan 2024).
+    # Kept apart from the SIMI archive above: the two sources sit on separate cards.
+    cso = load("models.json")
+    fe = str(cso["fuels"].index("Electric"))
+    by_year = {}
+    for i, ym in enumerate(cso["months"]):
+        if i >= cso["fuel_from"]:
+            by_year.setdefault(ym[:4], []).append(str(i))
+    years = {}
+    for y, idx in by_year.items():
+        rows = [[md["n"], sum(md.get("f", {}).get(fe, {}).get(k, 0) for k in idx)] for md in cso["models"]]
+        rows = sorted((r for r in rows if r[1]), key=lambda r: -r[1])[:25]
+        if rows:
+            years[y] = rows
+    out["cso_models"] = {"latest": cso["months"][-1], "from": cso["months"][cso["fuel_from"]], "years": years}
+
     # electric share beyond cars: vans, trucks, buses (SIMI, new) and motorcycles (CSO)
     def share_by_year(seg):
         res = {}
@@ -89,9 +105,10 @@ BODY = """
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub" id="sub-share"></p><div class="cv-chart" id="ch-share"></div></div>
       <div class="cv-card wide"><h2>Electric cars per year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>
       <div class="cv-card"><h2>Top electric makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
-      <div class="cv-card"><h2>Top electric models</h2><p class="sub" id="sub-models"></p><div class="cv-chart" id="ch-models"></div></div>
+      <div class="cv-card"><h2>Top new electric models</h2><p class="sub" id="sub-cso"></p><div class="cv-chart" id="ch-cso"></div><p class="lc-note" id="note-cso" hidden></p></div>
       <div class="cv-card map"><h2>Electric share by county</h2><p class="sub" id="sub-map"></p><div class="cv-chart" id="ch-map"></div></div>
       <div class="cv-card map"><h2>Electric makes over the years</h2><p class="sub" id="sub-trend"></p><div class="cv-chart" id="ch-trend"></div></div>
+      <div class="cv-card wide"><h2>Electric models, SIMI archive</h2><p class="sub" id="sub-models"></p><div class="cv-chart" id="ch-models"></div></div>
       <div class="cv-card wide"><h2>Beyond cars: vans, trucks, buses and motorcycles</h2><p class="sub">Electric share of new vehicles each year. YTD marks a part year</p><div class="cv-chart" id="ch-beyond"></div></div>
       __FIGURES__
     </div>
@@ -189,7 +206,22 @@ SCRIPT = """
     document.getElementById('sub-make').textContent = period(year, th) + ', ' + (st === 'new' ? 'new cars' : 'used imports') + '. In brackets: share of the make\\'s own registrations that are electric';
     hbar('ch-make', mk.slice(0, 15).map(r => [nice(r[0]), r[1], r[0], r[2]]), true, r => '<b>' + r[0] + '</b>: ' + fmt(r[1]) + ' electric of ' + fmt(r[3]) + ' (' + pc(r[1], r[3]) + ')');
 
-    // models (archive)
+    // new electric models, CSO (new cars licensed; model and fuel detail from Jan 2024)
+    const CM = D.cso_models, cm = (CM.years[year] || []).slice(0, 15), cEl = document.getElementById('ch-cso'), cNote = document.getElementById('note-cso');
+    const cLast = CM.latest, cPer = year === cLast.slice(0, 4) ? (+cLast.slice(5) === 12 ? year : 'Jan to ' + MONTHS[+cLast.slice(5) - 1] + ' ' + year) : year;
+    const cLink = ' <a href="/models/?fuel=Electric&year=' + year + '" style="color:#4f8cff">All electric models</a>';
+    if (cm.length) {
+      cEl.hidden = false; cNote.hidden = true;
+      chart('ch-cso').resize();   // the card may have been hidden (a year before 2024)
+      document.getElementById('sub-cso').innerHTML = cPer + ', new cars licensed, CSO data.' + (st === 'used' ? ' The CSO gives models for new cars only.' : '') + cLink;
+      hbar('ch-cso', cm.map(r => [r[0], r[1]]), false, r => '<b>' + r[0] + '</b>: ' + fmt(r[1]) + ' new electric cars licensed');
+    } else {
+      cEl.hidden = true; cNote.hidden = false;
+      document.getElementById('sub-cso').textContent = year + ', new cars licensed, CSO data';
+      cNote.innerHTML = 'The CSO publishes new cars by model and fuel from ' + MONTHS[+CM.from.slice(5) - 1] + ' ' + CM.from.slice(0, 4) + '. For ' + year + ' see the SIMI archive below.' + (st === 'used' ? ' The CSO gives models for new cars only.' : '');
+    }
+
+    // models (SIMI archive)
     const mrows = (D.models[st][year] || []).slice(0, 15);
     const mt = D.models.through;
     document.getElementById('sub-models').textContent = mrows.length ? (year === mt.slice(0, 4) ? 'Jan to ' + MONTHS[+mt.slice(4) - 1] + ' ' + year : year) + '. Model detail ends in ' + MONTHS[+mt.slice(4) - 1] + ' ' + mt.slice(0, 4) : 'Model detail is available up to ' + MONTHS[+mt.slice(4) - 1] + ' ' + mt.slice(0, 4);
