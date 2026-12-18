@@ -50,6 +50,7 @@ jobs:
           python _tools/build_answers.py
           python _tools/build_related.py
           python _tools/build_search_index.py
+          python _tools/next_update.py
           python update_sitemap.py
       - name: Remove credentials
         if: always()
@@ -59,6 +60,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add index.html llms.txt sitemap.xml make county commercial licensing electric new-vs-used models reports new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance motor-tax-calculator about about-the-data registrations-vs-licensing site-assets/data site-assets/img/sections site-assets/img/makes
+          git add -u -- '*.html' _tools/page_template.html
           git diff --staged --quiet || git commit -m "Refresh native dashboards data"
           git pull --rebase
           git push
