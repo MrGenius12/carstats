@@ -163,7 +163,7 @@ def meta_lead(f, subject, verb):
     return f"{fmt(f['cur'])} {subject} {verb} {period_words(f['year'], f['last_m'])}{ch}."
 
 
-def index_years_json(entries, year, last_m, base, min_prev=0, logos=False, ev_col=None, first_year=2010):
+def index_years_json(entries, year, last_m, base, min_prev=0, logos=False, ev_col=None, first_year=2010, pop=None):
     """Per-year numbers for the /make/ and /county/ tables, read by share-tools.js (year picker, CSV).
 
     entries: [(name, slug, new_monthly, used_monthly, has_logo)], monthly rows [ym, engine1..engineN].
@@ -187,6 +187,8 @@ def index_years_json(entries, year, last_m, base, min_prev=0, logos=False, ev_co
             years[str(y)] = rows
     meta = {"cur": year, "lastM": last_m, "base": base, "minPrev": min_prev, "logos": logos,
             "items": [[n, s, 1 if lg else 0] for n, s, _, _, lg in entries], "years": years}
+    if pop:
+        meta["pop"] = [pop.get(n) for n, _, _, _, _ in entries]
     return '<script type="application/json" id="idx-data">' + _json.dumps(meta, separators=(",", ":")) + "</script>"
 
 

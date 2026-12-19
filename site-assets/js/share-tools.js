@@ -321,7 +321,7 @@
         const ch = b >= Math.max(1, D.minPrev) && a ? (a - b) / b * 100 : null;
         const chs = ch === null ? '–' : '<span style="color:' + (ch >= 0 ? '#3fb950' : '#f85149') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + '%</span>';
         const lg = D.logos && it[2] ? '<img class="mk-chip" src="/site-assets/img/makes/' + it[1] + '.webp" width="27" height="18" alt="" loading="lazy">' : '';
-        return '<tr data-rank="' + (k + 1) + '"><td>' + (k + 1) + '</td><td><a' + (D.logos ? ' class="mk-name"' : '') + ' href="' + D.base + it[1] + '/">' + lg + it[0] + '</a></td><td>' + fmtN(a) + '</td><td>' + chs +
+        return '<tr data-rank="' + (k + 1) + '"><td>' + (k + 1) + '</td><td><a' + (D.logos ? ' class="mk-name"' : '') + ' href="' + D.base + it[1] + '/">' + lg + it[0] + '</a></td><td>' + fmtN(a) + '</td>' + (D.pop ? '<td>' + (D.pop[i] && a ? (a / D.pop[i] * 1000).toFixed(1) : '–') + '</td>' : '') + '<td>' + chs +
           '</td><td>' + (a ? (a / total * 100).toFixed(1) + '%' : '–') + '</td><td>' + (a ? (e / a * 100).toFixed(1) + '%' : '–') + '</td><td>' + fmtN(u) + '</td></tr>'; }).join('');
       const per = document.getElementById('idx-period');
       if (per) per.textContent = +year === D.cur && D.lastM < 12 ? 'Jan' + (D.lastM > 1 ? ' to ' + SH[D.lastM] : '') + ' ' + year : year;

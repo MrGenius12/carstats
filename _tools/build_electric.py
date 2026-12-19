@@ -89,6 +89,14 @@ def build_data():
 
 
 EXTRA_CSS = """
+  .fl-bars { display: grid; gap: 14px; margin: 8px 0 14px; }
+  .fl-row { display: grid; grid-template-columns: minmax(150px, 260px) 1fr 56px; align-items: center; gap: 12px; }
+  .fl-l { font-size: 14px; color: #e8eaed; }
+  .fl-track { height: 22px; background: #0f1419; border-radius: 4px; overflow: hidden; }
+  .fl-bar { height: 100%; border-radius: 0 4px 4px 0; }
+  .fl-v { font-size: 18px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .fl-text { font-size: 14px; line-height: 1.55; color: #c9d1d9; margin: 0 0 8px; }
+  @media (max-width: 600px) { .fl-row { grid-template-columns: 1fr 52px; } .fl-l { grid-column: 1 / -1; font-size: 13px; } }
   .cv-card.map .cv-chart { height: 460px; }
   .lc-note { font-size: 13px; color: #8b949e; margin: -4px 2px 14px; max-width: 900px; line-height: 1.5; }
 """
@@ -104,6 +112,7 @@ BODY = """
     <div class="cv-grid">
       <div class="cv-card wide"><h2>Electric share by month</h2><p class="sub" id="sub-share"></p><div class="cv-chart" id="ch-share"></div></div>
       <div class="cv-card wide"><h2>Electric cars per year</h2><p class="sub" id="sub-years"></p><div class="cv-chart" id="ch-years"></div></div>
+      __FLEET__
       <div class="cv-card"><h2>Top electric makes</h2><p class="sub" id="sub-make"></p><div class="cv-chart" id="ch-make"></div></div>
       <div class="cv-card"><h2>Top new electric models</h2><p class="sub" id="sub-cso"></p><div class="cv-chart" id="ch-cso"></div><p class="lc-note" id="note-cso" hidden></p></div>
       <div class="cv-card map"><h2>Electric share by county</h2><p class="sub" id="sub-map"></p><div class="cv-chart" id="ch-map"></div></div>
@@ -300,6 +309,29 @@ SCRIPT = """
 """
 
 
+# CSO, Composition of Ireland's Vehicle Fleet (annual). Update when the next edition is out.
+FLEET = {"as_of": "June 2026", "private_ev": 124753, "private": 2589622, "all_ev": 134475, "all": 3340922,
+         "ev_young": 81.1, "dub_cork": 49,
+         "url": "https://www.cso.ie/en/releasesandpublications/ep/p-civf/compositionofirelandsvehiclefleet2026/keyfindings/"}
+
+
+def fleet_card(new_share, per):
+    F = FLEET
+    road = F["private_ev"] / F["private"] * 100
+    bar = lambda label, v, strong: (
+        f'<div class="fl-row"><div class="fl-l">{label}</div><div class="fl-track"><div class="fl-bar" style="width:{max(v, 0.6):.1f}%;'
+        f'background:{"#00a888" if strong else "#2f6f62"}"></div></div><div class="fl-v">{v:.1f}%</div></div>')
+    return (f'<div class="cv-card wide" id="on-the-road"><h2>Electric cars on Irish roads</h2>'
+            f'<p class="sub">Electric share of new cars against all private vehicles licensed, CSO fleet data for {F["as_of"]}</p>'
+            '<div class="fl-bars">' + bar(f"New cars, {per}", new_share, True) + bar(f"All private vehicles on the road, {F['as_of']}", road, False) + '</div>'
+            f'<p class="fl-text">{F["private_ev"]:,} private electric vehicles were licensed in {F["as_of"]}, {road:.1f}% of {F["private"]:,}. '
+            f'Counting vans, trucks and other vehicles, {F["all_ev"]:,} of {F["all"]:,} licensed vehicles are electric ({F["all_ev"] / F["all"] * 100:.1f}%). '
+            f'The electric fleet is young: {F["ev_young"]:.0f}% of private electric vehicles are under five years old. '
+            f'Dublin and Cork hold {F["dub_cork"]}% of them, against about 40% of the population.</p>'
+            f'<p class="lc-note">Source: <a href="{F["url"]}" style="color:#4f8cff" target="_blank" rel="noopener">CSO, Composition of Ireland\'s Vehicle Fleet 2026</a>. Updated once a year. '
+            'New car share: SIMI registrations.</p></div>')
+
+
 def static_parts(D):
     fmt = lambda n: f"{n:,}"  # noqa: E731
     y = D["years"][-1]
@@ -333,12 +365,12 @@ def static_parts(D):
             f'<div class="cv-kpi"><div class="l">Plug-in share</div><div class="v">{(e + ph) / t * 100:.1f}%</div><div class="d">Electric and plug-in hybrid</div></div>'
             f'<div class="cv-kpi"><div class="l">Top electric make</div><div class="v">{escape(sf.nice(mk[0][0]))}</div><div class="d">{fmt(mk[0][1])} cars</div></div>')
     lead = f"{fmt(e)} new electric cars were registered in Ireland {per}, {e / t * 100:.1f}% of all new cars."
-    return kpis, card, lead
+    return kpis, card, lead, fleet_card(e / t * 100, sf.period_short(int(y), last_m))
 
 
 def main():
     D = build_data()
-    kpis, figures, lead = static_parts(D)
+    kpis, figures, lead, fleet = static_parts(D)
     blob = json.dumps(D, separators=(",", ":"))
     path = os.path.join(DATA, "electric.json")
     open(path, "w", encoding="utf-8").write(blob)
@@ -367,7 +399,7 @@ def main():
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', '', s)
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
-    s = s[:start] + BODY.strip().replace("__FIGURES__", figures).replace("__KPIS__", kpis) + "\n\n  " + s[end:]
+    s = s[:start] + BODY.strip().replace("__FIGURES__", figures).replace("__KPIS__", kpis).replace("__FLEET__", fleet) + "\n\n  " + s[end:]
     s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
     s = s.replace("</body>", SCRIPT.replace("__VERSION__", hashlib.md5(blob.encode()).hexdigest()[:8]) + "\n</body>", 1)
     out = os.path.join(BASE, SECTION, "index.html")

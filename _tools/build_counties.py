@@ -31,6 +31,12 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(BASE, "county")
 DATA_DIR = os.path.join(BASE, "site-assets", "data", "counties")
 MAKE_DIR = os.path.join(BASE, "make")
+# Census 2022 population (CSO), cities included in their counties
+POP = dict(Carlow=61968, Cavan=81704, Clare=127938, Cork=584156, Donegal=167084, Dublin=1458154, Galway=277737, Kerry=156458,
+           Kildare=247774, Kilkenny=104160, Laois=91877, Leitrim=35199, Limerick=209536, Longford=46751, Louth=139703, Mayo=137970,
+           Meath=220826, Monaghan=65288, Offaly=83150, Roscommon=70259, Sligo=70198, Tipperary=167895, Waterford=127363,
+           Westmeath=96221, Wexford=163919, Wicklow=155851)
+POP_TOTAL = sum(POP.values())
 
 
 def norm(c):
@@ -185,6 +191,8 @@ def main():
         fn, fu, nn, nu = fig.get("new"), fig.get("used"), nat.get("new"), nat.get("used")
         if fn and nn:
             cmp_rows.append((f"New cars vs {year - 1}", sign(fn["change"]), sign(nn["change"])))
+            if POP.get(c):
+                cmp_rows.append(("New cars per 1,000 people", f"{fn['cur'] / POP[c] * 1000:.1f}", f"{nn['cur'] / POP_TOTAL * 1000:.1f}"))
             cmp_rows.append(("Electric share, new", f"{fn['ev_share']:.1f}%", f"{nn['ev_share']:.1f}%"))
         if fu and nu:
             cmp_rows.append((f"Used imports vs {year - 1}", sign(fu["change"]), sign(nu["change"])))
@@ -195,7 +203,7 @@ def main():
         if cmp_rows:
             cmp_table = (f'<div><h3>{escape(c)} and Ireland, {period}</h3><table class="cv-table"><thead><tr><th></th>'
                          f'<th style="text-align:right">{escape(c)}</th><th style="text-align:right">Ireland</th></tr></thead><tbody>'
-                         + "".join(f'<tr><td style="white-space:nowrap">{l}</td><td style="text-align:right">{a_}</td><td style="text-align:right">{b_}</td></tr>' for l, a_, b_ in cmp_rows) + "</tbody></table><p class=\"dt-note\" style=\"font-size:12px;color:#8b949e;margin:6px 0 0\">Share: used imports out of all cars registered, new and used.</p></div>")
+                         + "".join(f'<tr><td style="white-space:nowrap">{l}</td><td style="text-align:right">{a_}</td><td style="text-align:right">{b_}</td></tr>' for l, a_, b_ in cmp_rows) + "</tbody></table><p class=\"dt-note\" style=\"font-size:12px;color:#8b949e;margin:6px 0 0\">Per 1,000 people: Census 2022 population. Share: used imports out of all cars registered, new and used.</p></div>")
         tables = ([cmp_table] if cmp_table else []) + ['<div><h3>Registrations by year</h3><table class="cv-table mk-years"><thead><tr><th>Year</th><th>New cars</th>'
                   f'<th>Electric, new</th><th>Used imports</th></tr></thead><tbody>{trs}</tbody></table></div>']
         if ay and mk[ay]:
@@ -265,13 +273,14 @@ def main():
         rn = rank["new"].get(c)
         ch = sf.chg(fn["change"]) if fn and fn["change"] is not None else "–"
         trs.append(f'<tr><td>{i}</td><td><a href="/county/{slug}/">{escape(c)}</a></td><td>{sf.fmt(fn["cur"]) if fn else "0"}</td>'
+                   f'<td>{f"{fn["cur"] / POP[c] * 1000:.1f}" if fn and POP.get(c) else "–"}</td>'
                    f'<td>{ch}</td><td>{f"{rn[1]:.1f}%" if rn else "–"}</td><td>{f"{fn["ev_share"]:.1f}%" if fn else "–"}</td>'
                    f'<td>{sf.fmt(fu["cur"]) if fu else "0"}</td></tr>')
-    idx_json = sf.index_years_json([(c, slug, idx_mon[c][0], idx_mon[c][1], False) for c, slug, fn, fu in index_rows], year, last_m, "/county/")
-    table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>County</th><th>New cars</th>'
+    idx_json = sf.index_years_json([(c, slug, idx_mon[c][0], idx_mon[c][1], False) for c, slug, fn, fu in index_rows], year, last_m, "/county/", pop=POP)
+    table = (f'<div class="mk-scroll"><table class="cv-table mk-all"><thead><tr><th>#</th><th>County</th><th>New cars</th><th>Per 1,000 people</th>'
              f'<th>Change</th><th>Share</th><th>Electric</th><th>Used imports</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>')
     body = f"""<div class="cv-wrap" id="dashboard">
-    <div class="cv-card wide"><h2>All counties, <span id="idx-period">{period}</span></h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is on the same months of {year - 1}.</p>{table}{idx_json}<div style="height:8px"></div></div>
+    <div class="cv-card wide"><h2>All counties, <span id="idx-period">{period}</span></h2><p class="sub">Sorted by new car registrations: click a column heading to sort by it. Change is on the same months of {year - 1}. Per 1,000 people uses Census 2022 population. Dublin's figure is higher partly because rental companies and dealers often register cars there.</p>{table}{idx_json}<div style="height:8px"></div></div>
   </div>"""
     s = page_head(tpl, "Car Registrations by County in Ireland | CarStats.ie",
                   f"New car registrations and used imports in each Irish county, {words}: share, change on {year - 1} and electric share.",
