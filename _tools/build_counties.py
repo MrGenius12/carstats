@@ -80,6 +80,20 @@ def main():
     rank = {seg: year_rank({c: counties[c] for c in keep}, seg, year, last_m) for seg in SEGS}
     os.makedirs(DATA_DIR, exist_ok=True)
     tpl = open(TEMPLATE, encoding="utf-8").read()
+    # Ireland as a whole (sum of the counties), to compare each county with
+    nat = {}
+    for seg in SEGS:
+        acc = {}
+        for c in keep:
+            for ym, v in counties[c][seg]["monthly"].items():
+                row = acc.setdefault(ym, [0] * len(v))
+                for i, x in enumerate(v):
+                    row[i] += x
+        rows = [[ym] + v for ym, v in sorted(acc.items())]
+        if any(r[0][:4] == str(year) for r in rows):
+            nat[seg] = sf.facts(rows, ENGINES, year, last_m)
+    sign = lambda v: "–" if v is None else (f"+{v:.1f}%" if v >= 0 else f"−{abs(v):.1f}%")
+    imp_share = lambda n, u: (u["cur"] / (n["cur"] + u["cur"]) * 100) if n and u and (n["cur"] + u["cur"]) else None
 
     def nav(me):
         opts = "".join(f'<option value="/county/{slugs[c]}/"{" selected" if c == me else ""}>{escape(c)}</option>' for c in keep)
@@ -131,6 +145,8 @@ def main():
             s1 = f"{words[0].upper() + words[1:]}, {sf.fmt(f['cur'])} new cars were registered in County {c}"
             if f["change"] is not None:
                 s1 += f", {abs(f['change']):.1f}% {'more' if f['change'] >= 0 else 'fewer'} than in the same months of {year - 1}"
+                if nat.get("new") and nat["new"]["change"] is not None:
+                    s1 += f" (Ireland: {sign(nat['new']['change'])})"
             sentences.append(s1 + ".")
             if c in rank["new"]:
                 r, sh = rank["new"][c]
@@ -165,7 +181,22 @@ def main():
         trs = "".join(
             f"<tr><td>{y}{' YTD' if y == year and last_m != 12 else ''}</td><td>{sf.fmt(yn.get(y, [0])[0])}</td>"
             f"<td>{sf.pct(yn.get(y, [0, 0])[1], yn.get(y, [0])[0]):.1f}%</td><td>{sf.fmt(yu.get(y, [0])[0])}</td></tr>" for y in ys)
-        tables = ['<div><h3>Registrations by year</h3><table class="cv-table mk-years"><thead><tr><th>Year</th><th>New cars</th>'
+        cmp_rows = []
+        fn, fu, nn, nu = fig.get("new"), fig.get("used"), nat.get("new"), nat.get("used")
+        if fn and nn:
+            cmp_rows.append((f"New cars vs {year - 1}", sign(fn["change"]), sign(nn["change"])))
+            cmp_rows.append(("Electric share, new", f"{fn['ev_share']:.1f}%", f"{nn['ev_share']:.1f}%"))
+        if fu and nu:
+            cmp_rows.append((f"Used imports vs {year - 1}", sign(fu["change"]), sign(nu["change"])))
+        ci, ni = imp_share(fn, fu), imp_share(nn, nu)
+        if ci is not None and ni is not None:
+            cmp_rows.append(("Used imports, share", f"{ci:.1f}%", f"{ni:.1f}%"))
+        cmp_table = ""
+        if cmp_rows:
+            cmp_table = (f'<div><h3>{escape(c)} and Ireland, {period}</h3><table class="cv-table"><thead><tr><th></th>'
+                         f'<th style="text-align:right">{escape(c)}</th><th style="text-align:right">Ireland</th></tr></thead><tbody>'
+                         + "".join(f'<tr><td style="white-space:nowrap">{l}</td><td style="text-align:right">{a_}</td><td style="text-align:right">{b_}</td></tr>' for l, a_, b_ in cmp_rows) + "</tbody></table><p class=\"dt-note\" style=\"font-size:12px;color:#8b949e;margin:6px 0 0\">Share: used imports out of all cars registered, new and used.</p></div>")
+        tables = ([cmp_table] if cmp_table else []) + ['<div><h3>Registrations by year</h3><table class="cv-table mk-years"><thead><tr><th>Year</th><th>New cars</th>'
                   f'<th>Electric, new</th><th>Used imports</th></tr></thead><tbody>{trs}</tbody></table></div>']
         if ay and mk[ay]:
             at = through.get("new")
