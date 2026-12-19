@@ -49,7 +49,9 @@ BODY = """
 
   <div class="cv-card wide" id="using-the-figures">
     <h2>Using the figures</h2>
-    <p>You are welcome to use the numbers and charts in articles, reports and posts. Every chart has an <b>Embed</b> button for your website and a <b>CSV</b> button for the data behind it. Please credit CarStats.ie and link to the page the figures come from.</p>
+    <p>You are welcome to use our charts, tables and analysis in articles, reports, studies and posts, including commercial ones. They are shared under the <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0 licence (CC BY 4.0)</a>: the only condition is to credit CarStats.ie and link to the page the figures come from. The underlying figures come from SIMI and the CSO.</p>
+    <p>Every chart has an <b>Embed</b> button for your website and a <b>CSV</b> button for the data behind it. Dashboards also have a <b>Cite</b> button that copies a ready-made reference, for example:</p>
+    <p class="cv-callout" style="font-size:14px">CarStats.ie (2026). New cars in Ireland. https://carstats.ie/new-cars/ (accessed 19 December 2026). Licence: CC BY 4.0.</p>
   </div>
 
   <div class="cv-card wide">

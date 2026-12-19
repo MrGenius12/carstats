@@ -13,6 +13,8 @@
     .st-btn svg { width: 12px; height: 12px; }
     .st-csv { float: right; margin: -2px 0 0 8px; }
     .st-link { margin-left: auto; }
+    .cv-bar .st-link + .st-link, .ex-card-head .st-link + .st-link { margin-left: 0; }
+    .st-box p a { color: #4f8cff; }
     .st-csv.st-side { float: none; margin: 0 0 0 auto; }
     .cv-bar .cv-note + .st-link { margin-left: 8px; }
     @media (max-width: 900px) {
@@ -211,6 +213,38 @@
     });
   }
 
+  const ICON_QUOTE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9.5h3.5V13H3zM3 9.5C3 6.5 4 4.5 6.5 3.5M9.5 9.5H13V13H9.5zM9.5 9.5c0-3 1-5 3.5-6"/></svg>';
+  function citation() {
+    const q = new URLSearchParams(location.search); q.delete('embed');
+    const url = pageUrl() + (q.toString() ? '?' + q.toString() : '');
+    const now = new Date();
+    const day = now.toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' });
+    let t = (subject() || document.title.replace(/\s*\|.*$/, '')).replace(/\.$/, '');
+    if (!/Ireland|Irish/i.test(t)) t += ' in Ireland';
+    return 'CarStats.ie (' + now.getFullYear() + '). ' + t + '. ' + url + ' (accessed ' + day + '). Licence: CC BY 4.0.';
+  }
+  function openCite() {
+    const text = citation();
+    const m = document.createElement('div'); m.className = 'st-modal';
+    m.innerHTML = '<div class="st-box" role="dialog" aria-label="Cite this page"><h3>Cite this page</h3>'
+      + '<p>Use this reference in an article, report or study. Our charts and analysis are free to reuse under CC BY 4.0, with credit to CarStats.ie. '
+      + 'The source figures come from SIMI and the CSO. <a href="/about/#using-the-figures">More about using the figures</a></p>'
+      + '<textarea readonly></textarea><div class="st-row"><span></span><button type="button" class="st-close">Close</button>'
+      + '<button type="button" class="st-primary">Copy reference</button></div></div>';
+    const ta = m.querySelector('textarea'); ta.value = text; ta.style.height = '88px';
+    const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    m.querySelector('.st-close').addEventListener('click', close);
+    m.querySelector('.st-primary').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); } catch (e) { ta.select(); document.execCommand('copy'); }
+      toast('Reference copied'); close();
+      if (window.gtag) gtag('event', 'cite', { page_path: location.pathname });
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(m); ta.select();
+  }
+
   function init() {
     legendToggle();
     const charts = document.querySelectorAll('.cv-chart, #ex-chart');
@@ -238,6 +272,10 @@
       b.type = 'button'; b.className = 'st-btn st-link'; b.innerHTML = ICON_LINK + '<span class="st-t">Copy link</span>'; b.setAttribute('aria-label', 'Copy link'); b.title = 'Copy a link to this view, with the filters you chose';
       b.addEventListener('click', copyLink);
       bar.appendChild(b);
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'st-btn st-link'; c.innerHTML = ICON_QUOTE + '<span class="st-t">Cite</span>'; c.setAttribute('aria-label', 'Cite this page'); c.title = 'Copy a ready-made reference to this page';
+      c.addEventListener('click', openCite);
+      bar.appendChild(c);
     }
   }
   // Index tables (table.mk-all on /make/ and /county/): a year picker and CSV export (data in #idx-data),

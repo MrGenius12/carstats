@@ -288,7 +288,8 @@ def build_all(ctx, page):
         src = ('<p class="rp-src">Sources: SIMI registration statistics (new cars, used imports, vans, trucks and buses, makes and counties) and the CSO '
                '(car models, motorcycles and tractors, vehicles licensed for the first time). Recent months can be revised slightly when the sources update. '
                'Registrations include cars registered by dealers before they are sold: see <a href="/about-the-data/">about the data</a> and '
-               '<a href="/registrations-vs-licensing/">registrations vs licensing</a>. Please credit CarStats.ie when you use these numbers.</p>')
+               '<a href="/registrations-vs-licensing/">registrations vs licensing</a>. '
+               + sf.cite_line(h1, f"https://carstats.ie/reports/{y}/", y))
         page(f"/reports/{y}/", title, h1, escape(lead), nav + note + body + src + nav, desc,
              f'<a href="/">CarStats.ie</a> / <a href="/reports/">Reports</a> / {y}',
              article=f"{y + 1}-01-03" if full else None, noindex=not full)

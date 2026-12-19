@@ -188,3 +188,10 @@ def index_years_json(entries, year, last_m, base, min_prev=0, logos=False, ev_co
     meta = {"cur": year, "lastM": last_m, "base": base, "minPrev": min_prev, "logos": logos,
             "items": [[n, s, 1 if lg else 0] for n, s, _, _, lg in entries], "years": years}
     return '<script type="application/json" id="idx-data">' + _json.dumps(meta, separators=(",", ":")) + "</script>"
+
+
+def cite_line(title, url, year):
+    """Closes a source note and adds a ready-made reference with the licence (reports)."""
+    from html import escape as _e
+    return ('</p>\n<p class="rp-src"><b>How to cite:</b> CarStats.ie (' + str(year) + '). ' + _e(title) + '. ' + _e(url)
+            + '. Licence: <a href="/about/#using-the-figures">CC BY 4.0</a>, credit CarStats.ie.</p>')
