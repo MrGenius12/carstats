@@ -103,8 +103,10 @@ def build_data(src):
 
 EXTRA_CSS = """
   .cv-card.tall .cv-chart { height: 620px; }
-  .md-faq h3 { font-size: 14px; font-weight: 600; color: #e8eaed; margin: 14px 0 4px; }
-  .md-faq p { font-size: 14px; line-height: 1.6; color: #c9d1d9; max-width: 900px; margin: 0; }
+  .md-faq details { border-top: 1px solid #2a2f38; padding: 10px 0; }
+  .md-faq details:first-of-type { border-top: 0; }
+  .md-faq summary { cursor: pointer; font-size: 15px; color: #e8eaed; font-weight: 600; }
+  .md-faq p { font-size: 14px; line-height: 1.6; color: #c9d1d9; max-width: 900px; margin: 8px 0 2px; }
   .lc-note { font-size: 13px; color: #8b949e; margin: -4px 2px 14px; max-width: 900px; line-height: 1.5; }
   .md-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   .md-table th { text-align: right; font-weight: 500; color: #8b949e; padding: 6px; border-bottom: 1px solid #2a2f38; }
@@ -330,7 +332,7 @@ def static_parts(D):
          "SIMI no longer publishes a model ranking, so this is the most current one for Ireland. CSO figures differ slightly from SIMI registrations."),
     ]
     card += ('<div class="cv-card wide md-faq"><h2>FAQ</h2>'
-             + "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in faq) + "</div>")
+             + "".join(f"<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>" for q, a in faq) + "</div>")
     return kpis, card, lead, faq
 
 
