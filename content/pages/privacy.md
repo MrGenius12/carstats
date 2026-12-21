@@ -1,7 +1,7 @@
 ---
 title: Privacy and Cookies
 slug: privacy
-date: 2026-10-25
+date: 2026-12-21
 description: How CarStats.ie handles personal data and cookies, which third-party services the site uses, and the rights visitors have under GDPR.
 ---
 
@@ -15,7 +15,7 @@ CarStats.ie is operated by YeS Analytics. For any question about privacy or this
 
 | What | When | Purpose | Legal basis |
 |---|---|---|---|
-| Website usage statistics (pages viewed, approximate location by country or city, device and browser type, how the visitor arrived) | When browsing the site | Understanding which pages are useful so the site can be improved | Consent (Google Analytics cookies are only set after "Accept") |
+| Website usage statistics (pages viewed, links and buttons used, filters chosen, searches on the site, how far a page is scrolled, time on page, approximate location by country or city, device and browser type, how the visitor arrived) | When browsing the site | Understanding which pages are useful so the site can be improved | Consent (Google Analytics cookies are only set after "Accept") |
 | Feedback message and, if provided, an email address | Only when the feedback form is submitted | Reading and, where an email is given, replying to the feedback | Consent, by choosing to send the form |
 | Technical request data such as IP address and browser details | Every request to the site, as with any website | Delivering the site securely and protecting it from abuse | Legitimate interest in running a secure website |
 
@@ -39,13 +39,14 @@ Cloudflare, which delivers the site, may set strictly necessary cookies used onl
 The site relies on the following providers. Each processes data under its own privacy terms, and some of them may process data outside the European Economic Area under the safeguards required by GDPR, such as the EU Standard Contractual Clauses or the EU-US Data Privacy Framework.
 
 - **Google Analytics** (Google Ireland Limited): website usage statistics, as described above.
-- **Looker Studio and Google Sheets** (Google): the interactive dashboards and the data update date are loaded from Google. When a dashboard is displayed, Google receives standard request data such as the visitor's IP address.
 - **YouTube** (Google): videos in Insights posts are not loaded until the play button is pressed. After that, the video is played through YouTube's privacy-enhanced mode (youtube-nocookie.com).
 - **Formspree**: receives messages sent through the feedback form and forwards them by email.
 - **Cloudflare**: delivers and protects the site, and handles email sent to info@carstats.ie.
 - **GitHub Pages** (GitHub): hosts the site files.
 
 Links to other websites, such as car marketplaces or vehicle history services, lead to sites with their own privacy policies.
+
+The interactive charts and their data are loaded from CarStats.ie itself.
 
 ## How long data is kept
 

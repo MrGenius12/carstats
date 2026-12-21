@@ -220,19 +220,8 @@ COOKIE_BANNER_CSS = '''
 '''
 
 GA_SNIPPET = '''
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('consent', 'default', {
-    'analytics_storage': 'denied', 'ad_storage': 'denied',
-    'ad_user_data': 'denied', 'ad_personalization': 'denied'
-  });
-</script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-FDGVKJFFD3"></script>
-<script>
-  gtag('js', new Date());
-  gtag('config', 'G-FDGVKJFFD3');
-</script>
+<!-- Google Analytics 4 with Consent Mode: see site-assets/js/analytics.js -->
+<script src="/site-assets/js/analytics.js?v=3efc2772"></script>
 '''
 
 
@@ -245,7 +234,7 @@ NAV_DD_CSS = '''  /* sticky-header */ @media (min-width: 641px) { header { posit
   .nav-dd.open .nav-dd-chev { transform: rotate(180deg); }
   .nav-dd-menu {
     display: none; position: absolute; top: 100%; right: 0; z-index: 900;
-    padding-top: 10px; min-width: 200px;
+    padding-top: 10px; min-width: 200px; max-width: calc(100vw - 16px);
   }
   .nav-dd-menu::before {
     content: ""; position: absolute; inset: 10px 0 0 0;
@@ -259,26 +248,48 @@ NAV_DD_CSS = '''  /* sticky-header */ @media (min-width: 641px) { header { posit
   .nav-dd-menu a:first-child { margin-top: 6px; }
   .nav-dd-menu a:last-child { margin-bottom: 6px; }
   .nav-dd-menu a:hover { color: #ffffff; background: #1c222c; }
+  .nav-dd-h { position: relative; display: block; padding: 12px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6e7681; }
+  .nav-dd-h:first-child { margin-top: 6px; padding-top: 8px; }
+  .nav-dd-h + a { margin-top: 0; }
   .nav-dd.open .nav-dd-menu { display: block; }
   @media (hover: hover) { .nav-dd:hover .nav-dd-menu { display: block; } }'''
 
-NAV_DD_JS = '''<script src="/site-assets/js/search.js?v=8ed3522d" defer></script>
-<script id="nav-dd-js">
+NAV_DD_JS = '''<script id="nav-dd-js">
 (function() {
-  var dd = document.querySelector('.nav-dd');
-  if (!dd) return;
-  var toggle = dd.querySelector('.nav-dd-toggle');
+  var dds = document.querySelectorAll('.nav-dd');
+  if (!dds.length) return;
   var canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
-  function setOpen(v) { dd.classList.toggle('open', v); toggle.setAttribute('aria-expanded', v ? 'true' : 'false'); }
-  toggle.addEventListener('click', function(e) {
-    if (canHover) return;
-    e.preventDefault();
-    setOpen(!dd.classList.contains('open'));
+  // Keep the open menu inside the screen: it is right-aligned to its button by default,
+  // which pushes it off the left edge when the button sits at the left (Dashboards on phones).
+  function place(dd) {
+    var m = dd.querySelector('.nav-dd-menu'); if (!m) return;
+    m.style.left = ''; m.style.right = '';
+    var r = m.getBoundingClientRect(), b = dd.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    if (!r.width) return;
+    if (r.left < 8) { m.style.right = 'auto'; m.style.left = Math.round(8 - b.left) + 'px'; }
+    else if (r.right > vw - 8) { m.style.right = Math.round(b.right - (vw - 8)) + 'px'; }
+  }
+  function setOpen(dd, v) {
+    dd.classList.toggle('open', v);
+    var t = dd.querySelector('.nav-dd-toggle'); if (t) t.setAttribute('aria-expanded', v ? 'true' : 'false');
+    if (v) place(dd);
+  }
+  dds.forEach(function(dd) {
+    var toggle = dd.querySelector('.nav-dd-toggle');
+    if (toggle) toggle.addEventListener('click', function(e) {
+      if (canHover) return;
+      e.preventDefault();
+      var open = !dd.classList.contains('open');
+      dds.forEach(function(x) { setOpen(x, false); });
+      setOpen(dd, open);
+    });
+    dd.addEventListener('mouseenter', function() { place(dd); });
   });
-  document.addEventListener('click', function(e) { if (!dd.contains(e.target)) setOpen(false); });
-  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') setOpen(false); });
+  document.addEventListener('click', function(e) { dds.forEach(function(dd) { if (!dd.contains(e.target)) setOpen(dd, false); }); });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') dds.forEach(function(dd) { setOpen(dd, false); }); });
 })();
-</script>'''
+</script>
+<script src="/site-assets/js/search.js?v=8ed3522d" defer></script>'''
 
 
 def header_html(active="insights"):
@@ -297,16 +308,19 @@ def header_html(active="insights"):
     <div class="nav-dd">
       <a href="/#dashboard" class="nav-dd-toggle{' active-link' if active == 'dashboard' else ''}" aria-haspopup="true" aria-expanded="false">Dashboards <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="nav-dd-menu">
+        <span class="nav-dd-h">Cars</span>
         <a href="/new-cars/">New Cars</a>
-        <a href="/models/">Car Models</a>
         <a href="/used-imports/">Used Imports</a>
-        <a href="/electric/">Electric Cars</a>
         <a href="/new-vs-used/">New vs Used</a>
-        <a href="/commercial/">Commercial Vehicles</a>
-        <a href="/licensing/">Vehicle Licensing</a>
+        <a href="/electric/">Electric Cars</a>
+        <a href="/models/">Car Models</a>
         <a href="/make/">By Make</a>
         <a href="/county/">By County</a>
         <a href="/explore/">Explore</a>
+        <span class="nav-dd-h">Vans, trucks and buses</span>
+        <a href="/commercial/">Commercial Vehicles</a>
+        <span class="nav-dd-h">All vehicle types</span>
+        <a href="/licensing/">Motorcycles, Tractors and More</a>
       </div>
     </div>
     <a href="/insights/"{cls('insights')}>Insights</a>
@@ -314,12 +328,14 @@ def header_html(active="insights"):
     <div class="nav-dd">
       <a href="/buying-tools/" class="nav-dd-toggle{dd_active}" aria-haspopup="true" aria-expanded="false">Buying Tools <svg class="nav-dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="nav-dd-menu">
+        <a href="/buying-tools/">All Buying Tools</a>
         <a href="/where-to-buy-a-car/">Where to Buy a Car</a>
         <a href="/car-check-comparison/">Car Check Tools</a>
         <a href="/car-insurance/">Car Insurance</a>
+        <a href="/motor-tax-calculator/">Motor Tax Calculator</a>
       </div>
     </div>
-    <a href="/#about"{cls('about')}>About</a>
+    <a href="/about/"{cls('about')}>About</a>
   </nav>
 </header>'''
 
