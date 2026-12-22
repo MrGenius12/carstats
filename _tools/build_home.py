@@ -448,7 +448,7 @@ def build():
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const lab = D.months.map(m => MONTHS[+m.slice(5) - 1] + ' ' + m.slice(2, 4));
   const fmt = n => n == null ? '–' : n.toLocaleString('en-IE');
-  const tip = { backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } };
+  const tip = { confine: true, backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } };
   const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
   const init = id => echarts.init(document.getElementById(id), null, { renderer: 'svg' });
   const a = init('ch-market'), b = init('ch-ev');

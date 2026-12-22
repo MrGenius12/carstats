@@ -169,7 +169,7 @@ SCRIPT = """
   const charts = {};
   const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id), null, { renderer: 'svg' }));
   const base = () => ({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300,
-    tooltip: { backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } } });
+    tooltip: { confine: true, backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } } });
   const axisCommon = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
 
   function sumRow(r) { let s = 0; for (let i = 1; i < r.length; i++) s += r[i]; return s; }

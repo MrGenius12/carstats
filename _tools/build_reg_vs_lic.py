@@ -156,7 +156,7 @@ def build():
   c.setOption({
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
     grid: { left: 40, right: 12, top: 20, bottom: 28 },
-    tooltip: { trigger: 'axis', backgroundColor: '#161b22', borderColor: '#2a2f38', textStyle: { color: '#e8eaed' },
+    tooltip: { trigger: 'axis', confine: true, backgroundColor: '#161b22', borderColor: '#2a2f38', textStyle: { color: '#e8eaed' },
       formatter: function (p) { var i = p[0].dataIndex; return '<b>' + D.years[i] + '</b><br>Registered: ' + D.simi[i].toLocaleString('en-IE')
         + '<br>Taxed: ' + D.cso[i].toLocaleString('en-IE') + '<br>Gap: ' + (D.simi[i] - D.cso[i]).toLocaleString('en-IE') + ' (' + D.gap[i].toFixed(1) + '%)'; } },
     xAxis: { type: 'category', data: D.years.map(function (y) { return "'" + y.slice(2); }), axisLine: { lineStyle: { color: '#232a33' } }, axisLabel: { color: '#8b949e' }, axisTick: { show: false } },

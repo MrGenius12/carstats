@@ -255,11 +255,19 @@ def main():
             sentences.append(s2 + ".")
         mods = payload["segs"].get("new", {}).get("models", {})
         ay = str(year) if str(year) in mods else (max(mods) if mods else None)
-        if ay and mods[ay]:
-            at = payload["segs"]["new"]["archive_through"]
+        at = payload["segs"].get("new", {}).get("archive_through")
+        # CSO monthly models (to the latest CSO month) replace the SIMI archive where they exist
+        cf, clat = payload["cso_models"].get("fuel", {}), payload["cso_models"].get("latest")
+        if str(year) in cf and cf[str(year)]:
+            ay, at, src_word = str(year), clat, "licensed"
+            pre = re.compile("^" + re.escape(name) + " ", re.I)
+            mods = {ay: [[pre.sub("", r[0])] + r[1:] for r in cf[ay]]}
+        else:
+            src_word = "registered"
+        if ay and mods.get(ay):
             mlast = int(at[5:7]) if at and int(at[:4]) == int(ay) else 12
             top = mods[ay][0]
-            sentences.append(f"The most registered new {name} model {sf.period_words(int(ay), mlast)} was the "
+            sentences.append(f"The most {src_word} new {name} model {sf.period_words(int(ay), mlast)} was the "
                              f"{escape(sf.nice(top[0]))} ({sf.fmt(sf.total_row(top))}).")
         summary = " ".join(sentences) or f"Registrations of {name} cars in Ireland, new and imported."
 
@@ -280,8 +288,7 @@ def main():
         t_years = ('<div><h3>Registrations by year</h3><table class="cv-table mk-years"><thead><tr><th>Year</th><th>New cars</th>'
                    f'<th>Electric, new</th><th>Used imports</th></tr></thead><tbody>{trs}</tbody></table></div>')
         tables = [t_years]
-        if ay and mods[ay]:
-            at = payload["segs"]["new"]["archive_through"]
+        if ay and mods.get(ay):
             mlast = int(at[5:7]) if at and int(at[:4]) == int(ay) else 12
             m_total = sum(sf.total_row(r) for r in payload["segs"]["new"]["monthly"]
                           if r[0][:4] == ay and int(r[0][5:7]) <= mlast)

@@ -10,7 +10,7 @@
   const fmt = n => n == null ? '–' : n.toLocaleString('en-IE');
   const sum = r => { let s = 0; for (let i = 1; i < r.length; i++) s += r[i]; return s; };
   const ord = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
-  const tip = () => ({ backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } });
+  const tip = () => ({ confine: true, backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } });
   const base = () => ({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300, tooltip: tip() });
   const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: C.grid } } };
   const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };
@@ -92,16 +92,23 @@
 
   // ranked lists (archive): rows with engine columns are stacked by engine, [name, n] rows are one bar
   function list(slot, cfg) {
-    const S = D.segs[seg], obj = S[cfg.key] || {}, card = document.getElementById('card-' + slot);
+    const S = D.segs[seg], card = document.getElementById('card-' + slot);
+    let obj = S[cfg.key] || {};
     if (!card) return;
-    const y = archiveYear(obj);
-    if (!y || !obj[y].length) { card.style.display = 'none'; return; }
+    // new car models: the CSO monthly data (to the latest month, with fuel) replaces the SIMI archive from 2024
+    const CF = (D.cso_models || {}).fuel || {};
+    const cso = cfg.key === 'models' && seg === 'new' && CF[year];
+    if (cso) obj = CF;
+    const y = cso ? year : archiveYear(obj);
+    if (!y || !obj[y] || !obj[y].length) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const lab = archiveLabel(y), stacked = obj[y][0].length > 2;
+    const clat = cso ? D.cso_models.latest : '', clm = cso ? +clat.slice(5) : 12, cpart = cso && String(y) === clat.slice(0, 4) && clm !== 12;
+    const lab = cso ? { m: cpart ? clm : 12, text: (cpart ? 'Jan to ' + MONTHS[clm - 1] + ' ' : 'Full year ') + y } : archiveLabel(y), stacked = obj[y][0].length > 2;
     const t = cfg.share_of === 'self' ? obj[y].reduce((a, r) => a + sum(r), 0) : total(y, lab.m);
     const badge = document.getElementById('badge-' + slot);
-    badge.hidden = !(lab.m !== 12 || y !== year); badge.textContent = 'data to ' + LONG[lab.m - 1] + ' ' + y;
-    document.getElementById('sub-' + slot).textContent = lab.text + (cfg.sub ? ', ' + cfg.sub : '');
+    const noBadge = !!cso || !(lab.m !== 12 || y !== year);
+    badge.hidden = noBadge; badge.style.display = noBadge ? 'none' : ''; badge.textContent = 'data to ' + LONG[lab.m - 1] + ' ' + y;
+    document.getElementById('sub-' + slot).textContent = lab.text + (cfg.sub ? ', ' + cfg.sub : '') + (cso ? ', new cars licensed, CSO data' : '');
     const rows = obj[y].slice(0, cfg.n || 10).reverse();
     const pct = v => t ? ' (' + (v / t * 100).toFixed(1) + '%)' : '';
     const series = stacked
@@ -116,7 +123,7 @@
         formatter: ps => { const s = ps.reduce((a, p) => a + (p.value || 0), 0); return '<b>' + ps[0].name + '</b>: ' + fmt(s) + (t ? ' (' + (s / t * 100).toFixed(1) + '% ' + (cfg.share_label || '') + ')' : '') +
           (stacked ? '<br>' + ps.filter(p => p.value).map(p => p.marker + p.seriesName + ': ' + fmt(p.value) + ' (' + (p.value / s * 100).toFixed(1) + '%)').join('<br>') : ''); } }),
       xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { show: false }, axisLine: { show: false } },
-      yAxis: Object.assign({ type: 'category', data: rows.map(r => r[0]) }, axis, { axisLabel: { color: C.text, width: 170, overflow: 'truncate' }, axisLine: { show: false } }),
+      yAxis: Object.assign({ type: 'category', data: rows.map(r => cso ? r[0].replace(new RegExp('^' + D.name.replace(/[-]/g, '.') + ' ', 'i'), '') : r[0]) }, axis, { axisLabel: { color: C.text, width: 170, overflow: 'truncate' }, axisLine: { show: false } }),
       series
     }), true);
   }
@@ -222,7 +229,7 @@
   // models from the CSO monthly data (SIMI stopped publishing models in October 2026)
   function csoModels() {
     const K = D.cso_models || {}, Y = K.years || {}, ys = Object.keys(Y).sort();
-    if (!show('card-cso', ys.length > 0 && seg === 'new')) return;
+    if (!show('card-cso', ys.length > 0 && seg === 'new' && !((K.fuel || {})[year]))) return;
     const y = Y[year] ? String(year) : ys[ys.length - 1], rows = Y[y].slice().reverse();
     const lm = +K.latest.slice(5), part = y === K.latest.slice(0, 4) && lm !== 12;
     document.getElementById('sub-cso').innerHTML = 'New cars licensed, ' + (part ? 'January to ' + LONG[lm - 1] + ' ' : '') + y + ', CSO data. <a href="/models/?make=' + encodeURIComponent(D.name) + '" style="color:#4f8cff">All models →</a>';

@@ -288,7 +288,7 @@ function yearsLabel() {
 }
 
 /* ---------- chart helpers ---------- */
-const tip = extra => Object.assign({ backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } }, extra);
+const tip = extra => Object.assign({ confine: true, backgroundColor: '#0f1419', borderColor: '#2a2f38', textStyle: { color: C.text } }, extra);
 const axis = { axisLine: { lineStyle: { color: C.grid } }, axisTick: { show: false }, axisLabel: { color: C.muted, hideOverlap: true }, splitLine: { lineStyle: { color: C.grid } } };
 const base = o => Object.assign({ textStyle: { color: C.text, fontFamily: getComputedStyle(document.body).fontFamily }, animationDuration: 300, legend: { show: false } }, o);
 const shadow = { type: 'shadow', shadowStyle: { color: 'rgba(255,255,255,0.04)' } };

@@ -88,5 +88,24 @@ def cso_models_lookup():
             rows = [r for r in rows if r[1] > 0][:10]
             if rows:
                 out[y] = rows
-        return {"latest": months[-1], "years": out}
+        # by fuel, in the make pages' engine order (Petrol, Diesel, Gas and other, Hybrid, Plug-in hybrid, Electric)
+        fuels, ff = D["fuels"], D.get("fuel_from", len(months))
+        order = [fuels.index(x) for x in ("Petrol", "Diesel", "Hybrid", "Plug-in hybrid", "Electric")]
+        by_fuel = {}
+        for y in years:
+            ids = [str(i) for i, m in enumerate(months) if m[:4] == y and i >= ff]
+            if not ids or len(ids) != len([m for m in months if m[:4] == y]):
+                continue
+            rows = []
+            for md in mine:
+                tot = sum(md["m"].get(i, 0) for i in ids)
+                if tot <= 0:
+                    continue
+                fv = [sum(md.get("f", {}).get(str(fi), {}).get(i, 0) for i in ids) for fi in order]
+                p_, d_, h_, ph_, e_ = fv
+                rows.append([md["n"], p_, d_, max(tot - sum(fv), 0), h_, ph_, e_])
+            rows.sort(key=lambda r: -sum(r[1:]))
+            if rows:
+                by_fuel[y] = rows[:10]
+        return {"latest": months[-1], "years": out, "fuel": by_fuel}
     return f
