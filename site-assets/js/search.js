@@ -167,6 +167,36 @@
   const lastQuery = () => (input ? input.value.trim() : '');
   function close() { if (!box) return; track(); box.hidden = true; }
 
+  // Phones: menu behind a button, search beside it; header hides on scroll down, returns on scroll up
+  function mobileNav(nav) {
+    const hd = document.querySelector('header');
+    if (!hd || !nav || hd.querySelector('.mnav-actions')) return;
+    const wrap = document.createElement('div'); wrap.className = 'mnav-actions';
+    const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'mnav-btn'; sb.setAttribute('aria-label', 'Search the site'); sb.innerHTML = icon;
+    sb.addEventListener('click', () => { setOpen(false); open(); });
+    const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'mnav-btn'; mb.setAttribute('aria-label', 'Menu'); mb.setAttribute('aria-expanded', 'false');
+    const ICON_MENU = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>';
+    const ICON_X = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+    mb.innerHTML = ICON_MENU;
+    function setOpen(v) {
+      hd.classList.toggle('mnav-open', v); mb.setAttribute('aria-expanded', String(v)); mb.innerHTML = v ? ICON_X : ICON_MENU;
+      mb.setAttribute('aria-label', v ? 'Close menu' : 'Menu');
+    }
+    mb.addEventListener('click', e => { e.stopPropagation(); setOpen(!hd.classList.contains('mnav-open')); hd.classList.remove('mnav-hide'); });
+    wrap.appendChild(sb); wrap.appendChild(mb); hd.appendChild(wrap);
+    nav.addEventListener('click', e => { const a = e.target.closest('a'); if (a && !a.classList.contains('nav-dd-toggle')) setOpen(false); });
+    document.addEventListener('click', e => { if (hd.classList.contains('mnav-open') && !hd.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+    let lastY = window.scrollY;
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      if (hd.classList.contains('mnav-open')) { lastY = y; return; }
+      if (y > lastY + 6 && y > 80) hd.classList.add('mnav-hide');
+      else if (y < lastY - 6 || y < 80) hd.classList.remove('mnav-hide');
+      lastY = y;
+    }, { passive: true });
+  }
+
   function init() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const nav = document.querySelector('header nav') || document.querySelector('nav');
@@ -176,6 +206,7 @@
       b.addEventListener('click', open); b.addEventListener('mouseenter', load, { once: true });
       nav.appendChild(b);
     }
+    mobileNav(nav);
     document.addEventListener('keydown', e => {
       const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
       if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); open(); }

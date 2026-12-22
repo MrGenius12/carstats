@@ -675,6 +675,7 @@
 
   /* sticky-header */ @media (min-width: 641px) { header { position: sticky; top: 0; z-index: 100; } html { scroll-padding-top: 96px; } }
   /* nav-wrap */ nav a, .nav-dd-toggle { white-space: nowrap; } @media (max-width: 640px) { nav { flex-wrap: wrap; row-gap: 8px; } }
+  /* mobile-nav */ .mnav-actions { display: none; } @media (max-width: 640px) { header { position: sticky; top: 0; z-index: 100; flex-wrap: nowrap; transition: transform .25s ease; } header.mnav-hide { transform: translateY(-100%); } html { scroll-padding-top: 76px; } header > nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch !important; gap: 0; row-gap: 0; background: #161b22; border-bottom: 1px solid #2a2f38; padding: 4px 16px 12px; max-height: calc(100vh - 70px); overflow-y: auto; box-shadow: 0 14px 28px rgba(0,0,0,.45); } header.mnav-open > nav { display: flex; } header > nav > a, header > nav .nav-dd-toggle { padding: 13px 2px; font-size: 16px; color: #e8eaed; border-bottom: 1px solid #21262d; } header > nav .nav-dd { display: block; } header > nav .nav-dd-toggle { display: flex; justify-content: space-between; } header > nav .nav-dd-menu { position: static; padding: 2px 0 8px; min-width: 0; max-width: none; } header > nav .nav-dd-menu::before { display: none; } header > nav .nav-dd-menu a { padding: 9px 12px; font-size: 15px; } header > nav .nav-dd-menu a:first-child { margin-top: 0; } header > nav > .cs-btn { display: none; } .mnav-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; } .mnav-btn { background: none; border: 1px solid #2a2f38; color: #c9d1d9; border-radius: 8px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; } .mnav-btn svg { width: 20px; height: 20px; } }
   /* nav-dd */
   .nav-dd { position: relative; display: inline-flex; }
   .nav-dd-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
@@ -1116,7 +1117,7 @@
 })();
 </script>
 <script src="/site-assets/js/share-tools.js?v=4d0f903f" defer></script>
-<script src="/site-assets/js/search.js?v=8ed3522d" defer></script>
+<script src="/site-assets/js/search.js?v=640a0cf3" defer></script>
 <script src="/site-assets/js/echarts-5.5.1.min.js"></script>
 <script>window.MAKE_DATA = "/site-assets/data/makes/citroen.json?v=9861633a"; window.MAKE_DEFAULT = "new";</script>
 <script src="/site-assets/js/make-page.js?v=2cccc5eb"></script>
