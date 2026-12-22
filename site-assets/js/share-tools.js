@@ -14,6 +14,11 @@
     .st-csv { float: right; margin: -2px 0 0 8px; }
     .st-acts { float: right; display: inline-flex; gap: 6px; margin: -2px 0 4px 10px; }
     .st-acts .st-csv { float: none; margin: 0; }
+    @media (max-width: 600px) {
+      .cv-card p.sub.st-clip { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+      .cv-card p.sub.st-clip.st-more::before { content: 'ⓘ'; color: #4f8cff; margin-right: 5px; font-size: 13px; }
+      .cv-card p.sub.st-clip.st-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
+    }
     @media (max-width: 600px) { .st-acts .st-t { display: none; } .st-acts .st-btn { padding: 7px; } .st-acts .st-btn svg { width: 14px; height: 14px; } }
     .st-link { margin-left: auto; }
     .cv-bar .st-link + .st-link, .ex-card-head .st-link + .st-link { margin-left: 0; }
@@ -248,12 +253,36 @@
     document.body.appendChild(m); ta.select();
   }
 
+  // Phones: a chart's subtitle shows one line; a tap opens the rest and a second tap closes it
+  function clipSubs() {
+    const subs = document.querySelectorAll('.cv-card > p.sub');
+    const mq = window.matchMedia('(max-width: 600px)');
+    const check = () => subs.forEach(p => {
+      if (p.classList.contains('st-open')) return;
+      p.classList.remove('st-more');
+      p.classList.toggle('st-more', mq.matches && p.scrollHeight > p.clientHeight + 2);
+    });
+    subs.forEach(p => {
+      p.classList.add('st-clip');
+      p.addEventListener('click', e => {
+        if (!mq.matches || e.target.closest('a')) return;
+        if (!p.classList.contains('st-more') && !p.classList.contains('st-open')) return;
+        p.classList.toggle('st-open');
+      });
+      if (window.MutationObserver) new MutationObserver(() => requestAnimationFrame(check)).observe(p, { childList: true, characterData: true, subtree: true });
+    });
+    let t = null;
+    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(check, 150); });
+    requestAnimationFrame(check); setTimeout(check, 800);
+  }
+
   function init() {
     legendToggle();
     const charts = document.querySelectorAll('.cv-chart, #ex-chart');
     if (!charts.length) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     if (embedMode(charts)) return;
+    clipSubs();
     charts.forEach((el, i) => {
       let card = el.closest('.cv-card');
       if (!card) { card = el.parentElement; while (card && card !== document.body && !card.querySelector('h2')) card = card.parentElement; }
