@@ -12,6 +12,9 @@
     .st-btn:hover { color: #e8eaed; border-color: #444c56; }
     .st-btn svg { width: 12px; height: 12px; }
     .st-csv { float: right; margin: -2px 0 0 8px; }
+    .st-acts { float: right; display: inline-flex; gap: 6px; margin: -2px 0 4px 10px; }
+    .st-acts .st-csv { float: none; margin: 0; }
+    @media (max-width: 600px) { .st-acts .st-t { display: none; } .st-acts .st-btn { padding: 7px; } .st-acts .st-btn svg { width: 14px; height: 14px; } }
     .st-link { margin-left: auto; }
     .cv-bar .st-link + .st-link, .ex-card-head .st-link + .st-link { margin-left: 0; }
     .st-box p a { color: #4f8cff; }
@@ -257,14 +260,14 @@
       const h = card && card.querySelector('h2');
       if (!h || card.querySelector('.st-csv')) return;
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'st-btn st-csv'; b.innerHTML = ICON_DL + 'CSV'; b.title = 'Download the data behind this chart';
+      b.type = 'button'; b.className = 'st-btn st-csv'; b.innerHTML = ICON_DL + '<span class="st-t">CSV</span>'; b.title = 'Download the data behind this chart'; b.setAttribute('aria-label', 'Download CSV');
       b.addEventListener('click', e => { e.preventDefault(); download(card, el); });
       // a heading the page rewrites (Explore's title has an id) would drop the button, so it goes next to it
       const e = document.createElement('button');
-      e.type = 'button'; e.className = 'st-btn st-csv'; e.innerHTML = ICON_CODE + 'Embed'; e.title = 'Put this chart on your website';
+      e.type = 'button'; e.className = 'st-btn st-csv'; e.innerHTML = ICON_CODE + '<span class="st-t">Embed</span>'; e.title = 'Put this chart on your website'; e.setAttribute('aria-label', 'Embed this chart');
       e.addEventListener('click', ev => { ev.preventDefault(); openEmbed(card, chartKey(el, i)); });
       if (h.id) { b.classList.add('st-side'); e.classList.add('st-side'); h.insertAdjacentElement('afterend', b); b.insertAdjacentElement('afterend', e); }
-      else { h.appendChild(b); h.appendChild(e); }
+      else { const w = document.createElement('span'); w.className = 'st-acts'; w.appendChild(e); w.appendChild(b); h.appendChild(w); }
     });
     const bar = document.querySelector('.cv-bar') || document.querySelector('.ex-card-head');
     if (bar && !bar.querySelector('.st-link')) {
