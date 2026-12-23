@@ -199,7 +199,7 @@ def build():
     start = s0.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s0.index('<section class="feedback-section">')
     s0 = s0[:start] + body + "\n  " + sf.SOURCE_SIMI + "\n\n  " + s0[end:]
-    s0 = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s0, count=1, flags=re.S)
+    s0 = re.sub(r"<script>\s*// Load the data date.*?</script>", "", s0, count=1, flags=re.S)
     s0 = s0.replace("</body>", js + "</body>", 1)
     out = os.path.join(BASE, PATH.strip("/"), "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)

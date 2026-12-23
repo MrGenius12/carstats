@@ -82,8 +82,8 @@
       if (p.g === 'Reports' && p.u === '/reports/' + t + '/') best += 30;   // "2025" -> the 2025 annual report
       s += best;
     }
-    if (p.g === 'Makes' || p.g === 'Counties') s += 4;
-    if (p.g === 'Insights') s -= 15;                                  // older one-off articles rank under the dashboards           // a named make or county is usually what people want
+    if (p.g === 'Makes' || p.g === 'Counties') s += 4;            // a named make or county is usually what people want
+    if (p.g === 'Insights') s -= 15;                                  // older one-off articles rank under the dashboards
     if (p.g === 'Reports' && !toks.some(t => /^\d{4}$|report|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/.test(t))) s -= 25;
     return s;
   }

@@ -1,16 +1,16 @@
 """
-CarStats.ie — простой мониторинг доступности сайта с алертом в Telegram.
+CarStats.ie | Simple uptime monitor with Telegram alerts.
 
-Логика:
-  - Проверяет URL (по умолчанию https://carstats.ie)
-  - Сравнивает текущий статус (up/down) с предыдущим (хранится в status.json)
-  - Шлёт в Telegram сообщение ТОЛЬКО при смене статуса (down->up или up->down),
-    чтобы не спамить одним и тем же алертом каждые 5 минут
+How it works:
+  - Checks the URL (https://carstats.ie by default)
+  - Compares the current status (up/down) with the previous one (kept in status.json)
+  - Sends a Telegram message ONLY when the status changes (down->up or up->down),
+    so the same alert is not repeated every 5 minutes
 
-Переменные окружения (задаются как GitHub Secrets):
-  TELEGRAM_TOKEN   — токен бота
-  TELEGRAM_CHAT_ID — chat_id, куда слать алерты
-  SITE_URL         — необязательно, по умолчанию https://carstats.ie
+Environment variables (set as GitHub Secrets):
+  TELEGRAM_TOKEN    bot token
+  TELEGRAM_CHAT_ID  chat that receives the alerts
+  SITE_URL          optional, https://carstats.ie by default
 """
 
 import os
@@ -40,7 +40,7 @@ def tg_send(message: str) -> None:
 
 
 def check_site(url: str):
-    """Возвращает (is_up: bool, detail: str)."""
+    """Returns (is_up: bool, detail: str)."""
     try:
         start = time.time()
         r = requests.get(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
@@ -65,7 +65,7 @@ def load_previous_status():
                 return json.load(f)
         except Exception:
             pass
-    return {"is_up": True, "since": None}  # считаем что был "up" по умолчанию
+    return {"is_up": True, "since": None}  # assume the site was up
 
 
 def save_status(is_up: bool):
@@ -85,7 +85,7 @@ def main():
     print(f"[{now_str}] {SITE_URL} — {'UP' if is_up else 'DOWN'} ({detail})")
 
     if is_up and not was_up:
-        # Восстановление после падения
+        # Back up after an outage
         down_since = previous.get("since", "неизвестно")
         tg_send(
             f"✅ <b>CarStats.ie снова доступен</b>\n"
@@ -96,7 +96,7 @@ def main():
         save_status(True)
 
     elif not is_up and was_up:
-        # Сайт только что упал
+        # The site has just gone down
         tg_send(
             f"🔴 <b>CarStats.ie недоступен!</b>\n"
             f"🕐 Время: {now_str}\n"
@@ -106,7 +106,7 @@ def main():
         save_status(False)
 
     else:
-        # Статус не изменился — просто обновим отметку, алерт не шлём
+        # No status change: refresh the timestamp, send no alert
         save_status(is_up)
 
 

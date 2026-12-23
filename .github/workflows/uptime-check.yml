@@ -2,12 +2,12 @@ name: CarStats.ie Uptime Check
 
 on:
   schedule:
-    # Каждые 5 минут (реальный интервал GitHub Actions может немного плавать)
+    # Every 5 minutes (the real GitHub Actions interval can vary)
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}   # позволяет запустить вручную из вкладки Actions
+  workflow_dispatch: {}   # manual run from the Actions tab
 
 permissions:
-  contents: write   # нужно, чтобы коммитить обновлённый status.json обратно в репозиторий
+  contents: write   # to commit the updated status.json
 
 jobs:
   check:

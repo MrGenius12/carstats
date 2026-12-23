@@ -377,7 +377,7 @@ def main():
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
     s = s[:start] + BODY.strip().replace("__FIGURES__", figures).replace("__KPIS__", kpis) + "\n\n  " + s[end:]
-    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
+    s = re.sub(r"<script>\s*// Load the data date.*?</script>", "", s, count=1, flags=re.S)
     s = s.replace("</body>", SCRIPT.replace("__VERSION__", hashlib.md5(blob.encode()).hexdigest()[:8]) + "\n</body>", 1)
     out = os.path.join(BASE, SECTION, "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)

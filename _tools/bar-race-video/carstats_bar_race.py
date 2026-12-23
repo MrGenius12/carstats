@@ -4,7 +4,7 @@ CarStats.ie bar chart race video (BY MODEL, ONE MAKE)
 Replaces the Flourish step. One command goes from BigQuery (or a CSV) to a
 finished MP4 in the CarStats.ie style.
 
-    # straight from BigQuery (needs the same Google login as your old script)
+    # straight from BigQuery (needs a Google Cloud login)
     python carstats_bar_race.py --make NISSAN
 
     # from an existing Flourish-style CSV (one row per model, one column per month)
@@ -47,7 +47,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 
-# ---- BigQuery config (same as the old Flourish export script) ---------------
+# ---- BigQuery config --------------------------------------------------------
 PROJECT_ID = "simi-dashboard-496509"
 DATASET = "simi_data"
 TABLE = "registrations"

@@ -150,7 +150,7 @@ def page_head(s, title, desc, url, crumbs):
     s = re.sub(r'<div class="breadcrumb">.*?</div>', lambda m: f'<div class="breadcrumb">{trail}</div>', s, count=1, flags=re.S)
     s = s.replace("</style>", PAGE_CSS + sf.CSS + MAKE_CSS + "</style>", 1)
     s = re.sub(r'\n[ \t]*<div class="section-switch"[^\n]*</div>', "", s)
-    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
+    s = re.sub(r"<script>\s*// Load the data date.*?</script>", "", s, count=1, flags=re.S)
     return s
 
 

@@ -40,8 +40,7 @@ OUTPUT_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "insights
 
 # ── Shared chrome (header / nav / footer / cookie banner) ───────────────────
 # Kept in one place so both the list page and post pages stay in sync with
-# the rest of the site. If generate.py already holds a shared template for
-# this, swap these strings out for that template instead of duplicating.
+# the rest of the site.
 
 LOGO_SVG = '''<svg width="153" height="40" viewBox="0 0 153 40" xmlns="http://www.w3.org/2000/svg">
 <g fill="#F5F7FA">
@@ -200,8 +199,7 @@ COOKIE_BANNER_HTML = '''
 </script>
 '''
 
-# Cookie banner CSS (unchanged from the rest of the site, duplicated here so
-# this file is self-contained — merge with the shared stylesheet if one exists)
+# Cookie banner CSS (same as the rest of the site)
 COOKIE_BANNER_CSS = '''
 .cookie-banner {
   display:none; position:fixed; bottom:0; left:0; right:0; background:#161b22;

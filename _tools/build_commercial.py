@@ -462,7 +462,7 @@ def main():
     body = BODY.strip().replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>')
     s = s[:start] + body + "\n  " + sf.SOURCE_SIMI + "\n\n  " + s[end:]
     # the status-sheet script is not needed here
-    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
+    s = re.sub(r"<script>\s*// Load the data date.*?</script>", "", s, count=1, flags=re.S)
     s = s.replace("</body>", SCRIPT.replace("__VERSION__", __import__("hashlib").md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]) + "\n</body>", 1)
     out = os.path.join(BASE, SECTION, "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)

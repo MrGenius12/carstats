@@ -494,7 +494,7 @@ def build():
     s = re.sub(r'(<div class="page-heading">\s*<h1>).*?(</h1>\s*<p>).*?(</p>)', lambda m: m.group(1) + H1 + m.group(2) + LEAD + m.group(3),
                s, count=1, flags=re.S)
     # the status sheet only fed the old "Data current through" line
-    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>\s*", "", s, count=1, flags=re.S)
+    s = re.sub(r"<script>\s*// Load the data date.*?</script>\s*", "", s, count=1, flags=re.S)
     css = PAGE_CSS + sf.CSS + HOME_CSS
     s = re.sub(r"\n  /\* home-native:start \*/.*?/\* home-native:end \*/", "", s, flags=re.S)
     s = s.replace("</style>", "\n  /* home-native:start */" + css + "  /* home-native:end */</style>", 1)

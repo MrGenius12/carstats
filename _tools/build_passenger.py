@@ -556,7 +556,7 @@ def build_page(seg, cfg, data):
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
     s = s[:start] + BODY.strip().replace("__LINKS__", links).replace("__FIGURES__", figures).replace('<div class="cv-kpis" id="cv-kpis"></div>', f'<div class="cv-kpis" id="cv-kpis">{kpis}</div>') + "\n  " + sf.SOURCE_SIMI + "\n\n  " + s[end:]
-    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
+    s = re.sub(r"<script>\s*// Load the data date.*?</script>", "", s, count=1, flags=re.S)
     import hashlib
     ver = hashlib.md5(json.dumps(data, separators=(",", ":")).encode()).hexdigest()[:8]
     data_url = f"/site-assets/data/{seg}_cars.json?v={ver}"

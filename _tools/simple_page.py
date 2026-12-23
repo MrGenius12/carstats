@@ -37,7 +37,7 @@ def render(path, title, h1, lead_html, desc, crumb, body, css="", extra_ld=()):
     start = s.index('<div class="dashboard-wrapper" id="dashboard">')
     end = s.index('<section class="feedback-section">')
     s = s[:start] + body + "\n  " + s[end:]
-    s = re.sub(r"<script>\s*// Подтягиваем актуальную дату.*?</script>", "", s, count=1, flags=re.S)
+    s = re.sub(r"<script>\s*// Load the data date.*?</script>", "", s, count=1, flags=re.S)
     out = os.path.join(BASE, path.strip("/"), "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8", newline="\n").write(s)
