@@ -127,6 +127,7 @@ PAGES = [
     ("/used-imports/", "Used car imports", "used cars imported into Ireland and registered here"),
     ("/electric/", "Electric cars", "EV share, electric makes and models, counties"),
     ("/models/", "Car models", "best-selling models by month and fuel type (CSO data)"),
+    ("/engine-size/", "Engine size", "new cars and used imports by cc range, make, county and month (CSO data)"),
     ("/new-vs-used/", "New vs used", "new registrations against used imports by make and county"),
     ("/commercial/", "Vans, trucks and buses", "new and used commercial vehicles"),
     ("/licensing/", "All vehicle types", "every vehicle licensed for the first time: cars, goods vehicles, motorcycles, tractors (CSO)"),

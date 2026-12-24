@@ -35,6 +35,7 @@ jobs:
           python _tools/build_commercial.py /tmp/site_data
           python _tools/build_licensing.py /tmp/site_data
           python _tools/build_models.py /tmp/site_data
+          python _tools/build_engine_size.py /tmp/site_data
           python _tools/build_makes.py /tmp/site_data
           python _tools/build_counties.py /tmp/site_data
           python _tools/build_passenger.py /tmp/site_data
@@ -59,7 +60,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html llms.txt sitemap.xml make county commercial licensing electric new-vs-used models reports new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance motor-tax-calculator about about-the-data registrations-vs-licensing site-assets/data site-assets/img/sections site-assets/img/makes
+          git add index.html llms.txt sitemap.xml engine-size make county commercial licensing electric new-vs-used models reports new-cars used-imports explore guides insights buying-tools car-check-comparison where-to-buy-a-car car-insurance motor-tax-calculator about about-the-data registrations-vs-licensing site-assets/data site-assets/img/sections site-assets/img/makes
           git add -u -- '*.html' _tools/page_template.html
           git diff --staged --quiet || git commit -m "Refresh native dashboards data"
           git pull --rebase

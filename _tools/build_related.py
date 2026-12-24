@@ -111,6 +111,7 @@ RULES = [
     ("/models/", ["electric", "check", "buy", "makes"]),
     ("/new-vs-used/", ["check", "calc", "models", "counties"]),
     ("/commercial/", ["makes", "counties", "check", "electric"]),
+    ("/engine-size/", ["calc", "models", "electric", "check"]),
     ("/licensing/", ["electric", "models", "vans", "check"]),
     ("/make/", ["models", "check", "buy", "electric"]),
     ("/county/", ["electric", "imports", "check", "buy"]),

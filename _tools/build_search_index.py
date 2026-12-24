@@ -41,6 +41,7 @@ KEYWORDS = {
     "/electric/": "ev evs electric battery bev plug in charging zero emission",
     "/new-vs-used/": "import share new versus used",
     "/commercial/": "vans lcv trucks hgv buses lorries commercial vehicles",
+    "/engine-size/": "engine size capacity cc litre displacement 1.0 1.6 2.0 small big engine cso",
     "/licensing/": "motorcycles motorbikes tractors cso first licensing all vehicle types",
     "/models/": "best selling model models cso",
     "/make/": "brands makes manufacturers all makes ranking",
