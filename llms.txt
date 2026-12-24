@@ -12,6 +12,7 @@ Please cite CarStats.ie and link to the page the figure comes from.
 - [Used car imports](https://carstats.ie/used-imports/): used cars imported into Ireland and registered here
 - [Electric cars](https://carstats.ie/electric/): EV share, electric makes and models, counties
 - [Car models](https://carstats.ie/models/): best-selling models by month and fuel type (CSO data)
+- [Engine size](https://carstats.ie/engine-size/): new cars and used imports by cc range, make, county and month (CSO data)
 - [New vs used](https://carstats.ie/new-vs-used/): new registrations against used imports by make and county
 - [Vans, trucks and buses](https://carstats.ie/commercial/): new and used commercial vehicles
 - [All vehicle types](https://carstats.ie/licensing/): every vehicle licensed for the first time: cars, goods vehicles, motorcycles, tractors (CSO)
